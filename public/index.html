@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Família Games</title>
+
+<style>
+*{
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+}
+
+html, body{
+  width:100%;
+  height:100%;
+}
+
+body{
+  background:#020617;
+  color:white;
+  font-family:Arial, sans-serif;
+  overflow:hidden;
+}
+
+body::before{
+  content:"";
+  position:fixed;
+  inset:0;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(0,217,255,0.25), transparent 28%),
+    radial-gradient(circle at 80% 15%, rgba(255,0,80,0.22), transparent 28%),
+    radial-gradient(circle at 50% 90%, rgba(0,255,120,0.18), transparent 32%),
+    linear-gradient(180deg,#020617,#030712);
+  z-index:-2;
+}
+
+body::after{
+  content:"";
+  position:fixed;
+  inset:0;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px);
+  background-size:46px 46px;
+  animation:gridMove 12s linear infinite;
+  z-index:-1;
+}
+
+@keyframes gridMove{
+  from{background-position:0 0;}
+  to{background-position:0 46px;}
+}
+
+.container{
+  width:100%;
+  height:100vh;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  padding:22px;
+}
+
+.logo{
+  text-align:center;
+  margin-bottom:34px;
+}
+
+.logo h1{
+  font-size:46px;
+  color:#00d9ff;
+  text-shadow:
+    0 0 14px #00d9ff,
+    0 0 40px rgba(0,217,255,0.75);
+}
+
+.logo p{
+  margin-top:10px;
+  font-size:18px;
+  color:#cbd5e1;
+}
+
+.cards{
+  width:100%;
+  max-width:1050px;
+  display:grid;
+  grid-template-columns:repeat(3, 1fr);
+  gap:22px;
+}
+
+.card{
+  position:relative;
+  overflow:hidden;
+  min-height:260px;
+  padding:26px;
+  border-radius:28px;
+  background:rgba(15,23,42,0.86);
+  border:1px solid rgba(255,255,255,0.09);
+  box-shadow:
+    0 0 38px rgba(0,0,0,0.55),
+    inset 0 0 30px rgba(255,255,255,0.025);
+  backdrop-filter:blur(16px);
+  text-decoration:none;
+  color:white;
+  transition:0.22s;
+}
+
+.card:hover{
+  transform:translateY(-6px) scale(1.02);
+}
+
+.card::before{
+  content:"";
+  position:absolute;
+  inset:-40%;
+  background:radial-gradient(circle, rgba(255,255,255,0.12), transparent 35%);
+  opacity:0;
+  transition:0.3s;
+}
+
+.card:hover::before{
+  opacity:1;
+}
+
+.icon{
+  font-size:72px;
+  margin-bottom:18px;
+}
+
+.card h2{
+  font-size:34px;
+  margin-bottom:12px;
+}
+
+.card p{
+  color:#cbd5e1;
+  font-size:17px;
+  line-height:1.4;
+  margin-bottom:24px;
+}
+
+.btn{
+  display:inline-block;
+  padding:14px 24px;
+  border-radius:14px;
+  font-size:18px;
+  font-weight:900;
+}
+
+.aviator{
+  border-color:rgba(0,217,255,0.35);
+}
+
+.aviator h2{
+  color:#00d9ff;
+  text-shadow:0 0 20px rgba(0,217,255,0.75);
+}
+
+.aviator .btn{
+  background:linear-gradient(180deg,#06b6d4,#0369a1);
+  box-shadow:0 0 22px rgba(6,182,212,0.45);
+}
+
+.mines{
+  border-color:rgba(34,197,94,0.35);
+}
+
+.mines h2{
+  color:#22c55e;
+  text-shadow:0 0 20px rgba(34,197,94,0.75);
+}
+
+.mines .btn{
+  background:linear-gradient(180deg,#22c55e,#15803d);
+  box-shadow:0 0 22px rgba(34,197,94,0.45);
+}
+
+.tiger{
+  border-color:rgba(250,204,21,0.45);
+}
+
+.tiger h2{
+  color:#facc15;
+  text-shadow:0 0 20px rgba(250,204,21,0.85);
+}
+
+.tiger .btn{
+  background:linear-gradient(180deg,#facc15,#b45309);
+  box-shadow:0 0 22px rgba(250,204,21,0.45);
+}
+
+.footer{
+  margin-top:28px;
+  color:#94a3b8;
+  font-size:14px;
+  text-align:center;
+}
+
+@media(max-width:900px){
+
+  .cards{
+    max-width:720px;
+    grid-template-columns:1fr;
+    gap:16px;
+  }
+
+  body{
+    overflow:auto;
+  }
+
+  .container{
+    height:auto;
+    min-height:100vh;
+    justify-content:flex-start;
+    padding-top:48px;
+    padding-bottom:30px;
+  }
+
+  .logo h1{
+    font-size:34px;
+  }
+
+  .logo p{
+    font-size:15px;
+  }
+
+  .card{
+    min-height:205px;
+    padding:22px;
+    border-radius:24px;
+  }
+
+  .icon{
+    font-size:54px;
+    margin-bottom:12px;
+  }
+
+  .card h2{
+    font-size:28px;
+  }
+
+  .card p{
+    font-size:15px;
+    margin-bottom:18px;
+  }
+
+  .btn{
+    width:100%;
+    text-align:center;
+  }
+}
+</style>
+
+</head>
+<body>
+
+<div class="container">
+
+  <div class="logo">
+    <h1>🎮 FAMÍLIA GAMES</h1>
+    <p>Escolha um jogo para começar a diversão</p>
+  </div>
+
+  <div class="cards">
+
+    <a class="card aviator" href="aviator.html">
+      <div class="icon">✈️</div>
+      <h2>Aviator</h2>
+      <p>
+        Multiplicador subindo, avião decolando e emoção até o crash.
+      </p>
+      <span class="btn">JOGAR AVIATOR</span>
+    </a>
+
+    <a class="card mines" href="mines.html">
+      <div class="icon">💣</div>
+      <h2>Mines</h2>
+      <p>
+        Encontre diamantes, evite bombas e saque antes do kabumm.
+      </p>
+      <span class="btn">JOGAR MINES</span>
+    </a>
+
+    <a class="card tiger" href="tiger.html">
+      <div class="icon">🐯</div>
+      <h2>Tigrinho</h2>
+      <p>
+        Gire os símbolos, tente combinações e busque o prêmio da sorte.
+      </p>
+      <span class="btn">JOGAR TIGRINHO</span>
+    </a>
+
+  </div>
+
+  <div class="footer">
+    Jogo familiar com dinheiro fictício • Apenas diversão
+  </div>
+
+</div>
+
+</body>
+</html>

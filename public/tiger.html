@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Tigrinho Família</title>
+
+<style>
+*{
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+}
+
+html, body{
+  width:100%;
+  height:100%;
+}
+
+body{
+  font-family:Arial, sans-serif;
+  color:white;
+  overflow:hidden;
+  background:
+    radial-gradient(circle at 50% 10%, rgba(255,215,0,0.25), transparent 25%),
+    linear-gradient(180deg,#7f1d1d,#220606 70%);
+}
+
+body::before{
+  content:"";
+  position:fixed;
+  inset:0;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(255,255,255,0.14), transparent 20%),
+    radial-gradient(circle at 80% 30%, rgba(255,215,0,0.12), transparent 22%),
+    repeating-linear-gradient(
+      45deg,
+      rgba(255,255,255,0.03),
+      rgba(255,255,255,0.03) 2px,
+      transparent 2px,
+      transparent 18px
+    );
+  pointer-events:none;
+}
+
+.btnMenu{
+  position:fixed;
+  top:12px;
+  left:12px;
+  z-index:999;
+  padding:10px 14px;
+  background:rgba(0,0,0,0.55);
+  color:white;
+  text-decoration:none;
+  border-radius:12px;
+  font-weight:900;
+  border:1px solid rgba(255,255,255,0.18);
+}
+
+.topo{
+  height:90px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  position:relative;
+}
+
+.logo{
+  font-size:38px;
+  font-weight:900;
+  color:#facc15;
+  text-shadow:
+    0 0 10px #facc15,
+    0 0 25px rgba(250,204,21,0.8),
+    3px 3px 0 #7c2d12;
+}
+
+.saldoBox{
+  position:absolute;
+  right:14px;
+  top:16px;
+  background:rgba(0,0,0,0.55);
+  padding:10px 14px;
+  border-radius:14px;
+  color:#22c55e;
+  font-size:17px;
+  font-weight:900;
+  border:1px solid rgba(255,255,255,0.15);
+}
+
+.area{
+  height:calc(100vh - 90px);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:flex-start;
+  padding:10px 14px;
+  gap:14px;
+}
+
+.maquina{
+  width:100%;
+  max-width:560px;
+  background:linear-gradient(180deg,#facc15,#b45309);
+  padding:10px;
+  border-radius:28px;
+  box-shadow:
+    0 0 35px rgba(250,204,21,0.45),
+    inset 0 0 20px rgba(255,255,255,0.25);
+}
+
+.tela{
+  background:linear-gradient(180deg,#fde68a,#fef3c7);
+  border-radius:20px;
+  padding:14px;
+  border:5px solid #7c2d12;
+}
+
+.reels{
+  display:grid;
+  grid-template-columns:repeat(3, 1fr);
+  gap:10px;
+}
+
+.reel{
+  height:280px;
+  background:linear-gradient(180deg,#fff7ed,#fed7aa);
+  border-radius:18px;
+  border:3px solid #92400e;
+  overflow:hidden;
+  display:flex;
+  flex-direction:column;
+  justify-content:space-around;
+  align-items:center;
+  box-shadow:inset 0 0 20px rgba(0,0,0,0.25);
+}
+
+.simbolo{
+  width:78px;
+  height:78px;
+  border-radius:18px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:48px;
+  background:rgba(255,255,255,0.45);
+  box-shadow:0 5px 12px rgba(0,0,0,0.18);
+}
+
+.girando .simbolo{
+  animation:girar 0.16s linear infinite;
+}
+
+@keyframes girar{
+  0%{transform:translateY(-14px); opacity:0.6;}
+  100%{transform:translateY(14px); opacity:1;}
+}
+
+.mensagem{
+  text-align:center;
+  color:#fef3c7;
+  font-size:18px;
+  font-weight:900;
+  min-height:28px;
+  text-shadow:0 0 10px rgba(0,0,0,0.7);
+}
+
+.painel{
+  width:100%;
+  max-width:560px;
+  background:rgba(69,10,10,0.78);
+  border:1px solid rgba(255,255,255,0.12);
+  border-radius:22px;
+  padding:14px;
+  display:grid;
+  grid-template-columns:1fr 88px 88px;
+  gap:10px;
+  align-items:center;
+  box-shadow:0 0 25px rgba(0,0,0,0.35);
+}
+
+.apostaBox{
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+}
+
+.apostaBox label{
+  color:#fde68a;
+  font-size:14px;
+  font-weight:900;
+}
+
+input{
+  height:52px;
+  border-radius:12px;
+  border:none;
+  padding:0 12px;
+  font-size:20px;
+  color:white;
+  background:#1f0808;
+  outline:none;
+  border:1px solid rgba(255,255,255,0.12);
+}
+
+button{
+  height:52px;
+  border:none;
+  border-radius:14px;
+  color:white;
+  font-size:18px;
+  font-weight:900;
+  cursor:pointer;
+}
+
+.btnMenos,
+.btnMais{
+  background:#78350f;
+}
+
+.btnGirar{
+  grid-column:1 / 4;
+  height:70px;
+  font-size:26px;
+  background:linear-gradient(180deg,#22c55e,#15803d);
+  box-shadow:0 0 28px rgba(34,197,94,0.55);
+}
+
+.info{
+  width:100%;
+  max-width:560px;
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
+}
+
+.cardInfo{
+  background:rgba(0,0,0,0.45);
+  padding:12px;
+  border-radius:16px;
+  text-align:center;
+  border:1px solid rgba(255,255,255,0.12);
+}
+
+.cardInfo span{
+  display:block;
+  color:#22c55e;
+  font-size:22px;
+  font-weight:900;
+  margin-top:5px;
+}
+
+.rankingBox{
+  width:100%;
+  max-width:560px;
+  background:rgba(0,0,0,0.38);
+  padding:10px;
+  border-radius:16px;
+  border:1px solid rgba(255,255,255,0.12);
+}
+
+.rankingBox h3{
+  color:#facc15;
+  margin-bottom:8px;
+}
+
+.rankingItem{
+  background:rgba(0,0,0,0.3);
+  padding:7px;
+  border-radius:10px;
+  margin-bottom:5px;
+  font-size:14px;
+}
+
+.vitoria{
+  animation:vitoria 0.7s ease infinite alternate;
+}
+
+@keyframes vitoria{
+  from{filter:brightness(1);}
+  to{filter:brightness(1.5) drop-shadow(0 0 18px #facc15);}
+}
+
+@media(max-width:420px){
+
+  .topo{
+    height:82px;
+  }
+
+  .logo{
+    font-size:30px;
+  }
+
+  .saldoBox{
+    top:48px;
+    right:10px;
+    font-size:13px;
+    padding:7px 10px;
+  }
+
+  .area{
+    height:calc(100vh - 82px);
+    padding:8px 10px;
+    gap:10px;
+    overflow:auto;
+  }
+
+  .reel{
+    height:230px;
+  }
+
+  .simbolo{
+    width:62px;
+    height:62px;
+    font-size:38px;
+  }
+
+  .painel{
+    grid-template-columns:1fr 70px 70px;
+    padding:12px;
+  }
+
+  button{
+    font-size:16px;
+  }
+
+  .btnGirar{
+    height:62px;
+    font-size:23px;
+  }
+
+  input{
+    height:48px;
+    font-size:18px;
+  }
+}
+</style>
+
+</head>
+<body>
+
+<a class="btnMenu" href="index.html">🏠 Menu</a>
+
+<div class="topo">
+  <div class="logo">🐯 FORTUNE TIGER</div>
+  <div class="saldoBox">💰 R$ <span id="saldo">1000.00</span></div>
+</div>
+
+<div class="area">
+
+  <div class="maquina" id="maquina">
+    <div class="tela">
+      <div class="reels">
+        <div class="reel" id="reel1">
+          <div class="simbolo">🐯</div>
+          <div class="simbolo">🧧</div>
+          <div class="simbolo">🍊</div>
+        </div>
+
+        <div class="reel" id="reel2">
+          <div class="simbolo">💰</div>
+          <div class="simbolo">🔔</div>
+          <div class="simbolo">🧨</div>
+        </div>
+
+        <div class="reel" id="reel3">
+          <div class="simbolo">🍀</div>
+          <div class="simbolo">🐯</div>
+          <div class="simbolo">🧧</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="mensagem" id="mensagem">Clique em GIRAR para começar</div>
+
+  <div class="painel">
+    <div class="apostaBox">
+      <label>APOSTA</label>
+      <input type="number" id="aposta" value="10">
+    </div>
+
+    <button class="btnMenos" onclick="alterarAposta(-5)">−</button>
+    <button class="btnMais" onclick="alterarAposta(5)">+</button>
+
+    <button class="btnGirar" onclick="girar()">GIRAR</button>
+  </div>
+
+  <div class="info">
+    <div class="cardInfo">
+      ÚLTIMO GANHO
+      <span id="ultimoGanho">R$ 0.00</span>
+    </div>
+
+    <div class="cardInfo">
+      MULTIPLICADOR
+      <span id="multiplicador">0x</span>
+    </div>
+  </div>
+
+  <div class="rankingBox">
+    <h3>🏆 Ranking Geral</h3>
+    <div id="rankingLista"></div>
+  </div>
+
+</div>
+
+<script>
+let saldo = 1000;
+let girando = false;
+let nome = localStorage.getItem('jogadorNome') || '';
+const API_URL = window.location.origin;
+
+const simbolos = ['🐯','🧧','🍊','💰','🔔','🧨','🍀'];
+
+async function iniciarJogador(){
+
+  if(!nome){
+    nome = prompt('Digite seu nome para jogar:');
+
+    if(!nome || nome.trim() === ''){
+      nome = 'Jogador';
+    }
+
+    nome = nome.trim();
+    localStorage.setItem('jogadorNome', nome);
+  }
+
+  const resposta = await fetch(`${API_URL}/api/jogador/${nome}`);
+  const jogador = await resposta.json();
+
+  saldo = Number(jogador.saldo);
+
+  atualizarSaldo();
+  carregarRankingGeral();
+}
+
+function atualizarSaldo(){
+  document.getElementById('saldo').innerText = saldo.toFixed(2);
+}
+
+async function salvarSaldoServidor(){
+
+  if(!nome) return;
+
+  await fetch(`${API_URL}/api/jogador/${nome}/saldo`, {
+    method:'POST',
+    headers:{
+      'Content-Type':'application/json'
+    },
+    body:JSON.stringify({
+      saldo: saldo
+    })
+  });
+
+  carregarRankingGeral();
+}
+
+async function carregarRankingGeral(){
+
+  try{
+    const resposta = await fetch(`${API_URL}/api/ranking`);
+    const lista = await resposta.json();
+
+    let html = '';
+
+    lista.slice(0, 5).forEach((jogador, index) => {
+      html += `
+        <div class="rankingItem">
+          ${index + 1}º 👤 ${jogador.nome} — 💰 R$ ${Number(jogador.saldo).toFixed(2)}
+        </div>
+      `;
+    });
+
+    document.getElementById('rankingLista').innerHTML = html;
+
+  }catch(e){
+    console.log('Erro ao carregar ranking');
+  }
+}
+
+function alterarAposta(valor){
+  const input = document.getElementById('aposta');
+
+  let aposta = Number(input.value || 0);
+
+  aposta += valor;
+
+  if(aposta < 1){
+    aposta = 1;
+  }
+
+  input.value = aposta;
+}
+
+function randomSimbolo(){
+  return simbolos[Math.floor(Math.random() * simbolos.length)];
+}
+
+function preencherReel(id, resultado){
+  const reel = document.getElementById(id);
+
+  reel.innerHTML = '';
+
+  resultado.forEach(s => {
+    const div = document.createElement('div');
+    div.className = 'simbolo';
+    div.innerText = s;
+    reel.appendChild(div);
+  });
+}
+
+function gerarResultado(){
+
+  const r = Math.random();
+
+  // Simulador familiar: às vezes ganha pequeno, raramente ganha grande.
+  if(r < 0.12){
+    const s = randomSimbolo();
+    return {
+      ganho:true,
+      multiplicador:3,
+      reels:[
+        [s, s, s],
+        [s, s, s],
+        [s, s, s]
+      ]
+    };
+  }
+
+  if(r < 0.34){
+    const s = randomSimbolo();
+    return {
+      ganho:true,
+      multiplicador:1.5,
+      reels:[
+        [s, s, randomSimbolo()],
+        [randomSimbolo(), s, randomSimbolo()],
+        [randomSimbolo(), randomSimbolo(), s]
+      ]
+    };
+  }
+
+  return {
+    ganho:false,
+    multiplicador:0,
+    reels:[
+      [randomSimbolo(), randomSimbolo(), randomSimbolo()],
+      [randomSimbolo(), randomSimbolo(), randomSimbolo()],
+      [randomSimbolo(), randomSimbolo(), randomSimbolo()]
+    ]
+  };
+}
+
+async function girar(){
+
+  if(girando) return;
+
+  const aposta = Number(document.getElementById('aposta').value);
+
+  if(!aposta || aposta <= 0){
+    document.getElementById('mensagem').innerText = 'Digite uma aposta válida';
+    return;
+  }
+
+  if(aposta > saldo){
+    document.getElementById('mensagem').innerText = 'Saldo insuficiente';
+    return;
+  }
+
+  saldo -= aposta;
+  atualizarSaldo();
+  await salvarSaldoServidor();
+
+  girando = true;
+
+  document.getElementById('mensagem').innerText = 'Girando...';
+  document.getElementById('ultimoGanho').innerText = 'R$ 0.00';
+  document.getElementById('multiplicador').innerText = '0x';
+  document.getElementById('maquina').classList.remove('vitoria');
+
+  const reels = [
+    document.getElementById('reel1'),
+    document.getElementById('reel2'),
+    document.getElementById('reel3')
+  ];
+
+  reels.forEach(r => r.classList.add('girando'));
+
+  let tempoAnimacao = setInterval(() => {
+    preencherReel('reel1', [randomSimbolo(), randomSimbolo(), randomSimbolo()]);
+    preencherReel('reel2', [randomSimbolo(), randomSimbolo(), randomSimbolo()]);
+    preencherReel('reel3', [randomSimbolo(), randomSimbolo(), randomSimbolo()]);
+  }, 120);
+
+  setTimeout(async () => {
+
+    clearInterval(tempoAnimacao);
+
+    reels.forEach(r => r.classList.remove('girando'));
+
+    const resultado = gerarResultado();
+
+    preencherReel('reel1', resultado.reels[0]);
+    preencherReel('reel2', resultado.reels[1]);
+    preencherReel('reel3', resultado.reels[2]);
+
+    if(resultado.ganho){
+
+      const ganho = aposta * resultado.multiplicador;
+
+      saldo += ganho;
+
+      document.getElementById('ultimoGanho').innerText = 'R$ ' + ganho.toFixed(2);
+      document.getElementById('multiplicador').innerText = resultado.multiplicador.toFixed(2) + 'x';
+      document.getElementById('mensagem').innerText = '🎉 Você ganhou R$ ' + ganho.toFixed(2);
+      document.getElementById('maquina').classList.add('vitoria');
+
+    }else{
+
+      document.getElementById('mensagem').innerText = '😿 Não foi dessa vez!';
+      document.getElementById('multiplicador').innerText = '0x';
+
+    }
+
+    atualizarSaldo();
+    await salvarSaldoServidor();
+
+    girando = false;
+
+  }, 1800);
+}
+
+iniciarJogador();
+</script>
+
+</body>
+</html>

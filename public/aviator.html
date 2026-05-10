@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aviator Cassino</title>
+<link rel="stylesheet" href="style.css?v=10">
+</head>
+<body>
+
+<div id="loginTela" class="loginTela">
+
+<div class="loginBox">
+
+<h1>✈️ AVIATOR PREMIUM</h1>
+
+<input type="text"
+id="nomeJogador"
+placeholder="Digite seu nome">
+
+<button onclick="entrar()">
+ENTRAR
+</button>
+
+</div>
+
+</div>
+
+<div id="jogo" style="display:none;">
+
+<div class="topo">
+
+<div class="logo">
+✈️ AVIATOR
+</div>
+
+<div class="topInfo">
+
+<div class="saldoBox">
+💰 R$ <span id="saldo">1000</span>
+</div>
+
+<div class="jogadorBox">
+👤 <span id="nomeTela"></span>
+</div>
+
+</div>
+
+</div>
+
+<div id="grafico">
+
+<canvas id="canvasGrafico"></canvas>
+
+<div id="aviao">✈️</div>
+<div id="explosao">💥</div>
+
+<div id="multiplicador">
+1.00x
+</div>
+
+<div class="ranking">
+
+<h2>🏆 Ranking</h2>
+
+<div id="rankingLista"></div>
+
+</div>
+
+<div class="historicoArea">
+
+<h2>📈 Histórico</h2>
+
+<div id="historico"></div>
+
+</div>
+
+</div>
+
+<div class="controls">
+
+<input type="number"
+id="aposta"
+placeholder="Aposta">
+
+<input type="number"
+id="autoCash"
+placeholder="Auto Cashout">
+
+<button onclick="apostar()">
+APOSTAR
+</button>
+
+<button id="sacar"
+onclick="sacar()">
+SACAR
+</button>
+
+</div>
+
+</div>
+
+<script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+<script src="script.js"></script>
+
+</body><a class="btnMenu" href="index.html">🏠 Menu</a>
+</html>
