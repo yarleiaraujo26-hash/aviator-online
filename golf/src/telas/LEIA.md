@@ -1,0 +1,73 @@
+# Telas do Tacada Real
+
+`base.js` tem as peças comuns. As telas ficam em `inicio.js`, `partida.js`, `colecao.js` e `premios.js`. Câmera, controles, ajustes e salas online continuam em `../main.js`.
+
+## Criar uma tela nova
+
+1. Crie `golf/src/telas/minha.js`.
+2. Registre a tela e importe o arquivo em `main.js` com `import './telas/minha.js';`.
+
+```js
+import { I } from '../icons.js';
+import { registrar, janela, abas, linha, barra, act, B } from './base.js';
+
+registrar({
+  id: 'liga',
+  nome: 'Liga',
+  icone: I.star,            // SVG; os coloridos começam com i (I.iLoja)
+  onde: 'destaque',         // 'menu' = barra de baixo; 'destaque' = cartaz sob o logotipo; vazio = só por abrirTela
+  ordem: 10,                // menor aparece antes
+  selo: () => '2 prontos',  // só no menu: etiqueta verde quando há algo a receber; '' some
+  resumo: () => '5º lugar', // só no destaque
+  progresso: () => 0.4,     // só no destaque, de 0 a 1
+  visivel: () => true,      // opcional
+  abrir: v => act.liga(v || 'agora'),
+});
+
+act.liga = aba =>
+  janela({
+    id: 'liga',             // o mesmo id redesenha sem piscar e guarda foco e rolagem
+    titulo: 'Liga',
+    tam: 'm',               // 's' 500, 'm' 720, 'l' 900, '' 1060 px
+    tema: 'gelo',           // opcional: gramado do topo com as cores do mundo
+    topo: abas('liga', aba, [['agora', 'Agora'], ['antes', 'Semana passada', 3]]),
+    corpo: linha({ icone: I.crown, titulo: 'Bia', sub: '320 pontos', extra: barra(3, 10, 'cz') }),
+    pe: B('close', 'Entendi', 'pri'), // rodapé, sempre visível
+  });
+```
+
+- Id `perfil`: registrada, a placa com nome e nível no canto passa a abrir essa tela em vez dos ajustes.
+- De outro lugar: `abrirTela('liga', 'antes')`, ou um botão com `data-a="tela" data-v="liga:antes"`.
+- Prêmio extra no resultado final: `extrasFinal.push(({ pos, n, venceu, modo, mundo, online }) => [{ icone: I.star, texto: '+3 estrelas', sub: 'passe da temporada' }])`. A função roda uma vez por partida, antes de salvar, então pode creditar o prêmio nela.
+
+## Peças de base.js
+
+| Peça | Para quê |
+|---|---|
+| `janela({id, titulo, corpo, tam, fechar, pe, topo, tema})` | janela com foco preso, Esc e setas. `fechar` é a ação do X e do Esc (`'close'` se omitido, `''` não deixa sair) |
+| `modal(titulo, corpo, tam, fechar, extras)` | forma curta da mesma janela |
+| `abas(acao, atual, [[valor, texto, contador?]])` | cada aba chama `act[acao](valor)` |
+| `linha({icone, titulo, sub, extra, fim, cls})` | item em lista; `cls: 'ok'` pronto, `'feito'` recebido |
+| `barra(valor, max, 'cz')` | progresso; `cz` é para fundo claro |
+| `cartao({arte, titulo, sub, a, v, sel, apagado, fim})` | item em grade (`<div class="grid">`) |
+| `B(acao, texto, cor, valor, desabilitado)` | botão |
+| `bola(id)` | bola 3D com a aparência `id`; serve de retrato do jogador |
+| `sequencia([[ms, pulou => ...]])` | animação em passos que clique ou tecla pula; vai direto ao fim com movimento reduzido |
+| `conta(elemento, de, ate, ms, formato)` | número que sobe |
+| `toast`, `coin`, `gem`, `fmt`, `esc`, `plural`, `tempo` | textos |
+| `G` | estado do jogo: `match`, `net`, `ctx`, `scr`, `demo`, `run()`, `startDemo()`, `meP()`, `stage` |
+
+`data-foco` num botão faz o foco começar nele. Sem isso, começa no primeiro `.b.pri` ou `.b.gr`. Nome vindo de jogador passa por `esc()` antes de entrar no HTML.
+
+## Cor por função
+
+| Classe | Uso |
+|---|---|
+| `pri` amarelo | jogar ou seguir em frente, um por janela |
+| `gr` verde | receber ou melhorar |
+| `bl` azul | escolher, usar |
+| `gm` turquesa | gastar gemas |
+| `wh` branco | opção secundária, comprar visual com moedas |
+| `rd` vermelho | sair, abandonar |
+
+Botão desabilitado sempre vem com o motivo por escrito ao lado ("Faltam 250 moedas").
