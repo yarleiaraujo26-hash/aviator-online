@@ -5,6 +5,7 @@
 //   corda {x, y, z, L, w, f}            cordas da ponte: começa em z, anda L para -z e cede f no meio
 //   aro {x, y, z, r, cor}               anel pintado em volta de um poço
 //   rio {x, z, hx, hz}                  água rasa no fundo do cânion
+//   fenda {x, z, hx, hz}                rachadura funda sob um salto
 //   torre {x, y, z}                     torre de poço com roda girando
 //   trilho {lado: 'n' | 'o' | 'l', folga, alt}   por onde passa o vagonete (padrão: atrás do buraco)
 const suave = x => ((x = Math.max(0, Math.min(1, x))), x * x * (3 - 2 * x));
@@ -179,55 +180,53 @@ export function montar(ctx) {
       return estratos(rocha(perfil, n, 0.05, fora), { passo: h / m, base: b, topo, corTopo: look.land }).translate(d.x, 0, d.z);
     }),
   );
+  // desenhos rentes ao chão: não somem perto da câmera
+  const chato = [];
+  // faixa de margens sinuosas ao longo de x; afina nas pontas
+  const faixa = (d, larg, y, c) => {
+    const pos = [],
+      uv = [],
+      n = 40,
+      P = (i, l) => {
+        const x = d.x + d.hx * ((2 * i) / n - 1),
+          m = d.z + Math.sin(x * 0.33) * 0.55 + Math.sin(x * 0.9 + 1) * 0.16;
+        return [x, y, m + l * (larg + Math.sin(x * 0.7 + l * 2) * 0.28) * Math.min(1, 6 * (1 - Math.abs((2 * i) / n - 1)))];
+      };
+    for (let i = 0; i < n; i++)
+      for (const [a, l] of [
+        [i, -1],
+        [i, 1],
+        [i + 1, 1],
+        [i, -1],
+        [i + 1, 1],
+        [i + 1, -1],
+      ]) {
+        pos.push(...P(a, l));
+        uv.push(0.5, (l + 1) / 2);
+      }
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+    g.computeVertexNormals();
+    return c === undefined ? g : pinta(g, c, 0);
+  };
   for (const d of pedidos('rio')) {
-    // leito de margens sinuosas; some sob as dunas dos dois lados
-    const faixa = (larg, y, c) => {
-      const pos = [],
-        uv = [],
-        n = 40,
-        P = (i, l) => {
-          const x = d.x + d.hx * ((2 * i) / n - 1),
-            m = d.z + Math.sin(x * 0.33) * 0.55 + Math.sin(x * 0.9 + 1) * 0.16;
-          return [x, y, m + l * (larg + Math.sin(x * 0.7 + l * 2) * 0.28)];
-        };
-      for (let i = 0; i < n; i++)
-        for (const [a, l] of [
-          [i, -1],
-          [i, 1],
-          [i + 1, 1],
-          [i, -1],
-          [i + 1, 1],
-          [i + 1, -1],
-        ]) {
-          pos.push(...P(a, l));
-          uv.push(0.5, (l + 1) / 2);
-        }
-      const g = new T.BufferGeometry();
-      g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
-      g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
-      g.computeVertexNormals();
-      return c === undefined ? g : pinta(g, c, 0);
-    };
-    fixo.push(faixa(d.hz + 0.5, ctx.yChao + 0.05, 0xa65a38));
-    ctx.malha(faixa(d.hz, ctx.yChao + 0.09), ctx.mat.agua({ forma: 'caixa', hx: 9, hz: d.hz, fluxo: [1.1, 0] }), 0, 0, 0, {
+    chato.push(faixa(d, d.hz + 0.5, ctx.yChao + 0.05, 0xa65a38));
+    ctx.malha(faixa(d, d.hz, ctx.yChao + 0.09), ctx.mat.agua({ forma: 'caixa', hx: 9, hz: d.hz, fluxo: [1.1, 0] }), 0, 0, 0, {
       sombra: false,
     });
     for (let x = -d.hx; x <= d.hx; x += 1.5) ocupa(d.x + x, d.z, d.hz + 0.2);
   }
-  const aros = pedidos('aro');
-  if (aros.length)
-    ctx.malha(
-      junta(
-        aros.map(d =>
-          pinta(new T.RingGeometry(d.r + 0.03, d.r + 0.2, 36).rotateX(-Math.PI / 2).translate(d.x, d.y + 0.012, d.z), d.cor, 0),
-        ),
-      ),
-      ctx.mat.pintado({ some: false, liso: true }),
-      0,
-      0,
-      0,
-      { sombra: false },
+  for (const d of pedidos('fenda')) {
+    // bordas cada vez mais escuras fingem profundidade: o terreno é plano ali
+    [0xd98a58, 0x9c4a2c, 0x6a2a1e, 0x3d1618, 0x1f0b12].forEach((c, i) =>
+      chato.push(faixa(d, d.hz * (1.3 - 0.2 * i), ctx.yChao + 0.03 + i * 0.012, c)),
     );
+    for (let x = -d.hx; x <= d.hx; x += 1.5) ocupa(d.x + x, d.z, d.hz);
+  }
+  for (const d of pedidos('aro'))
+    chato.push(pinta(new T.RingGeometry(d.r + 0.03, d.r + 0.2, 36).rotateX(-Math.PI / 2).translate(d.x, d.y + 0.012, d.z), d.cor, 0));
+  if (chato.length) ctx.malha(junta(chato), ctx.mat.pintado({ some: false, liso: true }), 0, 0, 0, { sombra: false });
 
   const luzes = [],
     pisa = [];
@@ -294,16 +293,16 @@ export function montar(ctx) {
       dorm = [],
       cav = [],
       tr = [];
-    for (let u = -M; u <= M; u += 0.75) dorm.push({ x: em(u)[0], z: em(u)[1], y: yT, giro: rumo(u) });
+    for (let u = -M; u <= M; u += 0.9) dorm.push({ x: em(u)[0], z: em(u)[1], y: yT, giro: rumo(u) });
     for (let u = -M + 1.5; u <= M; u += 3) {
       const [x, z] = em(u),
         h = yT - altura(x, z);
       ocupa(x, z, 0.9);
       if (h > 0.5) cav.push({ x, z, y: yT, giro: rumo(u), escala: [1, h + 0.3, 1] });
     }
-    for (let i = 0; i < 22; i++) {
-      const u0 = -M + (i * M) / 11,
-        u1 = u0 + M / 11;
+    for (let i = 0; i < 16; i++) {
+      const u0 = -M + (i * M) / 8,
+        u1 = u0 + M / 8;
       for (const k of [-0.36, 0.36]) {
         const P = u => {
           const [x, z] = em(u),
@@ -387,7 +386,7 @@ export function montar(ctx) {
   }
 
   // ---------- marcos: caixa-d'água, cata-vento, torre de poço ----------
-  const agua = vaga(3.2, 9, 1.8);
+  const agua = vaga(4.2, 11, 1.8);
   if (agua) {
     const g = [
       cilindro(1.0, 1.0, 1.5, 3.1, TABUA, 12),
@@ -405,7 +404,7 @@ export function montar(ctx) {
     poe(g, { ...agua, y: altura(agua.x, agua.z), giro: 0.5 + r() });
     pisa.push({ ...agua, escala: 1.8 });
   }
-  const vento = vaga(3.5, 12, 1.6);
+  const vento = vaga(4.4, 13, 1.6);
   if (vento) {
     const g = [],
       y0 = altura(vento.x, vento.z),
@@ -544,12 +543,12 @@ export function montar(ctx) {
 
   // ---------- vegetação, pedras e tralha da mina ----------
   const braco = (x, y, s) => [
-      pinta(new T.CylinderGeometry(0.13, 0.13, 0.5, 7).rotateZ(Math.PI / 2).translate(x * 0.35, y, 0), CACTO2),
-      pinta(new T.CapsuleGeometry(0.13, 0.5 * s, 3, 7).translate(x * 0.58, y + 0.3 * s, 0), CACTO),
+      pinta(new T.CylinderGeometry(0.13, 0.13, 0.5, 5, 1, true).rotateZ(Math.PI / 2).translate(x * 0.35, y, 0), CACTO2),
+      pinta(new T.CapsuleGeometry(0.13, 0.5 * s, 2, 6).translate(x * 0.58, y + 0.3 * s, 0), CACTO),
     ],
     flor = [0, 1, 2].map(i => bola(0.07, Math.sin(i * 2.1) * 0.13, 2.02, Math.cos(i * 2.1) * 0.13, 0xff6f8e, 0));
   ctx.espalha(
-    junta([pinta(new T.CapsuleGeometry(0.24, 1.6, 3, 8).translate(0, 1, 0), CACTO), braco(1, 1.1, 1), braco(-1, 0.8, 1.2), flor]),
+    junta([pinta(new T.CapsuleGeometry(0.24, 1.6, 2, 7).translate(0, 1, 0), CACTO), braco(1, 1.1, 1), braco(-1, 0.8, 1.2), flor]),
     26,
     {
       min: 2.4,
