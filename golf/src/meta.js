@@ -107,6 +107,7 @@ const fresh = () => ({
   lucky: 0,
   set: { s: 0.8, m: 0.4, q: 1, inv: false },
   tut: false,
+  dif: { c: 0.22, r: 0.15 },
 });
 export let P = fresh();
 export function load() {

@@ -4,6 +4,7 @@ import * as M from '../meta.js';
 import * as A from '../audio.js';
 import { HOLES, THEMES } from '../holes.js';
 import { LIMIT } from '../match.js';
+import { PERSONAS, adapta } from '../rivais.js';
 import { I, chestSvg, trofeuSvg } from '../icons.js';
 import {
   G,
@@ -40,10 +41,10 @@ export function versus(players, cores, ti, mode) {
     tema: THEMES[ti].id,
     tam: 'm',
     fechar: '',
-    corpo: `<div class="vs ${players.length === 2 ? 'two' : ''}">${players.map((p, i) => `<div class="esp" style="--pc:${cores[i]}">${bola(p.skin)}<b>${esc(p.name)}</b></div>`).join('')}</div><p class="mut ct">Adversários controlados pelo computador.</p>`,
+    corpo: `<div class="vs ${players.length === 2 ? 'two' : ''}">${players.map((p, i) => `<div class="esp" style="--pc:${p.color || cores[i]}">${bola(p.skin)}<b>${esc(p.name)}</b>${p.persona ? `<small>${PERSONAS[p.persona].rotulo}</small>` : ''}</div>`).join('')}</div><p class="mut ct">Adversários controlados pelo computador.</p>`,
   });
   const e = $$('.vs > div');
-  e.forEach((d, i) => setTimeout(() => (d.classList.remove('esp'), i && A.play('tick')), i * 130));
+  e.forEach((d, i) => setTimeout(() => (d.classList.remove('esp'), i && A.play('revela')), i * 130));
 }
 
 // ----- HUD -----
@@ -125,6 +126,7 @@ export function bars() {
       r.firstChild.textContent = i + 1;
       r.classList.toggle('fim', p.done && !p.gaveUp);
       r.classList.toggle('fora', !!p.gaveUp);
+      r.classList.toggle('risco', m.elim && i === l.length - 1 && m.phase === 'play');
       poe($('b', r), p.gaveUp ? 'fora' : p.done ? (m.rush ? tempo(p.doneT) : p.strokes) + I.check : m.rush ? '' : String(p.strokes));
       // se quase todos subiram, foi alguém que caiu: destacar todos só distrai
       if (subiu.length < 3 && subiu.includes(p) && m.phase === 'play') {
@@ -135,7 +137,7 @@ export function bars() {
     });
     hud.ord = l.map(p => p.id);
     const f = $('.inf');
-    f.style.setProperty('--r', Math.max(0, Math.min(1, m.left / (m.rush ? 75 : 100))));
+    f.style.setProperty('--r', Math.max(0, Math.min(1, m.left / m.tempo)));
   }
   const n = m.me?.strokes ?? 0,
     t = $('.tac');
@@ -172,21 +174,28 @@ export function placar(last) {
   const m = G.match,
     R = m.rush,
     rk = m.ranking(),
-    era = p => (R ? p.pts - p.gain : p.total - p.score),
-    agora = p => (R ? p.pts : p.total),
-    antes = m.i ? [...m.players].sort((a, b) => (R ? era(b) - era(a) : era(a) - era(b))) : m.players,
+    E = m.elim, // na Eliminação só conta o buraco que acabou
+    saiu = E && m.fora.at(-1),
+    era = p => (E ? 0 : R ? p.pts - p.gain : p.total - p.score),
+    agora = p => (E ? p.score : R ? p.pts : p.total),
+    antes = m.i && !E ? [...m.players].sort((a, b) => (R ? era(b) - era(a) : era(a) - era(b))) : m.players,
     quem = m.me.gaveUp
       ? 'Você não terminou este buraco.'
       : R
         ? `Você chegou em ${pr(m.me.place)}: mais ${m.me.gain} pontos.`
         : `Você fez ${plural(m.me.score, 'tacada', 'tacadas')}: ${nomeDe(m.me.score - m.info.par)}.`;
+  const fim = !E
+    ? ''
+    : saiu === m.me
+      ? ' Foi o pior resultado: você saiu.'
+      : ` ${esc(saiu.name)} saiu${m.players.length > 2 ? '' : ' e você venceu'}.`;
   const j = janela({
     id: 'placar',
     titulo: `Buraco ${m.i + 1}: ${esc(m.info.name)}`,
     tema: temaDe(m),
     tam: 'm',
     fechar: '',
-    corpo: `<p class="mut">${quem}</p><div class="cart" style="--n:${m.players.length};--c:${m.holes.length}"><div class="cab"><span></span><span>Jogador</span>${m.holes.map((h, i) => `<span class="${i === m.i ? 'on' : ''}">${i + 1}<small>${R ? '' : `par ${HOLES[h].par}`}</small></span>`).join('')}<span>${R ? 'Pontos' : 'Total'}</span></div><div class="lin">${antes
+    corpo: `<p class="mut">${quem}${fim}</p><div class="cart" style="--n:${m.players.length};--c:${m.holes.length}"><div class="cab"><span></span><span>Jogador</span>${m.holes.map((h, i) => `<span class="${i === m.i ? 'on' : ''}">${i + 1}<small>${R ? '' : `par ${HOLES[h].par}`}</small></span>`).join('')}<span>${E ? 'Agora' : R ? 'Pontos' : 'Total'}</span></div><div class="lin">${antes
       .map(
         (p, i) =>
           `<div class="${p.me ? 'me' : ''}" data-p="${esc(p.id)}" style="--i:${i};--pc:${p.color}"><b>${i + 1}</b><span class="nm"><i></i>${esc(p.name)}<em></em></span>${m.holes.map((h, k) => (k === m.i ? '<span class="h vz"></span>' : casa(m, h, p.card[k]))).join('')}<strong>${era(p)}</strong></div>`,
@@ -206,7 +215,7 @@ export function placar(last) {
         v.outerHTML = casa(m, m.holes[m.i], p.card[m.i]);
         if (!pulou) {
           r.children[2 + m.i].classList.add('surge');
-          A.play('tick');
+          A.play('revela');
         }
       },
     ]);
@@ -230,7 +239,10 @@ export function placar(last) {
         r.firstChild.textContent = i + 1;
         r.lastElementChild.dataset.fixo = 1;
         r.lastElementChild.textContent = agora(p);
-        if (s && m.i) $('em', r).innerHTML = `<span class="${s > 0 ? 'mais' : 'menos'}">${s > 0 ? I.up : I.down}${Math.abs(s)}</span>`;
+        r.classList.toggle('saiu', p === saiu);
+        if (p === saiu) $('em', r).innerHTML = '<span class="menos">saiu</span>';
+        else if (s && m.i && !E)
+          $('em', r).innerHTML = `<span class="${s > 0 ? 'mais' : 'menos'}">${s > 0 ? I.up : I.down}${Math.abs(s)}</span>`;
       }),
   ]);
   sequencia(passos);
@@ -281,13 +293,14 @@ act.final = () => {
     P.gems += 5 * sobe;
     P.coins += 150 * sobe;
   }
+  if (!net) P.dif = adapta(P.dif, m.mode, pos, n);
   const extras = extrasFinal.flatMap(f => f({ pos, n, venceu: win, modo: m.mode, mundo: ctx?.ti, online: !!net }) || []);
   M.save();
   telaFinal({ m, rk, pos, n, win, co, xp, ch, antes, dep, sobe, extras });
 };
 function telaFinal({ m, rk, pos, n, win, co, xp, ch, antes, dep, sobe, extras }) {
   const { ctx, net } = G,
-    pts = p => (m.rush ? plural(p.pts, 'ponto', 'pontos') : plural(p.total, 'tacada', 'tacadas')),
+    pts = p => (m.elim ? m.rotulo(p) : m.rush ? plural(p.pts, 'ponto', 'pontos') : plural(p.total, 'tacada', 'tacadas')),
     nw = THEMES.findIndex(t => t.level > antes.l && t.level <= dep.l),
     ordem = n > 2 ? [1, 0, 2] : [0, 1],
     premios = [];
@@ -317,16 +330,23 @@ function telaFinal({ m, rk, pos, n, win, co, xp, ch, antes, dep, sobe, extras })
     tema: temaDe(m),
     tam: 'l',
     fechar: '',
-    corpo: `<div class="fin"><div class="palc"><div class="pod ${n > 2 ? '' : 'dois'}">${ordem
-      .map(i => {
-        const p = rk[i];
-        return `<div class="p${i + 1} ${p.me ? 'me' : ''} esp">${i ? '' : trofeuSvg(1)}${bola(p.skin || 'classica')}<b>${esc(p.name)}</b><span>${pts(p)}</span><i>${i + 1}</i></div>`;
-      })
-      .join('')}</div>${
-      n > 3
+    corpo: `<div class="fin"><div class="palc">${
+      m.elim && pos > 2
+        ? `<div class="vs seis">${rk.map(p => `<div class="${p.fora ? 'saiu' : ''}" style="--pc:${p.color}">${bola(p.skin || 'classica')}<b>${esc(p.name)}</b><small>${pts(p)}</small></div>`).join('')}</div>`
+        : `<div class="pod ${n > 2 ? '' : 'dois'}">${ordem
+            .map(i => {
+              const p = rk[i];
+              return `<div class="p${i + 1} ${p.me ? 'me' : ''} esp">${i ? '' : trofeuSvg(1)}${bola(p.skin || 'classica')}<b>${esc(p.name)}</b><span>${pts(p)}</span><i>${i + 1}</i></div>`;
+            })
+            .join('')}</div>`
+    }${
+      n > 3 && !(m.elim && pos > 2)
         ? `<ol class="resto esp" start="4">${rk
             .slice(3)
-            .map((p, i) => `<li class="${p.me ? 'me' : ''}"><b>${i + 4}</b>${esc(p.name)}<span>${m.rush ? p.pts : p.total}</span></li>`)
+            .map(
+              (p, i) =>
+                `<li class="${p.me ? 'me' : ''}"><b>${i + 4}</b>${esc(p.name)}<span>${m.elim ? `buraco ${p.fora}` : m.rush ? p.pts : p.total}</span></li>`,
+            )
             .join('')}</ol>`
         : ''
     }</div><div class="prem"><h3>${win ? 'Você ganhou' : 'Você leva'}</h3>${premios.join('')}</div></div>`,
@@ -342,8 +362,15 @@ function telaFinal({ m, rk, pos, n, win, co, xp, ch, antes, dep, sobe, extras })
     e?.classList.remove('esp');
     if (!pulou && som) A.play(som);
   };
-  const passos = pe.map((e, i) => [i ? 300 : 200, mostra(e, i < pe.length - 1 ? 'tick' : '')]);
-  passos.push([80, pulou => (mostra($('.resto', j))(pulou), A.play(win ? 'win' : pos <= 3 ? 'coin' : 'lose'))]);
+  const passos = pe.map((e, i) => [i ? 300 : 200, mostra(e, i < pe.length - 1 ? 'revela' : '')]);
+  passos.push([
+    80,
+    pulou => (
+      mostra($('.resto', j))(pulou),
+      A.play(win ? 'win' : pos <= 3 ? 'holed' : 'lose'),
+      win && A.play('plateia', { k: 1, em: 0.6 })
+    ),
+  ]);
   pre.forEach(e =>
     passos.push([
       320,
