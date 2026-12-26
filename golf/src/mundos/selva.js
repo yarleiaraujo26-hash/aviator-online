@@ -2,7 +2,7 @@
 const H = (name, par, build) => ({ theme: 'selva', name, par, build });
 
 export default [
-  H('Portões do templo', 2, c => {
+  H('Portões do templo', 3, c => {
     c.tee(0, 0, -1);
     c.path(0, 0, 0, 0, 2.8).cap().go(13).go(3, { dy: 0.8 }).go(1).round(2.6).cup();
     c.hammer(0, -4.5, 2.4, 0.6, 2.4).hammer(0, -7.7, 2.4, 0.6, 2.4, 0, 0, 0.33).hammer(0, -10.9, 2.4, 0.6, 2.4, 0, 0, 0.66);
@@ -25,7 +25,7 @@ export default [
     c.tele([-2.3, 0, -7.1], [-5.6, 0, -11.9], 0, 4).tele([2.3, 0, -7.1], [2, 0, -11.9], 0, 6.5).tele([4.4, 0, -18], [-5.6, 0, -11.9], 0, 4);
     c.way([-5.6, 0, -12]).hole(-1.9, 0, -17.6);
   }),
-  H('Dança dos totens', 3, c => {
+  H('Dança dos totens', 2, c => {
     c.tee(0, 0, 0);
     c.poly(
       [
@@ -53,7 +53,7 @@ export default [
       c.bumper(x, z);
     c.way([0.9, 0, -5.4], [0.9, 0, -7.6]).hole(0, 0, -11.4);
   }),
-  H('Jangada sagrada', 3, c => {
+  H('Jangada sagrada', 4, c => {
     c.tee(0, 0, -1);
     const a = c.path(0, 0, 0, 0, 3).cap().go(4);
     a.end();

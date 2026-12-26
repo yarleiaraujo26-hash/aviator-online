@@ -120,7 +120,7 @@ act.use = v => {
 };
 act.up = i => {
   if (!M.upgrade(i)) return;
-  A.play('win');
+  A.play('up');
   subiu = i;
   act.gear('club');
 };

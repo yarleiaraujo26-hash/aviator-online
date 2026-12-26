@@ -741,7 +741,7 @@ button.pill:hover {
 }
 .modos {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 6px;
   align-items: end;
 }
@@ -760,7 +760,7 @@ button.pill:hover {
   font-size: 38px;
 }
 .modos b {
-  font: 400 17px Lilita;
+  font: 400 16px Lilita;
 }
 .modos button:hover {
   background: #22365c;
@@ -1585,6 +1585,21 @@ table {
 .vs b {
   font: 400 18px/1.1 Lilita;
 }
+.vs small {
+  color: var(--mut);
+  font-size: 14px;
+  margin-top: -6px;
+}
+.vs.seis {
+  grid-template-columns: repeat(3, 1fr);
+}
+.vs.seis small {
+  color: var(--ink);
+}
+.vs .saiu .sph {
+  filter: grayscale(0.85);
+  opacity: 0.6;
+}
 .vs .vaga {
   border: 3px dashed var(--risca);
   border-radius: 16px;
@@ -1714,6 +1729,10 @@ table {
 .pl .fora b {
   font: 800 13px Nunito;
   opacity: 0.8;
+}
+/* Eliminação: quem sairia se o buraco acabasse agora */
+.pl .risco {
+  box-shadow: inset 0 0 0 2px #ff8d84;
 }
 /* fio com o quanto do caminho a bola já andou */
 .pl s {
@@ -1984,6 +2003,9 @@ table {
 .lin .me {
   background: var(--sun);
   z-index: 1;
+}
+.lin .saiu {
+  box-shadow: inset 0 0 0 3px #d9362c;
 }
 .lin > div > b,
 .lin strong {
@@ -2309,6 +2331,9 @@ table {
   }
   .modos button {
     height: 62px;
+  }
+  .modos b {
+    font-size: 14px;
   }
   .modos .a,
   .modos .a:hover {

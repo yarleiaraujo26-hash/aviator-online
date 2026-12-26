@@ -90,6 +90,10 @@ export const I = {
     '<rect x="20" y="2" width="8" height="6" rx="2" fill="#8c9bb0"/><path d="m37.6 11.4 3 3" stroke="#8c9bb0" stroke-width="4" stroke-linecap="round"/><circle cx="24" cy="27" r="18" fill="#8c9bb0"/><circle cx="24" cy="27" r="14" fill="#fff"/><path d="M24 27V13a14 14 0 0 1 12.6 20z" fill="#ffc928"/><path d="M24 27l7.4 4" stroke="#f0463c" stroke-width="3.4" stroke-linecap="round"/><circle cx="24" cy="27" r="2.6" fill="#14233f"/>',
     48,
   ),
+  iElim: s(
+    '<path d="M2 24h27v9H2z" fill="#74bf3f"/><path d="M2 31h27v5H2z" fill="#a8482f"/><circle cx="9.5" cy="17.4" r="6.4" fill="#2f8bff"/><circle cx="22.6" cy="17.4" r="6.4" fill="#ffc928"/><path d="M36 10v9M41.6 13v5M30.8 8v4" stroke="#8c9bb0" stroke-width="2.6" stroke-linecap="round"/><circle cx="37" cy="32" r="8.6" fill="#f0463c"/><path d="m33.6 28.6 6.8 6.8m0-6.8-6.8 6.8" stroke="#fff" stroke-width="3" stroke-linecap="round"/>',
+    48,
+  ),
   iDuelo: s(
     '<path d="M4 9l22 26M44 9 22 35" stroke="#8c9bb0" stroke-width="3.4" stroke-linecap="round"/><path d="m4 9 7 8.4" stroke="#2f8bff" stroke-width="6" stroke-linecap="round"/><path d="m44 9-7 8.4" stroke="#f0463c" stroke-width="6" stroke-linecap="round"/><path d="m22 32 13 3.4-1.2 7.6H25q-5 0-4.4-5z" fill="#2f8bff"/><path d="m26 32-13 3.4 1.2 7.6H23q5 0 4.4-5z" fill="#f0463c"/><circle cx="24" cy="12" r="6" fill="#fff" stroke="#8c9bb0" stroke-width="1.8"/>',
     48,

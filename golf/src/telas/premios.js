@@ -14,6 +14,7 @@ const bau = (t, aberto) => chestSvg(t, M.CHESTS[t].c, aberto),
   gemasDe = c => (c.at ? M.rushGems(c) : Math.max(1, Math.ceil(M.CHESTS[c.type].min / 8)));
 
 // ----- abertura de baú -----
+const raridade = l => (l.k === 'club' ? M.CLUBS.find(x => x.id === l.id).rar : l.isNew ? 2 : 0);
 export function loot() {
   A.play('chest');
   const { type, loot: L, t } = G.ctx,
@@ -47,7 +48,7 @@ export function loot() {
         c.classList.remove('esp');
         const n = $('[data-n]', c);
         if (n && !pulou) conta(n, 0, +n.dataset.n, 450);
-        if (!pulou) A.play('tick');
+        if (!pulou) A.play('carta', raridade(L[i]));
       },
     ]),
   );

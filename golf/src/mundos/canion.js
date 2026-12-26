@@ -26,13 +26,13 @@ const portaDupla = (c, { x, y, z, h, w }, period, phase) => {
 };
 
 export default [
-  H('Caixa de areia', 2, c => {
+  H('Caixa de areia', 3, c => {
     c.tee(0, 0, -1);
     c.path(0, 0, 0, 0, 3.4).cap().go(8).curve(90, 3.2).go(5).round(2.7).cup();
     c.sand(-0.8, -4.6, 0.9, 0, 1.3).sand(0.95, -7.2, 0.75, 0, 1.0).sand(8.2, -10.6, 1.2, 0, 0.7);
     c.coin(1.3, 0, -4.9).coin(-1.3, 0, -8).coin(6.6, 0, -12.5);
   }),
-  H('Portas de pedra', 3, c => {
+  H('Portas de pedra', 4, c => {
     c.tee(0, 0, -1);
     c.path(0, 0, 0, 0, 3.4)
       .cap()

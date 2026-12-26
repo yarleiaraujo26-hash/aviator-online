@@ -31,12 +31,12 @@ export default [
       .cup();
     c.decor.push({ type: 'fan', x: 3, y: 0, z: -13, h: -90 });
   }),
-  H('Espiral do farol', 2, c => {
+  H('Espiral do farol', 3, c => {
     c.tee(0, 3, -1);
     c.path(0, 3, 0, 0, 2.2).cap().go(4).curve(360, 3.6, { dy: -1.5 }).curve(180, 3.6, { dy: -1.0 }).go(3, { dy: -0.5 }).round(2.4).cup();
     c.decor.push({ type: 'tower', x: 3.6, z: -4 });
   }),
-  H('Topo do mundo', 3, c => {
+  H('Topo do mundo', 4, c => {
     c.tee(0, 0, -1);
     const cone = z0 => (u, v) => {
       const x = v * 3,
