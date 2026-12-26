@@ -161,13 +161,9 @@ for (const [h, dist, dy] of [
   const a = (h * Math.PI) / 180,
     c = pista(c => {
       reta(c, 6).end(true);
-      c.rect(-14, -16, 14, -1, 0);
       c.cannon(0, -3, h, dist, { dy });
     });
-  c.grid = new Map([...c.grid].filter(() => false)); // sem chão: mede só o voo
-  const q = { x: 0, z: 0 };
-  const b = newBall([0, 0.16, -3]);
-  joga(c, b, 0, 0, 0, b => b.v[1] < 0 && !b.tele && b.fim0 && b.p[1] < 0.16 + dy, 9);
+  // sem chão no destino: mede só o voo
   c.killY = -99;
   const w = new World(c),
     d = newBall([0, 0.16, -3]);
@@ -181,7 +177,7 @@ for (const [h, dist, dy] of [
     if (d.ev === 'cannon') saiu = true;
     if (saiu && d.v[1] < 0 && d.p[1] < 0.16 + dy) break;
   }
-  Object.assign(q, { x: d.p[0], z: d.p[2] });
+  const q = { x: d.p[0], z: d.p[2] };
   certo(`canhão acerta o alvo (${h}, ${dist}, ${dy})`, Math.hypot(q.x - Math.sin(a) * dist, q.z + 3 + Math.cos(a) * dist) < 0.15, [
     q.x,
     q.z,

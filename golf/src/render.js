@@ -1040,7 +1040,7 @@ export class Stage {
     this.mine = null;
     this.trail.count = 0;
   }
-  moveBall(id, p, v, dt, vis = true, cam) {
+  moveBall(id, p, v, dt, vis = true, w) {
     const e = this.balls.get(id);
     if (!e) return;
     e.o.visible = vis;
@@ -1063,8 +1063,11 @@ export class Stage {
       e.tag.visible = show;
     }
     e.o.position.set(p[0], p[1], p[2]);
-    const s = Math.hypot(v[0], v[2]);
-    if (s > 0.02) {
+    const s = w ? Math.hypot(w[0], w[1], w[2]) : Math.hypot(v[0], v[2]);
+    if (w) {
+      // giro real da física: desliza ao sair da tacada e no gelo, continua girando no ar
+      if (s > 0.05) e.o.quaternion.premultiply(tmpQ.setFromAxisAngle(V(w[0] / s, w[1] / s, w[2] / s), s * dt));
+    } else if (s > 0.02) {
       tmpQ.setFromAxisAngle(V(v[2] / s, 0, -v[0] / s), (s * dt) / BALL_R);
       e.o.quaternion.premultiply(tmpQ);
     }
