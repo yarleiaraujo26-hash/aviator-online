@@ -7,6 +7,7 @@ import { Net } from './net.js';
 import * as M from './meta.js';
 import { P } from './meta.js';
 import * as A from './audio.js';
+import * as Som from './som/ligacao.js';
 import { I, clubSvg, chestSvg } from './icons.js';
 
 const T = __THUMBS__,
@@ -62,9 +63,6 @@ let match = null,
   scr = 'home',
   netT = 0,
   idle = 0;
-const snd = (n, k) => {
-  if (!demo) A.play(n, k);
-};
 
 // ===== interface: ações por data-a =====
 const act = {};
@@ -330,7 +328,7 @@ function on(ev, d) {
   }
   if (ev === 'count') {
     big(d, `${esc(match.info.name)}, par ${match.info.par}`, 800);
-    A.play('beep');
+    A.play('beep', d);
   }
   if (ev === 'go') {
     drop('big');
@@ -340,11 +338,11 @@ function on(ev, d) {
     if (match.mode !== 'sorte' && (n < 3 || (match.mode === 'treino' && n < 6)))
       hint(TIPS[Math.min(2, match.i + (match.solo ? P.st.sink % 3 : 0))]);
   }
-  if (ev === 'tick') A.play('tick');
+  if (ev === 'tick') A.play('tick', d);
   if (ev === 'hurry' && d.p !== me) toast(`${esc(d.p.name)} embocou! ${Math.ceil(match.left)}s para terminar`);
   if (ev === 'shot') {
+    Som.bola(match, d.p, 'hit', d.pow);
     if (d.p === me) {
-      A.play('hit', d.pow);
       drop('hint');
       net?.send('shot', { n: me.strokes });
     }
@@ -379,7 +377,7 @@ function fx(ev, d) {
     me = p.me,
     th = LOOK[match.course.theme] || LOOK.bosque,
     q = [b[0], b[1] - BALL_R, b[2]],
-    s = (n, k) => me && snd(n, k);
+    s = (n, k) => demo || Som.bola(match, p, n, k);
   switch (d.ev) {
     case 'wall':
       s('wall', d.v);
@@ -425,7 +423,13 @@ function fx(ev, d) {
       );
       if (me) stage.cs.shake = 0.6;
       break;
+    case 'stop': {
+      const c = match.course.cup;
+      if (me && !p.done && Math.hypot(c[0] - b[0], c[2] - b[2]) < 0.75) s('quase');
+      break;
+    }
     case 'holed': {
+      s('copo');
       const c = match.course.cup;
       stage.ripple(c, 0xffd23f, 1.6);
       stage.burst([c[0], c[1] + 0.3, c[2]], me ? 90 : 18, [0xff4d6d, 0xffd23f, 0x4be08a, 0x46b9ff, 0xa77bff, 0xffffff], {
@@ -445,6 +449,7 @@ function celebrate(p) {
     d = n - match.info.par,
     ace = n === 1;
   A.play(ace ? 'ace' : 'holed');
+  if (ace || d < 0) A.play('plateia', { k: ace || d < -1 ? 1 : 0.6, em: 0.35 });
   if (match.mode !== 'sorte') {
     P.st.sink++;
     M.track('sink');
@@ -622,7 +627,8 @@ act.final = () => {
     P.coins += 150 * (L1 - L0);
   }
   M.save();
-  A.play(win ? 'win' : pos <= 3 ? 'coin' : 'lose');
+  A.play(win ? 'win' : pos <= 3 ? 'holed' : 'lose');
+  if (win) A.play('plateia', { k: 1, em: 0.6 });
   const pod =
     n > 2
       ? `<div class="pod">${[1, 0, 2].map(i => `<div class="p${i + 1}"><b>${i + 1}</b>${esc(rk[i].name)}<span>${m.rush ? rk[i].pts + ' pontos' : rk[i].total + ' tacadas'}</span></div>`).join('')}</div>`
@@ -735,6 +741,10 @@ act.luckyGo = () => {
 // ----- baús -----
 function loot() {
   A.play('chest');
+  ctx.loot.forEach((l, i) => {
+    const k = l.k === 'club' ? M.CLUBS.find(x => x.id === l.id).rar : l.isNew ? 2 : 0;
+    if (i) A.play('carta', { k, em: 0.25 + i * 0.13 });
+  });
   const C = M.CHESTS[ctx.type];
   modal(
     ctx.t || C.n,
@@ -843,7 +853,7 @@ act.use = v => {
 };
 act.up = i => {
   if (M.upgrade(i)) {
-    A.play('win');
+    A.play('up');
     act.gear('club');
   }
 };
@@ -1083,6 +1093,7 @@ function onNet(ev, d) {
   if (ev === 'pos' && p?.remote) p.net = d.d;
   if (ev === 'shot' && p) {
     p.strokes = d.n;
+    Som.bola(match, p, 'hit', 0.5);
     bars();
   }
   if (ev === 'done' && p && !p.me) {
@@ -1267,6 +1278,7 @@ function guide(ang, pow) {
 // ===== laço principal =====
 let prevT = performance.now();
 function tick(dt) {
+  Som.quadro(dt, { match, demo, tela: scr, stage, pausado: paused() });
   if (!match) {
     stage.frame(dt, 0);
     return;
@@ -1426,6 +1438,7 @@ window.__g = {
   },
   M,
   HOLES,
+  som: A.estado,
   stop() {
     raf = false;
   },
