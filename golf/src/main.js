@@ -2,7 +2,7 @@ import { Stage, LOOK, BALLS, TRAILS, ballTexture } from './render.js';
 import { Match, RUSH_PTS, LIMIT } from './match.js';
 import { HOLES, THEMES, holesOf } from './holes.js';
 import { Course, BALL_R } from './course.js';
-import { newBall, shoot, DT } from './physics.js';
+import { Controle } from './controle.js';
 import { Net } from './net.js';
 import * as M from './meta.js';
 import { P } from './meta.js';
@@ -53,11 +53,6 @@ let match = null,
   demo = false,
   net = null,
   room = null,
-  aim = null,
-  cam = null,
-  key = {},
-  charge = null,
-  spec = null,
   ctx = null,
   scr = 'home',
   netT = 0,
@@ -253,7 +248,7 @@ const meP = () => {
 function run(o, isDemo = false) {
   demo = isDemo;
   match = new Match({ ...o, on });
-  aim = charge = null;
+  ctl.limpa();
   if (!isDemo) scr = 'game';
   match.start(0);
 }
@@ -269,31 +264,10 @@ function startDemo() {
     true,
   );
 }
-function lookYaw(p) {
-  const c = match.course,
-    g = c.guide;
-  if (Math.hypot(c.cup[0] - p[0], c.cup[2] - p[2]) < 4) return Math.atan2(c.cup[0] - p[0], -(c.cup[2] - p[2]));
-  let bi = 0,
-    bd = 1e9;
-  g.forEach((q, i) => {
-    const d = Math.hypot(q[0] - p[0], (q[1] - p[1]) * 2, q[2] - p[2]);
-    if (d < bd) {
-      bd = d;
-      bi = i;
-    }
-  });
-  let k = bi,
-    L = 0;
-  while (k < g.length - 1 && L < 3.6) {
-    L += Math.hypot(g[k + 1][0] - g[k][0], g[k + 1][2] - g[k][2]);
-    k++;
-  }
-  return Math.atan2(g[k][0] - p[0], -(g[k][2] - p[2]));
-}
 const TIPS = [
-  'Segure o clique na bola, puxe para trás e solte. Arraste fora da bola para girar a câmera.',
+  'Segure o clique na bola, puxe para trás e solte. Arraste fora da bola, ou com o botão direito, para girar a câmera.',
   'Também dá para jogar no teclado: gire com <kbd>←</kbd> <kbd>→</kbd> e segure <kbd>Espaço</kbd> para carregar a força.',
-  'Solte perto da bola para cancelar a tacada. A roda do mouse aproxima a câmera.',
+  'Solte perto da bola para cancelar. Segure <kbd>Shift</kbd> para o ajuste fino e aperte <kbd>C</kbd> para ver a pista de cima.',
 ];
 function on(ev, d) {
   const me = match.me;
@@ -306,13 +280,7 @@ function on(ev, d) {
     }
     if (match.course.decorT) match.course.decorT();
     const c = stage.cs;
-    c.autoYaw = null;
-    spec = null;
-    aim = charge = null;
-    cam = { k: 0 };
-    c.pitch = 0.62;
-    c.dist = 7.5;
-    c.yaw = lookYaw(match.course.start);
+    ctl.novoBuraco(match.course);
     if (demo) {
       c.pitch = 0.5;
       c.dist = 15;
@@ -476,6 +444,7 @@ function hud() {
           .join('')}</div>`
   }</div>`,
   );
+  ctl.hud();
   bars();
 }
 function bars() {
@@ -936,9 +905,17 @@ act.settings = () => {
         [1, 'Médio'],
         [2, 'Alto'],
       ],
-    )}</div><h3 style="margin:16px 0 8px">Controles</h3><table><tbody>${[
+    )}</div><h3 style="margin:16px 0 8px">Controles</h3><label class="set"><span>Sensibilidade da mira</span><input id="vmi" type="range" min=".4" max="2" step=".1" value="${s.mira}"></label><label class="set"><span>Velocidade da câmera</span><input id="vca" type="range" min=".4" max="2" step=".1" value="${s.cam}"></label><div style="display:flex;align-items:center;gap:14px;padding:8px 0"><span style="flex:1">Puxar a tacada</span>${sg(
+      'longe',
+      [
+        [0, 'Na bola'],
+        [1, 'De qualquer lugar'],
+      ],
+    )}</div><table><tbody>${[
       ['Puxar a bola e soltar', 'Mirar e bater'],
-      ['Arrastar fora da bola, botão direito', 'Girar a câmera'],
+      ['Segurar Shift ao mirar', 'Ajuste fino'],
+      ['Botão direito, arrastar fora da bola', 'Girar a câmera'],
+      ['C', 'Ver a pista inteira de cima'],
       ['Roda do mouse', 'Aproximar e afastar'],
       ['Setas ou A e D (Shift = fino)', 'Mirar pelo teclado'],
       ['Segurar Espaço', 'Carregar a força'],
@@ -960,6 +937,8 @@ act.settings = () => {
   for (const [i, k] of [
     ['vs', 's'],
     ['vm', 'm'],
+    ['vmi', 'mira'],
+    ['vca', 'cam'],
   ])
     $('#' + i, m).oninput = e => {
       s[k] = +e.target.value;
@@ -1117,152 +1096,26 @@ function onNet(ev, d) {
 }
 
 // ===== controles =====
-const DEAD = 16,
-  ballScr = () => stage.project(match.me.ball.p),
-  canAim = () => scr === 'game' && !demo && match?.canShoot() && !document.getElementById('modal');
-const pull = (dx, dy) => {
-  const L = Math.hypot(dx, dy),
-    pw = Math.max(0, Math.min(1, (L - DEAD) / (Math.min(innerHeight, 900) * 0.3))),
-    y = stage.cs.yaw,
-    sy = dy / Math.max(0.45, Math.sin(stage.cs.pitch));
-  const f = sy,
-    r = -dx;
-  return { pw, a: y + Math.atan2(r, f) };
-};
-let drag = null;
-cv.addEventListener('pointerdown', e => {
-  A.initAudio();
-  cv.focus({ preventScroll: true });
-  if (match?.phase === 'intro' && !demo) match.skipIntro();
-  if (scr !== 'game') return;
-  cv.setPointerCapture(e.pointerId);
-  if (aim && e.button === 2) {
-    aim = null;
-    stage.hideAim();
-    return;
-  }
-  if (e.button === 0 && canAim()) {
-    const b = ballScr();
-    if (Math.hypot(e.clientX - b.x, e.clientY - b.y) < Math.max(56, innerHeight * 0.085)) {
-      aim = { id: e.pointerId, bx: b.x, by: b.y, pw: 0, a: stage.cs.yaw };
-      charge = null;
-      stage.cs.autoYaw = null;
-      return;
-    }
-  }
-  drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
-});
-cv.addEventListener('pointermove', e => {
-  if (aim && aim.id === e.pointerId) {
-    Object.assign(aim, pull(e.clientX - aim.bx, e.clientY - aim.by));
-    aim.x = e.clientX;
-    aim.y = e.clientY;
-    return;
-  }
-  if (drag && drag.id === e.pointerId) {
-    const c = stage.cs;
-    c.yaw -= (e.clientX - drag.x) * 0.006;
-    c.pitch = Math.max(0.2, Math.min(1.35, c.pitch + (e.clientY - drag.y) * 0.004));
-    c.autoYaw = null;
-    drag.x = e.clientX;
-    drag.y = e.clientY;
-  } else if (scr === 'game') {
-    const b = canAim() && ballScr();
-    cv.style.cursor = b && Math.hypot(e.clientX - b.x, e.clientY - b.y) < 60 ? 'grab' : 'default';
-  }
-});
-const up = e => {
-  if (aim && aim.id === e.pointerId) {
-    const s = aim;
-    aim = null;
-    stage.hideAim();
-    if (s.pw > 0.01 && canAim()) match.hit(match.me, s.a, s.pw, M.clubFx(P.club, P.clubs[P.club].lv).spread * (net ? 0.5 : 1));
-  }
-  if (drag?.id === e.pointerId) drag = null;
-};
-cv.addEventListener('pointerup', up);
-cv.addEventListener('pointercancel', () => {
-  aim = drag = null;
-  stage.hideAim();
-});
-cv.addEventListener('contextmenu', e => e.preventDefault());
-cv.addEventListener(
-  'wheel',
-  e => {
-    if (scr === 'game') {
-      stage.cs.dist = Math.max(3.2, Math.min(18, stage.cs.dist * (1 + Math.sign(e.deltaY) * 0.1)));
-      e.preventDefault();
-    }
+const ctl = new Controle(stage, cv, {
+  act,
+  layer,
+  drop,
+  som: snd,
+  aoTocar: A.initAudio,
+  taco: () => M.clubFx(P.club, P.clubs[P.club].lv),
+  bate(a, pw) {
+    match.hit(match.me, a, pw, this.taco().spread * (net ? 0.5 : 1));
   },
-  { passive: false },
-);
-addEventListener('keydown', e => {
-  if (e.target.tagName === 'INPUT') return;
-  if (scr !== 'game' || demo) {
-    if (e.key === 'Escape' && $('#modal') && scr === 'home') act.close();
-    return;
-  }
-  key[e.code] = true;
-  const md = document.getElementById('modal');
-  if (e.code === 'Escape') {
-    if (charge || aim) {
-      charge = aim = null;
-      stage.hideAim();
-    } else if (md && match.phase !== 'end' && match.phase !== 'over') act.resume();
-    else if (!md) act.pause();
-  }
-  if (md) return;
-  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
-  if (e.code === 'Space' && !e.repeat) {
-    if (match.phase === 'intro') match.skipIntro();
-    else if (canAim() && !aim) {
-      document.activeElement?.blur?.();
-      charge = { t: 0, pw: 0 };
-      stage.cs.autoYaw = null;
-    }
-  }
-  if (/^Digit[1-4]$/.test(e.code) && !match.solo) act.say(+e.code[5] - 1);
-  if (e.code === 'KeyR' && match.mode === 'treino') act.again();
-  if (e.code === 'KeyF') act.full();
+  get match() {
+    return match;
+  },
+  get demo() {
+    return demo;
+  },
+  get scr() {
+    return scr;
+  },
 });
-addEventListener('keyup', e => {
-  key[e.code] = false;
-  if (e.code === 'Space' && charge) {
-    const s = charge;
-    charge = null;
-    stage.hideAim();
-    if (canAim() && s.pw > 0.02) match.hit(match.me, stage.cs.yaw, s.pw, M.clubFx(P.club, P.clubs[P.club].lv).spread * (net ? 0.5 : 1));
-  }
-});
-addEventListener('blur', () => {
-  key = {};
-  charge = null;
-});
-
-function guide(ang, pow) {
-  const f = M.clubFx(P.club, P.clubs[P.club].lv),
-    b = newBall(match.me.ball.p),
-    out = [];
-  b.surf = match.me.ball.surf;
-  shoot(b, ang, pow, match.me.k);
-  let L = 0,
-    last = [...b.p],
-    t = match.T,
-    max = f.guide * (0.35 + 0.65 * pow);
-  for (let i = 0; i < 700 && L < max; i++) {
-    t += DT;
-    match.sim.setTime(t);
-    match.sim.step(b);
-    if (b.rest || b.oob || b.holed || b.tele) break;
-    const d = Math.hypot(b.p[0] - last[0], b.p[1] - last[1], b.p[2] - last[2]);
-    if (d > 0.24) {
-      L += d;
-      last = [...b.p];
-      out.push(last);
-    }
-  }
-  return { out, spread: f.spread * (0.3 + 0.7 * pow) };
-}
 
 // ===== laço principal =====
 let prevT = performance.now();
@@ -1272,8 +1125,7 @@ function tick(dt) {
     return;
   }
   const m = match,
-    me = m.me,
-    c = stage.cs;
+    me = m.me;
   if (!paused()) m.update(dt);
   if (match !== m) return;
   // bolas
@@ -1300,81 +1152,14 @@ function tick(dt) {
       [...b.p, ...b.v].map(x => +x.toFixed(3)),
     );
   }
-  // câmera
-  let tg = me?.ball.p;
+  // câmera e mira
   if (demo) {
-    const u = m.course.bounds;
-    c.yaw += dt * 0.09;
-    c.ahead = 0;
-    tg = [(u.x0 + u.x1) / 2, 0.4, (u.z0 + u.z1) / 2];
-    c.dist = Math.max(11, Math.hypot(u.x1 - u.x0, u.z1 - u.z0) * 0.86);
-    c.tgt.set(...tg);
+    stage.camera.vitrine(dt);
     const px = innerWidth > 900 ? 0.12 : 0;
     stage.cam.setViewOffset(innerWidth, innerHeight, px * innerWidth, innerHeight * 0.03, innerWidth, innerHeight);
   } else {
     if (stage.cam.view) stage.cam.clearViewOffset();
-    c.ahead = 1.2;
-    if (m.phase === 'intro' && !m.solo) {
-      cam.k = Math.min(1, cam.k + dt / 2.7);
-      const g = m.course.guide,
-        u = 1 - (cam.k < 0.5 ? 2 * cam.k * cam.k : 1 - (2 - 2 * cam.k) ** 2 / 2),
-        f = u * (g.length - 1),
-        i = Math.floor(f),
-        q = g[Math.min(i + 1, g.length - 1)],
-        r = f - i;
-      tg = g[i].map((v, j) => v + (q[j] - v) * r);
-    } else if (me.done) {
-      if (!spec || spec.done) spec = m.players.find(p => !p.done && p !== me) || (spec ?? me);
-      if (m.phase === 'play' && spec !== me && m.T - me.doneT > 1.8) tg = spec.ball.p;
-      else tg = m.course.cup;
-    }
-    const sp = Math.hypot(...me.ball.v);
-    if (!me.ball.rest && !me.done && sp > 1.5 && !drag && c.autoYaw === null) {
-      let d = (Math.atan2(me.ball.v[0], -me.ball.v[2]) - c.yaw) % (Math.PI * 2);
-      if (d > Math.PI) d -= Math.PI * 2;
-      if (d < -Math.PI) d += Math.PI * 2;
-      if (Math.abs(d) < 2.2) c.yaw += d * Math.min(1, dt * 0.7);
-    }
-    const w = me.ball.rest;
-    if (w && !tick.was && !me.done && m.phase === 'play' && !drag) c.autoYaw = lookYaw(me.ball.p);
-    tick.was = w;
-    const k = 1 - Math.exp(-dt * (me.ball.tele ? 3 : 9));
-    c.tgt.x += (tg[0] - c.tgt.x) * k;
-    c.tgt.y += (tg[1] - c.tgt.y) * k;
-    c.tgt.z += (tg[2] - c.tgt.z) * k;
-    if (cam && cam.k === 0) c.tgt.set(...tg);
-    const fine = key.ShiftLeft || key.ShiftRight ? 0.25 : 1;
-    if (key.ArrowLeft || key.KeyA) {
-      c.yaw -= dt * 1.5 * fine;
-      c.autoYaw = null;
-    }
-    if (key.ArrowRight || key.KeyD) {
-      c.yaw += dt * 1.5 * fine;
-      c.autoYaw = null;
-    }
-    if (key.ArrowUp || key.KeyW) c.pitch = Math.min(1.35, c.pitch + dt);
-    if (key.ArrowDown || key.KeyS) c.pitch = Math.max(0.2, c.pitch - dt);
-    // mira
-    if (charge) {
-      charge.t += dt;
-      const u = (charge.t / 1.25) % 2;
-      charge.pw = u < 1 ? u : 2 - u;
-    }
-    const s = aim ? (aim.pw > 0 ? { a: aim.a, pw: aim.pw } : null) : charge ? { a: c.yaw, pw: charge.pw } : null;
-    if (s && canAim()) {
-      const g = guide(s.a, s.pw),
-        b = ballScr();
-      stage.showAim(me.ball.p, s.a, s.pw, g.out, g.spread);
-      const e = document.getElementById('pw') || layer('pw', '<div class="pw"><i></i><b></b></div>'),
-        q = e.firstChild;
-      q.style.left = b.x + 'px';
-      q.style.top = Math.max(100, Math.min(innerHeight - 100, b.y)) + 'px';
-      q.firstChild.style.height = 162 * s.pw + 'px';
-      q.lastChild.textContent = Math.round(s.pw * 100);
-    } else {
-      drop('pw');
-      stage.showReady(me.ball.p, canAim());
-    }
+    ctl.tick(dt);
     const tm = $('.tm');
     if (tm && !m.solo) {
       const t = clock(m.left);
@@ -1401,6 +1186,7 @@ function tick(dt) {
   const cp = m.course.cup,
     near = m.players.some(p => !p.ball.holed && Math.hypot(p.ball.p[0] - cp[0], p.ball.p[2] - cp[2]) < 1.5);
   stage.frame(dt, m.T, near);
+  if (!demo) ctl.depois();
 }
 let raf = true;
 function loop(t) {
@@ -1413,6 +1199,7 @@ Promise.all([document.fonts?.load('20px Lilita'), document.fonts?.load('800 20px
 requestAnimationFrame(loop);
 window.__g = {
   stage,
+  ctl,
   tick,
   act,
   get match() {

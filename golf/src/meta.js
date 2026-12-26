@@ -105,7 +105,7 @@ const fresh = () => ({
   daily: null,
   hourly: 0,
   lucky: 0,
-  set: { s: 0.8, m: 0.4, q: 1, inv: false },
+  set: { s: 0.8, m: 0.4, q: 1, inv: false, mira: 1, cam: 1, longe: 0 },
   tut: false,
 });
 export let P = fresh();

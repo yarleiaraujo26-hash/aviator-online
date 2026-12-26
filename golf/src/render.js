@@ -3,6 +3,8 @@ import { mergeVertices, toCreasedNormals, mergeGeometries } from 'three/examples
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { BALL_R, CUP_R } from './course.js';
 import { pose } from './physics.js';
+import { Camera } from './camera.js';
+import { Mira } from './mira.js';
 
 export const LOOK = {
   bosque: {
@@ -216,9 +218,11 @@ export class Stage {
     this.scene.add(this.sky);
     this.world = new THREE.Group();
     this.scene.add(this.world);
-    this.cs = { yaw: 0, pitch: 0.62, dist: 7, tgt: V(), autoYaw: null, shake: 0 };
+    this.camera = new Camera(this);
+    this.cs = this.camera.cs;
+    this.vetor = V();
     this._fx();
-    this._aim();
+    this.mira = new Mira(this);
     this.balls = new Map();
     this.quality = 1;
     this.resize();
@@ -263,10 +267,10 @@ export class Stage {
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.),smoothstep(${(CUP_R + 0.07).toFixed(3)},${(CUP_R + 0.05).toFixed(3)},cd)*step(abs(vW.y-uCup.y),.1)*.9);`,
         );
     };
-    return m;
+    return this.camera.recorta(m, 'gramado' + !!o.ice);
   }
   _std(c, o = {}) {
-    return new THREE.MeshStandardMaterial({ color: c, roughness: 0.75, side: THREE.DoubleSide, ...o });
+    return this.camera.recorta(new THREE.MeshStandardMaterial({ color: c, roughness: 0.75, side: THREE.DoubleSide, ...o }));
   }
   _water(c) {
     return new THREE.ShaderMaterial({
@@ -677,7 +681,13 @@ export class Stage {
           d.z,
         );
         A(new THREE.CylinderGeometry(1.25, 1.25, 0.2, 20), this._std(0x39414f), d.x, 6.15, d.z);
-        A(new THREE.CylinderGeometry(0.65, 0.65, 0.9, 12), new THREE.MeshBasicMaterial({ color: 0xffe27a }), d.x, 6.7, d.z);
+        A(
+          new THREE.CylinderGeometry(0.65, 0.65, 0.9, 12),
+          this._std(0xffe27a, { emissive: 0xffc83d, emissiveIntensity: 0.8 }),
+          d.x,
+          6.7,
+          d.z,
+        );
         A(new THREE.ConeGeometry(1, 0.8, 20), this._std(0xee4438), d.x, 7.5, d.z);
       }
       if (d.type === 'target')
@@ -744,6 +754,7 @@ export class Stage {
       s.position.set(cx, -7, cz);
       W.add(s);
       this.landY = -7;
+      this.chao = null;
     } else {
       const N = 84,
         g = new THREE.PlaneGeometry(230, 230, N, N).rotateX(-Math.PI / 2),
@@ -772,6 +783,7 @@ export class Stage {
       m.receiveShadow = true;
       W.add(m);
       this.landY = y0;
+      this.chao = (x, z) => y0 + Math.max(0, hill(x, z, dist(x, z)));
     }
     // colunas de apoio
     const base = sea ? -7.5 : y0 - 0.2,
@@ -944,6 +956,7 @@ export class Stage {
         '#include <color_fragment>\nfloat nz=1./gl_FragCoord.w;if(nz<6.5&&fract(dot(floor(gl_FragCoord.xy),vec2(.5,.25)))*1.1+.02>smoothstep(3.,6.5,nz))discard;',
       );
     };
+    this.camera.recorta(mat, 'mato', true);
     for (const [g, min, n, s0, s1] of kinds) {
       const m = new THREE.InstancedMesh(g, mat, n);
       let k = 0;
@@ -1097,88 +1110,6 @@ export class Stage {
     if (this.trail.instanceColor) this.trail.instanceColor.needsUpdate = true;
   }
 
-  // ---------- mira ----------
-  _aim() {
-    const g = (this.aim = new THREE.Group());
-    const sh = new THREE.Shape();
-    sh.moveTo(-0.1, 0.32);
-    sh.lineTo(-0.1, 1);
-    sh.lineTo(-0.24, 1);
-    sh.lineTo(0, 1.42);
-    sh.lineTo(0.24, 1);
-    sh.lineTo(0.1, 1);
-    sh.lineTo(0.1, 0.32);
-    this.arrowM = new THREE.MeshBasicMaterial({ color: 0x4be08a, transparent: true, opacity: 0.95, depthTest: false });
-    this.arrowO = new THREE.Mesh(new THREE.ShapeGeometry(sh).rotateX(-Math.PI / 2), this.arrowM);
-    this.arrowO.renderOrder = 7;
-    this.dots = new THREE.InstancedMesh(
-      new THREE.CircleGeometry(0.055, 12).rotateX(-Math.PI / 2),
-      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, depthTest: false }),
-      60,
-    );
-    this.dots.frustumCulled = false;
-    this.dots.renderOrder = 6;
-    this.ring = new THREE.Mesh(
-      new THREE.RingGeometry(0.27, 0.34, 40).rotateX(-Math.PI / 2),
-      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthTest: false }),
-    );
-    this.ring.renderOrder = 5;
-    this.cone = new THREE.Mesh(
-      new THREE.BufferGeometry(),
-      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.18, depthTest: false, side: THREE.DoubleSide }),
-    );
-    this.cone.renderOrder = 4;
-    g.add(this.arrowO, this.cone, this.ring);
-    this.scene.add(g, this.dots);
-    g.visible = this.dots.visible = false;
-  }
-  showReady(p, on) {
-    this.aim.visible = on;
-    this.dots.visible = false;
-    if (on) {
-      this.aim.position.set(p[0], p[1] - BALL_R + 0.03, p[2]);
-      this.arrowO.visible = this.cone.visible = false;
-      const s = 1 + 0.12 * Math.sin(this.time.value * 5);
-      this.ring.scale.set(s, 1, s);
-      this.ring.material.opacity = 0.75;
-    }
-  }
-  showAim(p, ang, pow, pts, spread) {
-    this.aim.visible = true;
-    this.aim.position.set(p[0], p[1] - BALL_R + 0.03, p[2]);
-    this.arrowO.visible = true;
-    this.ring.scale.setScalar(1);
-    this.arrowO.rotation.y = -ang;
-    this.arrowO.scale.set(1 + pow * 0.5, 1, 0.7 + pow * 1.1);
-    const c =
-      pow < 0.5
-        ? tmpC.set(0x4be08a).lerp(new THREE.Color(0xffd23f), pow * 2)
-        : tmpC.set(0xffd23f).lerp(new THREE.Color(0xff3b30), pow * 2 - 1);
-    this.arrowM.color.copy(c);
-    this.cone.visible = spread > 0.004;
-    if (this.cone.visible) {
-      const L = 3.4,
-        a = spread;
-      this.cone.geometry.setAttribute(
-        'position',
-        new THREE.Float32BufferAttribute([0, 0, 0, Math.sin(-a) * L, 0, -Math.cos(a) * L, Math.sin(a) * L, 0, -Math.cos(a) * L], 3),
-      );
-      this.cone.rotation.y = -ang;
-    }
-    this.dots.visible = true;
-    let k = 0;
-    for (const q of pts) {
-      if (k >= 60) break;
-      tmpM.makeTranslation(q[0], q[1] - BALL_R + 0.035, q[2]);
-      this.dots.setMatrixAt(k++, tmpM);
-    }
-    this.dots.count = k;
-    this.dots.instanceMatrix.needsUpdate = true;
-  }
-  hideAim() {
-    this.aim.visible = this.dots.visible = false;
-  }
-
   // ---------- partículas ----------
   _fx() {
     this.trail = new THREE.InstancedMesh(
@@ -1283,31 +1214,8 @@ export class Stage {
         if (r.life >= 1) r.visible = false;
       }
     this._drawTrails();
-    this._camera(dt);
+    this.camera.posiciona(dt);
     this.r.render(this.scene, this.cam);
-  }
-  _camera(dt) {
-    const c = this.cs;
-    if (c.autoYaw !== null) {
-      let d = (c.autoYaw - c.yaw) % (Math.PI * 2);
-      if (d > Math.PI) d -= Math.PI * 2;
-      if (d < -Math.PI) d += Math.PI * 2;
-      c.yaw += d * Math.min(1, dt * 3.2);
-      if (Math.abs(d) < 0.01) c.autoYaw = null;
-    }
-    c.sd = c.sd === undefined ? c.dist : c.sd + (c.dist - c.sd) * Math.min(1, dt * 8);
-    const cp = Math.cos(c.pitch) * c.sd,
-      y = Math.sin(c.pitch) * c.sd;
-    this.cam.position.set(c.tgt.x - Math.sin(c.yaw) * cp, c.tgt.y + y, c.tgt.z + Math.cos(c.yaw) * cp);
-    if (c.shake > 0) {
-      c.shake = Math.max(0, c.shake - dt * 2);
-      this.cam.position.x += (Math.random() - 0.5) * c.shake * 0.15;
-      this.cam.position.y += (Math.random() - 0.5) * c.shake * 0.15;
-    }
-    this.cam.lookAt(c.tgt.x + Math.sin(c.yaw) * (c.ahead ?? 1.2), c.tgt.y + 0.2, c.tgt.z - Math.cos(c.yaw) * (c.ahead ?? 1.2));
-    this.sky.position.copy(this.cam.position);
-    this.sun.target.position.copy(c.tgt);
-    this.sun.position.set(c.tgt.x + 11, c.tgt.y + 22, c.tgt.z + 9);
   }
   project(p) {
     const v = V(p[0], p[1], p[2]).project(this.cam);

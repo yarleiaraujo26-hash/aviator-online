@@ -37,6 +37,7 @@ Buracos por partida, duração do relógio, limite de tacadas, pontos da Corrida
 - `src/holes.js` tem os 25 buracos. Para criar outro, copie uma função e mude os números.
 - `src/bot.js` é o adversário: ele simula dezenas de tacadas na mesma física e escolhe uma, com erro conforme a habilidade.
 - `src/match.js` tem as regras; `src/meta.js`, moedas, tacos e baús; `src/render.js`, o 3D; `src/main.js`, menus e controles.
+- `src/controle.js` cuida de mouse, teclado e espectador; `src/mira.js`, da previsão e do desenho da mira; `src/camera.js`, da câmera.
 - `../golf-salas.js` cuida das salas online.
 
 Para ajustar a sensação da bola: `G`, `VMAX` e a tabela `FR` em `physics.js`.
