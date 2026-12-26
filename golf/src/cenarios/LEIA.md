@@ -86,6 +86,7 @@ ctx.espalha(pinheiro, 80, { min: 5, escala: [0.8, 1.7], mancha: 1.4, material: c
 
 - **Orçamento por mundo**, em chamadas de desenho somando a sombra: até 35 no Leve, 60 no Médio, 70 no Alto. Triângulos: até 30 mil, 80 mil e 110 mil. Confira com `stage.r.info.render`.
 - Um tipo de objeto repetido é sempre uma `instancia`, nunca um laço de `malha`.
+- Material opaco: sempre por `ctx.mat`, que passa pela fábrica `fecha`/`padrao` de `visual/materiais.js`. É ela que liga o recorte da câmera (o objeto some quando tapa a bola). Com material do three criado à mão, isso não acontece.
 - Shader próprio com `onBeforeCompile`: use `remenda(material, chave, uniforms, vert, frag)` de `visual/luz.js`. O three compara só o texto da função; sem uma chave própria, dois materiais diferentes podem acabar dividindo o mesmo shader.
 - `ShaderMaterial` próprio: termine com `#include <tonemapping_fragment>` e `#include <colorspace_fragment>`, senão a cor muda entre Médio e Alto. Para a névoa, veja `NEVOA` em `visual/luz.js`.
 - Textura guardada fora do buraco (reaproveitada entre buracos): marque `textura.fica = true`, senão ela é descartada na troca.
