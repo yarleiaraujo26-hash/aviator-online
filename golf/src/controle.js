@@ -454,13 +454,20 @@ export class Controle {
       px = x * W,
       py = -y * H,
       // margens que livram placar, relógio e botões
-      k = Math.min((W - 54) / Math.abs(px || 1), (py < 0 ? H - 128 : H - 96) / Math.abs(py || 1)),
-      sx = W + px * k,
-      sy = H + py * k,
+      k = Math.min((W - 54) / Math.abs(px || 1), (H - 128) / Math.abs(py || 1)),
       [s, t] = e.children,
       b = m.me.ball.p,
       dist = Math.hypot(cup[0] - b[0], cup[2] - b[2]),
       n = Math.hypot(px, py) || 1;
+    let sx = W + px * k,
+      sy = H + py * k;
+    // a lista de jogadores ocupa o canto de cima: contorna pelo lado mais curto
+    if (sx < W && sy < H) {
+      const l = [...document.querySelectorAll('.hud .pl > div')].map(o => o.getBoundingClientRect()),
+        dx = Math.max(0, ...l.map(o => o.right)) + 36 - sx,
+        dy = Math.max(0, ...l.map(o => o.bottom)) + 40 - sy;
+      if (l.length && dx > 0 && dy > 0) dx < dy ? (sx += dx) : (sy += dy);
+    }
     s.style.transform = `translate(${sx}px,${sy}px) rotate(${Math.atan2(px, -py)}rad)`;
     t.style.transform = `translate(${sx - (px / n) * 46}px,${sy - (py / n) * 40}px) translate(-50%,-50%)`;
     const v = Math.round(dist) + ' m';

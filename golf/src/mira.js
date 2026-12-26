@@ -237,7 +237,9 @@ export class Mira {
     this.pontos.count = n;
     this.pontos.visible = n > 0;
     this.pontos.instanceMatrix.needsUpdate = true;
-    this.pontos.material.color.set(prev.fim === 'fora' ? 0xffb3ad : prev.fim === 'copo' ? 0xb8ffd4 : 0xffffff);
+    // no gelo, piso quase branco: tons escuros
+    const [fora, copo, normal] = this.s.course.theme === 'gelo' ? [0xb3261e, 0x0b7a43, 0x1c3f7a] : [0xffb3ad, 0xb8ffd4, 0xffffff];
+    this.pontos.material.color.set(prev.fim === 'fora' ? fora : prev.fim === 'copo' ? copo : normal);
     n = 0;
     for (const q of prev.bat.slice(0, 24))
       this.bate.setMatrixAt(n++, tmpM.makeScale(e, 1, e).setPosition(q[0], q[1] - BALL_R + 0.04, q[2]));

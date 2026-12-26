@@ -2,6 +2,7 @@
 // Cada peça anima só em função de T (tempo do buraco) e do estado da bola do jogador (course.viewer).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { padrao } from './visual/materiais.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
 const RAD = Math.PI / 180;
@@ -54,11 +55,11 @@ function textura(w, h, f) {
   return t;
 }
 const guardadas = {};
-const tex = (k, w, h, f) => (guardadas[k] ||= textura(w, h, f));
+const tex = (k, w, h, f) => (guardadas[k] ||= Object.assign(textura(w, h, f), { fica: true }));
 
 export function desenhaPecas(stage, W, course) {
   const L = stage.look,
-    pintado = stage.camera.recorta(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, side: THREE.DoubleSide })),
+    pintado = padrao(stage, { vertexColors: true, roughness: 0.62, side: THREE.DoubleSide }),
     ball = () => course.viewer?.ball,
     ctx = { stage, W, course, L, pintado, ball, tem: id => !!((ball()?.p.sw || 0) & (1 << id)) };
   // malha pintada, com sombra
@@ -170,7 +171,7 @@ const DESENHO = {
     c.malha(st, G);
     // correntes do poste até a ponta
     const cg = new THREE.CylinderGeometry(0.022, 0.022, 1, 6),
-      cm = new THREE.MeshStandardMaterial({ color: 0x39414f, metalness: 0.4, roughness: 0.5 }),
+      cm = padrao(c.stage, { color: 0x39414f, metalness: 0.4, roughness: 0.5 }),
       cs = [-1, 1].map(s => {
         const o = new THREE.Mesh(cg, cm);
         o.castShadow = true;
@@ -190,7 +191,7 @@ const DESENHO = {
 
   blink(d, c) {
     const G = c.grupo(d),
-      m = new THREE.MeshStandardMaterial({ color: 0x35c9ee, emissive: 0x0b7fb0, roughness: 0.35, transparent: true }),
+      m = padrao(c.stage, { color: 0x35c9ee, emissive: 0x0b7fb0, roughness: 0.35, transparent: true }),
       T0 = new THREE.Group();
     T0.position.set(0, 0, -d.L / 2);
     G.add(T0);
@@ -334,9 +335,7 @@ const DESENHO = {
     const G = c.grupo(d),
       R = d.w / 2 + 0.26,
       alt = 1.32,
-      m = c.stage.camera.recorta(
-        new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, side: THREE.DoubleSide, transparent: true }),
-      ),
+      m = padrao(c.stage, { vertexColors: true, roughness: 0.7, side: THREE.DoubleSide, transparent: true }),
       n = Math.max(2, Math.round(d.L / 0.7)),
       g = [];
     // abóbada em gomos de duas cores
@@ -423,8 +422,8 @@ const DESENHO = {
         g.arc(0, 0, 24, 0, 7);
         g.fill();
       });
-    const o = c.piso(new THREE.CircleGeometry(d.r, 56), new THREE.MeshStandardMaterial({ map: t, roughness: 0.7 }), G);
-    c.piso(new THREE.RingGeometry(d.r, d.r + 0.07, 56), new THREE.MeshStandardMaterial({ color: FERRO }), G, 0.01);
+    const o = c.piso(new THREE.CircleGeometry(d.r, 56), padrao(c.stage, { map: t, roughness: 0.7 }), G);
+    c.piso(new THREE.RingGeometry(d.r, d.r + 0.07, 56), padrao(c.stage, { color: FERRO }), G, 0.01);
     c.anima((dt, T) => (o.rotation.y = -d.w * T));
   },
 
@@ -453,7 +452,7 @@ const DESENHO = {
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.repeat.set(d.hx * 0.6, d.hz * 0.6);
     t.needsUpdate = true;
-    const m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.08, emissive: 0xff2a10, emissiveIntensity: 0 });
+    const m = padrao(c.stage, { map: t, roughness: 0.08, emissive: 0xff2a10, emissiveIntensity: 0 });
     c.piso(new THREE.PlaneGeometry(d.hx * 2, d.hz * 2), m, G);
     // borda de aviso
     const q = [];
@@ -551,8 +550,8 @@ const DESENHO = {
       hex = CORES_ID[d.id % CORES_ID.length];
     G.position.set(d.x, d.y, d.z);
     c.W.add(G);
-    c.piso(new THREE.RingGeometry(d.r * 0.78, d.r, 36), new THREE.MeshStandardMaterial({ color: 0x39414f }), G, 0.012);
-    const m = new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: 0.35, roughness: 0.4 }),
+    c.piso(new THREE.RingGeometry(d.r * 0.78, d.r, 36), padrao(c.stage, { color: 0x39414f }), G, 0.012);
+    const m = padrao(c.stage, { color: hex, emissive: hex, emissiveIntensity: 0.35, roughness: 0.4 }),
       cap = new THREE.Mesh(new THREE.CylinderGeometry(d.r * 0.74, d.r * 0.78, 0.07, 32), m),
       fm = new THREE.MeshBasicMaterial({
         color: hex,
@@ -795,7 +794,7 @@ function moedas(c) {
     ]),
     m = new THREE.InstancedMesh(
       g,
-      new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.28, metalness: 0.25, emissive: 0x8a5200, emissiveIntensity: 0.55 }),
+      padrao(c.stage, { vertexColors: true, roughness: 0.28, metalness: 0.25, emissive: 0x8a5200, emissiveIntensity: 0.55 }),
       L.length,
     ),
     k = L.map(() => 0); // 0 na pista, 1 já apanhada
