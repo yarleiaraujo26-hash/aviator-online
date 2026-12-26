@@ -29,6 +29,7 @@ const PUSH = 0.1; // maior empurrão de um corpo móvel por iteração, para nã
 
 // Interruptores já acionados viajam em p.sw (bits): assim newBall(b.p), no robô e na linha-guia, herda o estado da bola.
 const comSw = (p, sw) => Object.assign([...p], { sw: sw || 0 });
+export const copia = p => comSw(p, p.sw); // use no lugar de [...b.p] quando a cópia vai para newBall, simulate ou think
 // Velocidade horizontal e vertical para cair a `dist` blocos, `dy` acima da saída, com `elev` graus de inclinação.
 export function balistica(dist, dy, elev) {
   const a = (elev * Math.PI) / 180,
@@ -37,7 +38,7 @@ export function balistica(dist, dy, elev) {
 }
 export function newBall(p) {
   return {
-    p: comSw(p, p.sw),
+    p: copia(p),
     got: [], // moedas da pista já apanhadas (índices de course.coinList)
     v: [0, 0, 0],
     w: [0, 0, 0], // giro em rad/s, eixos do mundo (visual; não altera a trajetória)
@@ -302,7 +303,7 @@ export class World {
     for (let i = 0; i < c.coinList.length; i++) {
       const m = c.coinList[i];
       if (Math.abs(p[0] - m[0]) < 0.42 && Math.abs(p[2] - m[2]) < 0.42 && Math.abs(p[1] - m[1] - 0.3) < 0.5 && !b.got.includes(i))
-        b.got.push(i);
+        b.got = [...b.got, i];
     }
 
     // copo

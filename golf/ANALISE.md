@@ -34,7 +34,7 @@ Buracos por partida, duração do relógio, limite de tacadas, pontos da Corrida
 
 - `src/course.js` constrói as pistas: faixas com curvas, rampas, loopings e plataformas viram malha visual e de colisão ao mesmo tempo.
 - `src/physics.js` é a física: 240 passos por segundo, esfera contra triângulos, atrito por superfície, borda do copo, corpos móveis que empurram ou carregam a bola, vento, molas e tubos.
-- `src/holes.js` tem os 25 buracos. Para criar outro, copie uma função e mude os números.
+- `src/holes.js` tem os 25 buracos. Para criar outro, veja a referência do construtor em `PISTAS.md`.
 - `src/bot.js` é o adversário: ele simula dezenas de tacadas na mesma física e escolhe uma, com erro conforme a habilidade.
 - `src/match.js` tem as regras; `src/meta.js`, moedas, tacos e baús; `src/render.js`, o 3D; `src/main.js`, menus e controles.
 - `../golf-salas.js` cuida das salas online.

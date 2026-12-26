@@ -259,6 +259,21 @@ for (const [h, dist, dy] of [
   for (let i = 0; i < 200; i++) m.update(1 / 30);
   certo('partida avisa cada moeda uma vez', vi.join() === '-2,-3,-4', vi);
 }
+{
+  // o adversário da partida precisa copiar a posição junto com p.sw (ver copia() em physics.js)
+  const c = pista(c => {
+    c.path(0, 0, 2, 0, 2.4).cap().go(6).door(1).go(3).round(2.2).cup();
+    c.button(0, 1, 1);
+  });
+  c.info = { name: 'x', par: 2 };
+  const m = new Match({ mode: 'treino', holes: [0], custom: c, players: [{ id: 1, name: 'r', bot: true, skill: 1 }], on() {} }),
+    r = m.players[0];
+  m.start(0);
+  r.ball.p.sw = 2;
+  m.intro = 0;
+  for (let i = 0; i < 4500 && !r.done; i++) m.update(1 / 30);
+  certo('adversário sabe que a porta dele já abriu', r.done && !r.gaveUp, [r.strokes, r.ball.p]);
+}
 // emendas: rolando reto por várias peças a bola nunca salta nem desvia
 {
   const c = pista(c => {

@@ -963,11 +963,11 @@ class Path {
     return this.at((c, q) => c.tunnel(q.x, q.z, q.w, L, q.h, { y: q.y })).go(L);
   }
   // meia-pipa: a seção vira um U com `alt` de altura nas bordas
-  pipe(L, alt = 0.9, { dy = 0, surf } = {}) {
+  pipe(L, alt = 0.7, { dy = 0, surf } = {}) {
     const k = this.kind,
-      e = 1.2,
+      e = 2.4, // entrada mais curta vira rampa e joga a bola para fora
       U = m => ({ h: (u, v) => alt * v * v * m(u) });
-    if (L < 3) throw new Error('pipe: comprimento mínimo 3');
+    if (L < 6) throw new Error('pipe: comprimento mínimo 6');
     if (surf) this.kind = surf;
     this.go(e, U(smooth))
       .go(L - 2 * e, { dy, ...U(() => 1) })
