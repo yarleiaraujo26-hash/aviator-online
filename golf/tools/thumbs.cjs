@@ -22,7 +22,7 @@ const { chromium } = require('playwright'),
         m.intro = 0;
         m.update(0.02);
         __g.tick(0.01);
-        __g.stage.hideAim();
+        __g.stage.mira.esconde();
         const w = u.x1 - u.x0,
           d = u.z1 - u.z0;
         c.autoYaw = null;
