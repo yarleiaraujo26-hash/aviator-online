@@ -11,6 +11,7 @@ export const WALL_T = 0.24;
 const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const len = a => Math.hypot(a[0], a[1], a[2]);
 const norm = a => {
   const l = len(a) || 1;
@@ -23,12 +24,15 @@ class Mesh {
   constructor() {
     this.pos = [];
     this.idx = [];
+    this.uv = [];
   }
   v(p) {
     this.pos.push(p[0], p[1], p[2]);
     return this.pos.length / 3 - 1;
   }
-  quad(a, b, c, d) {
+  // uv (só nas muretas): [comprimento percorrido, posição no perfil], 2 números por canto
+  quad(a, b, c, d, uv) {
+    if (uv) this.uv.push(...uv);
     const i = this.v(a);
     this.v(b);
     this.v(c);
@@ -50,6 +54,7 @@ export class Course {
     this.pipes = [];
     this.guide = [];
     this.footprint = [];
+    this.bordas = []; // linhas das muretas, para o visual: [{ pts: [{ p, u, o }], fecha }]
     this.minY = 0;
   }
   _tri(a, b, c, s) {
@@ -109,15 +114,31 @@ export class Course {
         out1: add(add(p, u, H - b), o, WALL_T),
         out0: add(add(p, u, -dep), o, WALL_T),
         low: add(p, u, -dep),
+        reto: closed || (i > 0 && i < n - 1) ? dot(T((i + n - 1) % n), T(i % n)) > 0.9 : true,
+        p,
+        s: i ? prof[i - 1].s + len(sub(p, pts[i - 1].p)) : 0,
+        o,
       });
     }
+    this.bordas.push({ pts: prof.map((q, i) => ({ p: pts[i].p, u: pts[i].u, o: q.o })), fecha: closed });
+    // textura da mureta: repete a cada 2,4 unidades, ajustada para fechar sem emenda nos anéis
+    const total = prof[n - 1].s + (closed ? len(sub(pts[0].p, pts[n - 1].p)) : 0),
+      ks = closed && total > 5 ? Math.round(total / 2.4) / total : 1 / 2.4,
+      VP = { in0: 0, in1: 0.22, t0: 0.26, t1: 0.4, out1: 0.44, out0: 1 };
     const m = this.mesh.wall,
       sk = this.mesh.skirt;
     for (let i = 0; i < (closed ? n : n - 1); i++) {
       const a = prof[i],
-        b = prof[(i + 1) % n];
+        b = prof[(i + 1) % n],
+        sa = a.s * ks,
+        sb = (i + 1 < n ? b.s : total) * ks,
+        dir = norm(sub(b.p, a.p)),
+        // nos cantos vivos a textura segue reta até a quina; nas curvas os cortes são compartilhados
+        U = (q, s, k) => (q.reto ? s : s + dot(sub(q[k], q.p), dir) * ks);
       const f = (k1, k2, mm, phys) => {
-        mm.quad(a[k1], b[k1], b[k2], a[k2]);
+        if (mm === m)
+          mm.quad(b[k1], a[k1], a[k2], b[k2], [U(b, sb, k1), VP[k1], U(a, sa, k1), VP[k1], U(a, sa, k2), VP[k2], U(b, sb, k2), VP[k2]]);
+        else mm.quad(a[k1], b[k1], b[k2], a[k2]);
         if (phys) this._quad(a[k1], b[k1], b[k2], a[k2], SURF.wall);
       };
       f('in0', 'in1', m, 1);
@@ -129,9 +150,14 @@ export class Course {
       this._quad(a.in1, b.in1, b.out1, a.out1, SURF.wall);
     }
     if (!closed)
-      for (const e of [prof[0], prof[n - 1]]) {
-        m.quad(e.in0, e.in1, e.out1, e.out0);
-        m.quad(e.in1, e.t0, e.t1, e.out1);
+      for (const [e, fim] of [
+        [prof[0], 0],
+        [prof[n - 1], 1],
+      ]) {
+        const face = (a, b, c, d, uv) =>
+          fim ? m.quad(a, b, c, d, uv) : m.quad(d, c, b, a, [...uv.slice(6), ...uv.slice(4, 6), ...uv.slice(2, 4), ...uv.slice(0, 2)]);
+        face(e.in0, e.in1, e.out1, e.out0, [0, 0, 0, 0.22, 0.12, 0.22, 0.12, 0]);
+        face(e.in1, e.t0, e.t1, e.out1, [0, 0.27, 0.02, 0.3, 0.1, 0.3, 0.12, 0.27]);
         this._quad(e.in0, e.in1, e.out1, e.out0, SURF.wall);
       }
   }
@@ -620,7 +646,13 @@ class Path {
       const a = S[i],
         b = S[i + 1],
         d = -0.5;
-      c.mesh.skirt.quad(add(b.at(-1), b.u, d), add(b.at(1), b.u, d), add(a.at(1), a.u, d), add(a.at(-1), a.u, d));
+      // em piso curvo a saia acompanha o relevo; reta, ela cortaria o fundo de um meio-tubo
+      const K = a.h || b.h ? 8 : 1;
+      for (let k = 0; k < K; k++) {
+        const v0 = -1 + (2 * k) / K,
+          v1 = -1 + (2 * (k + 1)) / K;
+        c.mesh.skirt.quad(add(b.at(v0), b.u, d), add(b.at(v1), b.u, d), add(a.at(v1), a.u, d), add(a.at(v0), a.u, d));
+      }
     }
     const R = i => ({ p: S[i].at(1), u: S[i].u }),
       L = i => ({ p: S[i].at(-1), u: S[i].u }),
