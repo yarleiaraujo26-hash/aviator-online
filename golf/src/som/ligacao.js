@@ -60,7 +60,7 @@ export function bola(m, p, n, k = 1) {
   A.play(n, o);
 }
 
-const est = { m: null, giro: 0, surf: 0, sent: new Map() };
+const est = { m: null, giro: 0, y: 0, surf: 0, sent: new Map() };
 // posição de uma peça com ritmo num número só, para saber quando ela parte e quando encaixa
 const curso = (q, t) => {
   if (q.k) return q.k(t);
@@ -89,9 +89,10 @@ export function quadro(dt, { match: m, demo, tela, stage, pausado }) {
     A.rolar(no ? v : 0, piso(b));
     if (no && b.surf === SURF.sand && est.surf !== SURF.sand && v > 1.2) A.play('sand', { k: v, pos: b.p });
     if (b.ground) est.surf = b.surf;
-    // subindo na vertical sem largar o piso só acontece dentro de um looping
+    // subir meio bloco na vertical sem largar o piso só acontece dentro de um looping
     est.giro -= dt;
-    if (no && v > 3.5 && Math.abs(b.v[1]) > v * 0.75 && est.giro <= 0) {
+    if (!(no && v > 3 && b.v[1] > v * 0.7)) est.y = b.p[1];
+    else if (b.p[1] - est.y > 0.5 && est.giro <= 0) {
       est.giro = 1.5;
       A.play('looping', { k: v / 14, pos: b.p });
     }

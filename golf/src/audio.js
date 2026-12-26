@@ -25,7 +25,7 @@ export function initAudio() {
   if (!C) return;
   try {
     ac = new C({ latencyHint: 'interactive' });
-    m = new Motor(ac, curva());
+    m = new Motor(ac, curva(), oficina());
   } catch {
     ac?.close?.();
     ac = m = undefined;
@@ -36,6 +36,17 @@ export function initAudio() {
   acorda();
   clearInterval(timer);
   timer = setInterval(() => ac.state === 'running' && seguro(() => m.bate()), 60);
+}
+// o Worker nasce do próprio texto do jogo (__SOM__ é posto pelo build); onde não puder, tudo roda aqui mesmo
+function oficina() {
+  try {
+    const u = URL.createObjectURL(new Blob([__SOM__], { type: 'text/javascript' })),
+      w = new Worker(u);
+    setTimeout(() => URL.revokeObjectURL(u), 5000);
+    return w;
+  } catch {
+    return null;
+  }
 }
 function acorda() {
   tentou = performance.now();
@@ -77,7 +88,8 @@ export const estado = () => ({
   nos: m?.vivas ?? 0,
   tema: m?.mus?.id ?? null,
   amb: m?.amb?.id ?? null,
-  fila: m?.fila.length ?? 0,
+  fila: (m?.fila.length ?? 0) + (m?.marcos.length ?? 0),
+  oficina: !!m?.oficina,
   tocou: Object.keys(m?.ult ?? {}),
   lacos: Object.keys(m?.lacos ?? {}),
 });

@@ -1,17 +1,33 @@
 // Motor de áudio: mesa de mixagem, vozes, espaço, laços, música e ambiente sobre qualquer contexto WebAudio
 // (o normal, do jogo, e o OfflineAudioContext dos testes).
-import { rnd, sala } from './sintese.js';
+import { rnd } from './sintese.js';
 import { S } from './efeitos.js';
 import { INST, TEMAS, Musica } from './musica.js';
-import { AMB, LACOS, montaLaco } from './ambiente.js';
+import { AMB, LACOS } from './ambiente.js';
+import { escreve } from './oficina.js';
 
 const HORIZONTE = 0.6, // quanto a música é agendada à frente; cobre engasgos do jogo
   VOZES = 28;
 const lim = (x, a, b) => Math.max(a, Math.min(b, x));
 
 export class Motor {
-  constructor(ac, vol) {
+  // oficina: Worker que escreve as amostras (opcional)
+  constructor(ac, vol, oficina) {
     this.ac = ac;
+    this.marcos = [];
+    this.oficina = oficina;
+    if (oficina) {
+      oficina.onmessage = ({ data: d }) => {
+        if (d.m) this.marcos.shift()?.();
+        else if (!this.cache.has(d.k)) this.cache.set(d.k, this.buffer(d.c, d.sr));
+      };
+      // falhou: refaz o preparo aqui mesmo
+      oficina.onerror = () => {
+        this.oficina = null;
+        this.marcos = [];
+        this.pronto = this.prontoA = null;
+      };
+    }
     this.vol = vol;
     this.vivas = 0; // fontes tocando ou agendadas
     this.vozes = 0; // só efeitos
@@ -92,22 +108,39 @@ export class Motor {
     canais.forEach((c, i) => b.copyToChannel(c, i));
     return b;
   }
-  guarda(k, faz) {
+  // amostra pedida por receita (ver oficina.js): da memória ou escrita na hora
+  escrita(p) {
+    const [c, sr] = escreve(p);
+    return this.buffer(c, sr);
+  }
+  guarda(k, p) {
     let b = this.cache.get(k);
-    if (!b) this.cache.set(k, (b = faz()));
+    if (!b) this.cache.set(k, (b = this.escrita(p)));
     return b;
   }
-  // fila de preparo: tira do caminho o que custa caro, um pouco por vez
-  prepara(k, faz) {
-    if (!this.cache.has(k)) this.fila.push(() => this.guarda(k, faz));
+  // preparo antecipado, fora do caminho do jogo: no Worker ou, sem ele, um pouco a cada batida
+  prepara(k, p) {
+    if (this.cache.has(k)) return;
+    if (this.oficina) this.oficina.postMessage({ k, p });
+    else this.fila.push(() => this.guarda(k, p));
+  }
+  // chama f quando tudo o que foi pedido até aqui estiver pronto
+  marco(f) {
+    if (this.oficina) {
+      this.marcos.push(f);
+      this.oficina.postMessage({ m: 1 });
+    } else this.fila.push(f);
+  }
+  _acustica(id) {
+    const [dur, brilho, refl = []] = AMB[id].sala;
+    return [dur, brilho, refl, this.ac.sampleRate];
   }
   // a sala tem envio próprio por barramento, para a música não ecoar no volume dos efeitos
   _sala(id) {
-    const [dur, br, refl] = AMB[id]?.sala || AMB.bosque.sala,
-      ac = this.ac,
+    const ac = this.ac,
       velha = this.eco,
       nova = [];
-    const ir = this.guarda('sala' + id, () => this.buffer(sala(dur, br, refl, ac.sampleRate), ac.sampleRate));
+    const ir = this.guarda('sala' + id, ['sala', ...this._acustica(id)]);
     for (const [ent, out] of [
       [this.ecoS, this.efx],
       [this.ecoM, this.baixa],
@@ -187,10 +220,6 @@ export class Motor {
   _chave(n, d, k, o, i) {
     return `${n}|${d.chave ? d.chave(k) : ''}|${d.tom ? o.ton : ''}|${i}`;
   }
-  _efeito(n, d, k, o, i) {
-    const f = d.faz(k, o, i).pronta(0.95);
-    return this.buffer([f.d], f.sr);
-  }
   play(n, a) {
     const d = S[n];
     if (!d) return;
@@ -209,8 +238,8 @@ export class Motor {
     let b;
     if (d.n) {
       const i = (this.vez[n] = ((this.vez[n] ?? Math.floor(rnd(d.n))) + 1 + Math.floor(rnd(Math.max(1, d.n - 1)))) % d.n);
-      b = this.guarda(this._chave(n, d, k, o, i), () => this._efeito(n, d, k, o, i));
-    } else b = this._efeito(n, d, k, o, 0);
+      b = this.guarda(this._chave(n, d, k, o, i), ['efeito', n, k, o, i]);
+    } else b = this.escrita(['efeito', n, k, o, 0]);
     const bus = d.ui ? this.ui : this.efx,
       p = this.pan(l.pan, bus),
       nos = [this.ganho(g * rnd(0.92, 1.04), p), p];
@@ -258,7 +287,7 @@ export class Motor {
       const p = this.pan(0, this.efx),
         g = this.ganho(0, p),
         f = this._filtro('lowpass', d.c[0], g),
-        b = this.guarda('laco' + n, () => this.buffer(d.faz(), 22050));
+        b = this.guarda('laco' + n, ['laco', n]);
       l = this.lacos[n] = { p, g, f, t: -1, calado: 0, s: this.fonte(b, d.v[0], t, 0, [f, g, p], true) };
     }
     l.visto = t;
@@ -289,6 +318,7 @@ export class Motor {
   _trocaTema() {
     const id = this.quer.tema,
       t = this.ac.currentTime;
+    if (id && this.mus?.id === id) return;
     if (this.mus) {
       const m = this.mus;
       m.g.gain.setTargetAtTime(0, t, 0.35);
@@ -309,14 +339,7 @@ export class Motor {
   _amostra(inst, midi) {
     const d = INST[inst],
       a = d.n ? Math.floor(rnd(d.n)) : Math.round(midi / 3) * 3;
-    return [
-      a,
-      `${inst}|${a}`,
-      () => {
-        const f = d.faz(a).pronta(0.9);
-        return this.buffer([f.d], f.sr);
-      },
-    ];
+    return [a, `${inst}|${a}`, ['inst', inst, a]];
   }
   _nota(m, inst, midi, t, v, dur) {
     const d = INST[inst],
@@ -329,8 +352,8 @@ export class Motor {
       p.connect(e);
       c = m.canais[inst] = [p, e];
     }
-    const [a, k, faz] = this._amostra(inst, midi),
-      b = this.guarda(k, faz),
+    const [a, k, p] = this._amostra(inst, midi),
+      b = this.guarda(k, p),
       g = ac.createGain(),
       x = v * d.g;
     g.connect(c[0]);
@@ -378,7 +401,7 @@ export class Motor {
       g,
       forca: f,
       prox: A.soltos.map(([, a, b]) => t + rnd(a * 0.4, b)),
-      fontes: A.lacos.map(([, v], i) => this.fonte(this.cache.get(`amb${id}${i}`), 1, t, 0, [this.ganho(v, g)], true)),
+      fontes: A.lacos.map(([, v], i) => this.fonte(this.guarda(`amb${id}${i}`, ['amb', id, i]), 1, t, 0, [this.ganho(v, g)], true)),
     };
     this._sala(id);
   }
@@ -413,10 +436,12 @@ export class Motor {
       this.fila = [];
       this._limpa();
       const T = TEMAS[this.quer.tema];
-      if (T && musica) new Musica(this.quer.tema).notasUsadas().forEach(([i, m]) => this.prepara(...this._amostra(i, m).slice(1)));
+      if (T && musica) new Musica(this.quer.tema).notasUsadas().forEach(([i, a]) => this.prepara(`${i}|${a}`, ['inst', i, a]));
       const o = { ton: this.tonica() };
       // a troca acontece assim que as notas ficam prontas
-      this.fila.push(() => {
+      const lote = (this.lote = {});
+      this.marco(() => {
+        if (this.lote !== lote) return;
         this.pronto = true;
         this._trocaTema();
       });
@@ -432,21 +457,20 @@ export class Motor {
         ['up', 1],
         ['lose', 1],
       ])
-        for (let i = 0; i < S[n].n; i++) this.prepara(this._chave(n, S[n], k, o, i), () => this._efeito(n, S[n], k, o, i));
+        for (let i = 0; i < S[n].n; i++) this.prepara(this._chave(n, S[n], k, o, i), ['efeito', n, k, o, i]);
       this.prontoA = this.quer.amb === this.amb?.id ? true : null;
     }
     if (this.prontoA === null) {
       this.prontoA = false;
-      const id = this.quer.amb;
-      const f = [];
-      AMB[id]?.lacos.forEach(([r], i) => f.push(() => this.guarda(`amb${id}${i}`, () => this.buffer(montaLaco(r), 22050))));
-      f.push(() => {
-        if (this.quer.amb === id) {
-          this.prontoA = true;
-          this._trocaAmb();
-        }
+      const id = this.quer.amb,
+        lote = (this.loteA = {});
+      AMB[id]?.lacos.forEach((_, i) => this.prepara(`amb${id}${i}`, ['amb', id, i]));
+      if (AMB[id]) this.prepara('sala' + id, ['sala', ...this._acustica(id)]);
+      this.marco(() => {
+        if (this.loteA !== lote) return;
+        this.prontoA = true;
+        this._trocaAmb();
       });
-      this.fila.push(...f);
     }
     const lim0 = performance.now() + folga;
     while (this.fila.length && performance.now() < lim0) this.fila.shift()();

@@ -313,6 +313,7 @@ export const TEMAS = {
     voz: ['flauta', 'rhodes', 'kalimba'],
     contra: 'kalimba',
     v: 0,
+    perc: ['chocalho', 'aro', 'cajonG'],
     faixa: { violao: [52, 66], rhodes: [52, 84], baixo: [34, 50], flauta: [64, 84], kalimba: [64, 88], manto: [52, 66] },
     base(s) {
       const { p, b, ac } = s;
@@ -373,6 +374,7 @@ export const TEMAS = {
     voz: ['kalimba', 'flauta', 'marimba'],
     contra: 'marimba',
     v: 1,
+    perc: ['chocalho', 'aro', 'cajonG'],
     faixa: { marimba: [52, 86], kalimba: [66, 86], violao: [52, 68], baixo: [34, 50], flauta: [66, 86], manto: [52, 68] },
     base(s) {
       const { p, ac } = s;
@@ -417,6 +419,7 @@ export const TEMAS = {
     contra: 'violao',
     v: 2,
     oit: { violao: -12 },
+    perc: ['tamborG', 'tamborA', 'chocalho', 'aro'],
     faixa: { violao: [45, 76], baixo: [33, 49], assobio: [69, 88], flauta: [69, 88], manto: [52, 68], sino: [57, 70] },
     base(s) {
       const { p, b, ac } = s;
@@ -460,6 +463,7 @@ export const TEMAS = {
     contra: 'sino',
     v: 3,
     oit: { flauta: -12, harpa: -12, sino: -12 },
+    perc: ['triangulo', 'chocalho', 'cajonG'],
     faixa: { celesta: [72, 94], harpa: [50, 82], sub: [33, 50], vidro: [54, 72], flauta: [62, 82], sino: [62, 84] },
     base(s) {
       const { p, b, ac } = s;
@@ -509,6 +513,7 @@ export const TEMAS = {
     contra: 'kalimba',
     v: 4,
     oit: { marimba: -12 },
+    perc: ['chocalho', 'tamborG', 'tamborA'],
     faixa: { marimba: [50, 78], baixo: [36, 50], flauta: [72, 90], kalimba: [70, 90], tronco: [46, 62], manto: [52, 68] },
     base(s) {
       const { p, b, ac } = s;
@@ -566,6 +571,7 @@ export const TEMAS = {
     contra: 'harpa',
     v: 5,
     oit: { flauta: 12 },
+    perc: ['pele', 'triangulo', 'chocalho'],
     faixa: { concertina: [52, 82], harpa: [52, 84], baixo: [34, 50], flauta: [76, 94], manto: [52, 68] },
     base(s) {
       const { p, b, ac } = s;
@@ -643,9 +649,11 @@ export class Musica {
     this.tens = 0;
     this.usadas = [];
   }
+  // amostras de que o tema precisa: [instrumento, altura ou versão]
   notasUsadas() {
     const o = [];
-    for (const [k, [a, b]] of Object.entries(this.T.faixa)) for (let m = a - 3; m <= b + 5; m += 3) o.push([k, m]);
+    for (const [k, [a, b]] of Object.entries(this.T.faixa)) for (let m = Math.round((a - 3) / 3) * 3; m <= b + 5; m += 3) o.push([k, m]);
+    for (const k of [...this.T.perc, 'coracao']) for (let i = 0; i < INST[k].n; i++) o.push([k, i]);
     return o;
   }
   _novaVolta() {
