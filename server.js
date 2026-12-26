@@ -141,6 +141,8 @@ function iniciarVoo(){
   }, 100);
 }
 
+require('./golf-salas')(io);
+
 io.on('connection', (socket) => {
 
   console.log('Jogador conectado');

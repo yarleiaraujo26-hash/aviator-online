@@ -1,0 +1,17 @@
+{
+  "name": "tacada-real",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "sh test/all.sh"
+  },
+  "devDependencies": {
+    "@fontsource-variable/nunito": "^6.0.0",
+    "@fontsource/lilita-one": "^6.0.0",
+    "earcut": "^3.3.0",
+    "esbuild": "^0.28.2",
+    "three": "^0.188.0"
+  }
+}
