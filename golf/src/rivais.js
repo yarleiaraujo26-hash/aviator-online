@@ -18,7 +18,6 @@ export const BASE = {
   pavio: 0,
   fala: 0.35,
 };
-const J = (nome, bola) => ({ nome, bola });
 export const PERSONAS = {
   cauteloso: {
     ...BASE,
@@ -31,7 +30,8 @@ export const PERSONAS = {
     medo: 1.8,
     pw: [0.2, 0.8],
     escapa: 0.02,
-    gente: [J('Dona Cida', 'menta'), J('Seu Nilo', 'melancia')],
+    bola: 'menta',
+    gente: ['Dona Cida', 'Seu Nilo'],
     frases: {
       bom: ['Devagar se vai longe', 'Com calma dá certo'],
       ruim: ['Fui com pouca força', 'Quase lá'],
@@ -50,7 +50,8 @@ export const PERSONAS = {
     ousa: 0.8,
     pw: [0.45, 1],
     escapa: 0.06,
-    gente: [J('Faísca', 'lava'), J('Rojão', 'praia')],
+    bola: 'lava',
+    gente: ['Faísca', 'Rojão'],
     frases: {
       bom: ['Quem arrisca, petisca!', 'Viu esse atalho?'],
       ruim: ['Passou voando', 'Forte demais!'],
@@ -65,7 +66,8 @@ export const PERSONAS = {
     calma: 1.15,
     mira: 1.1,
     fim: 0.45,
-    gente: [J('Mirela', 'galaxia'), J('Téo Mira', 'zebra')],
+    bola: 'zebra',
+    gente: ['Mirela', 'Téo Mira'],
     frases: {
       bom: ['Perto do copo eu não erro', 'Essa era minha'],
       ruim: ['Deixa eu chegar perto', 'Agora vem a boa'],
@@ -81,7 +83,8 @@ export const PERSONAS = {
     mira: 1.5,
     forca: 1.45,
     escapa: 0.08,
-    gente: [J('Zuca', 'sol'), J('Pipoca', 'praia')],
+    bola: 'sol',
+    gente: ['Zuca', 'Pipoca'],
     frases: {
       bom: ['Próximo!', 'Rapidinho!'],
       ruim: ['Nem mirei', 'Já vou de novo'],
@@ -97,7 +100,8 @@ export const PERSONAS = {
     forca: 0.9,
     escapa: 0.2,
     fala: 0.5,
-    gente: [J('Tropeço', 'classica'), J('Zica', 'zebra')],
+    bola: 'praia',
+    gente: ['Tropeço', 'Zica'],
     frases: {
       bom: ['Entrou? Entrou mesmo?', 'Hoje é meu dia!'],
       ruim: ['Só acontece comigo', 'Eu mirei certo, juro'],
@@ -114,7 +118,8 @@ export const PERSONAS = {
     medo: 0.8,
     escapa: 0.005,
     fala: 0.25,
-    gente: [J('Íris', 'menta'), J('Bento', 'classica')],
+    bola: 'ouro',
+    gente: ['Íris', 'Bento'],
     frases: {
       bom: ['Como planejado', 'Uma de cada vez'],
       ruim: ['Sem problema', 'Ajusto na próxima'],
@@ -130,7 +135,8 @@ export const PERSONAS = {
     mira: 0.95,
     tab: 0.35,
     pw: [0.3, 1],
-    gente: [J('Nina Tabela', 'galaxia'), J('Quina', 'sol')],
+    bola: 'galaxia',
+    gente: ['Nina Tabela', 'Quina'],
     frases: {
       bom: ['Tabela perfeita!', 'Bateu e entrou'],
       ruim: ['Errei o ângulo', 'Faltou uma mureta'],
@@ -147,7 +153,8 @@ export const PERSONAS = {
     forca: 0.9,
     pavio: 0.8,
     fala: 0.5,
-    gente: [J('Trovoada', 'lava'), J('Pimenta', 'melancia')],
+    bola: 'melancia',
+    gente: ['Trovoada', 'Pimenta'],
     frases: {
       bom: ['Aí sim!', 'Agora ninguém segura'],
       ruim: ['Ah, não!', 'Esse copo se mexeu!'],
@@ -223,11 +230,11 @@ export function escolher(n, { dif, mode, ti = 0, rnd = Math.random }) {
         q = g.gente[Math.floor(rnd() * g.gente.length)];
       return {
         id: 'b' + i,
-        name: q.nome,
+        name: q,
         bot: true,
         persona: id,
         color: g.cor,
-        skin: q.bola,
+        skin: g.bola,
         skill: lim(base + degraus[i % 5] + (rnd() - 0.5) * 0.08, -0.25, 0.97),
         k: 1 + ti * 0.015,
       };
@@ -235,7 +242,7 @@ export function escolher(n, { dif, mode, ti = 0, rnd = Math.random }) {
 }
 const DUELO = 0.1;
 // Colocação média esperada (0 = último, 1 = primeiro) de quem vence 1 em 4 numa mesa de 6
-const ALVO = 0.64;
+const ALVO = 0.62;
 export function adapta(dif, mode, pos, n) {
   const c = canal(mode),
     nota = (n - pos) / (n - 1),

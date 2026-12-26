@@ -3,7 +3,7 @@ import { P } from '../meta.js';
 import * as M from '../meta.js';
 import * as A from '../audio.js';
 import { HOLES, THEMES } from '../holes.js';
-import { LIMIT, RELOGIO } from '../match.js';
+import { LIMIT } from '../match.js';
 import { PERSONAS, adapta } from '../rivais.js';
 import { I, chestSvg, trofeuSvg } from '../icons.js';
 import {
@@ -137,7 +137,7 @@ export function bars() {
     });
     hud.ord = l.map(p => p.id);
     const f = $('.inf');
-    f.style.setProperty('--r', Math.max(0, Math.min(1, m.left / (RELOGIO[m.mode] || RELOGIO.classic)[0])));
+    f.style.setProperty('--r', Math.max(0, Math.min(1, m.left / m.tempo)));
   }
   const n = m.me?.strokes ?? 0,
     t = $('.tac');
@@ -345,7 +345,7 @@ function telaFinal({ m, rk, pos, n, win, co, xp, ch, antes, dep, sobe, extras })
             .slice(3)
             .map(
               (p, i) =>
-                `<li class="${p.me ? 'me' : ''}"><b>${i + 4}</b>${esc(p.name)}<span>${m.elim ? pts(p) : m.rush ? p.pts : p.total}</span></li>`,
+                `<li class="${p.me ? 'me' : ''}"><b>${i + 4}</b>${esc(p.name)}<span>${m.elim ? `buraco ${p.fora}` : m.rush ? p.pts : p.total}</span></li>`,
             )
             .join('')}</ol>`
         : ''

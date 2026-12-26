@@ -48,6 +48,13 @@ export class Match {
     this.intro = 3.4 + wait;
     this.first = false;
     [this.left, this.teto] = this.solo ? [Infinity, Infinity] : RELOGIO[this.mode] || RELOGIO.classic;
+    if (!this.net) {
+      // buraco de par 4 é mais longo; na sala online quem marca o tempo é o servidor
+      const mais = 20 * Math.max(0, this.info.par - 3);
+      this.left += mais;
+      this.teto += mais;
+    }
+    this.tempo = this.left;
     this.apito = false;
     this.espera = 0;
     this.endT = 0;

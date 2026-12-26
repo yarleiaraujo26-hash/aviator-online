@@ -1593,6 +1593,9 @@ table {
 .vs.seis {
   grid-template-columns: repeat(3, 1fr);
 }
+.vs.seis small {
+  color: var(--ink);
+}
 .vs .saiu .sph {
   filter: grayscale(0.85);
   opacity: 0.6;
@@ -2328,6 +2331,9 @@ table {
   }
   .modos button {
     height: 62px;
+  }
+  .modos b {
+    font-size: 14px;
   }
   .modos .a,
   .modos .a:hover {

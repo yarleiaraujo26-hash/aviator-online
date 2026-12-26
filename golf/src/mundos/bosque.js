@@ -23,7 +23,7 @@ export default [
     c.way([0, 0, -8.2], [2, 0, -8.7]).hole(7.6, 0, -8.7);
     c.bumper(4.6, -7.9, 0, 0.35);
   }),
-  H('O moinho', 3, c => {
+  H('O moinho', 2, c => {
     c.tee(0, 0, -1);
     c.path(0, 0, 0, 0, 3).cap().go(9).go(3, { dy: 0.7 }).go(2).round(2.6).cup();
     c.windmill(0, -6.5, 0, 1.0, 3);
