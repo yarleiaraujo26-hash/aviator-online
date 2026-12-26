@@ -89,9 +89,9 @@ export function quadro(dt, { match: m, demo, tela, stage, pausado }) {
     A.rolar(no ? v : 0, piso(b));
     if (no && b.surf === SURF.sand && est.surf !== SURF.sand && v > 1.2) A.play('sand', { k: v, pos: b.p });
     if (b.ground) est.surf = b.surf;
-    // subir meio bloco na vertical sem largar o piso só acontece dentro de um looping
+    // subir meio bloco na vertical sem largar o piso só acontece num looping (ponte que se ergue é de madeira)
     est.giro -= dt;
-    if (!(no && v > 3 && b.v[1] > v * 0.7)) est.y = b.p[1];
+    if (!(no && b.surf !== SURF.wood && v > 3 && b.v[1] > v * 0.7)) est.y = b.p[1];
     else if (b.p[1] - est.y > 0.5 && est.giro <= 0) {
       est.giro = 1.5;
       A.play('looping', { k: v / 14, pos: b.p });
