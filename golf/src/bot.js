@@ -1,5 +1,5 @@
 // Cérebro dos adversários: testa tacadas na física real e escolhe a melhor.
-import { newBall, shoot, DT } from './physics.js';
+import { newBall, shoot, copia, DT } from './physics.js';
 import { persona, erros, erra } from './rivais.js';
 
 // Distância que falta até o buraco seguindo a rota da pista
@@ -20,6 +20,13 @@ export function remaining(c, p) {
     if (s < best) best = s;
   }
   return dc < 2 ? Math.min(best, dc) : dc < 4 ? Math.min(best, dc * 1.5) : best;
+}
+// Interruptor necessário ainda não acionado pesa como 12 blocos de pista
+function faltaBotao(c, p) {
+  let m = c.swMask & ~p.sw,
+    n = 0;
+  for (; m; m &= m - 1) n += 12;
+  return n;
 }
 function lookAngle(c, p) {
   // direção de um ponto adiante na rota
@@ -75,7 +82,11 @@ export function* think(c, world, from, k, t0, surf = 0, n = 46, rnd = Math.rando
   const [pMin, pMax] = o.pw || [0.16, 1];
   function* evalShot(a, w, d = o.janela ? rnd() ** 2 * o.janela : 0) {
     const b = yield* simula(world, o.onde ? o.onde(d) : from, a, w, k, t0 + d, surf, 14, true),
-      s = b.holed ? -100 + b.t * 0.5 + w * 3 : b.oob ? 1e4 : remaining(c, b.p) + (b.onMover ? 3 : 0) + (b.rest ? 0 : 30);
+      s = b.holed
+        ? -100 + b.t * 0.5 + w * 3
+        : b.oob
+          ? 1e4
+          : remaining(c, b.p) + (b.onMover ? 1 : 0) + faltaBotao(c, b.p) + (b.rest ? 0 : 30);
     const r = { a, w, d, s, end: b.p, holed: b.holed, oob: b.oob, t: b.t, muros: b.muros };
     res.push(r);
     return r;
@@ -116,22 +127,23 @@ const falta = d => 1 + 0.8 * (1 - Math.exp(-d / 3)) + 0.05 * d;
 export function* planejar(c, world, p, t0, t, rnd = Math.random, o = {}) {
   const g = persona(p),
     k = p.k || 1,
-    from = [...p.ball.p];
-  if (c.bodies.some(b => b.move)) o.janela = 3 * g.calma;
+    from = copia(p.ball.p);
+  // com peças móveis espera pela hora certa; a paciência é de cada um
+  if (c.bodies.some(b => b.move || b.on)) o.janela = (o.rush ? 1.6 : 3.6) * g.calma;
   if (p.ball.onMover) {
     // a plataforma leva a bola enquanto ele pensa: anota por onde ela vai passar
-    const b = structuredClone(p.ball),
+    const b = Object.assign(newBall(from), { v: [...p.ball.v], n: [...p.ball.n], onMover: true }),
       rota = [];
-    for (let i = 0; t < t0 + o.janela + 1; i++) {
+    for (let i = 0; t < t0 + (o.janela || 0) + 1; i++) {
       t += DT;
       world.setTime(t);
       world.step(b);
       if (!b.rest || b.oob) break; // vai escorregar: tem de bater antes
-      if (t >= t0) rota.push([...b.p]);
+      if (t >= t0) rota.push(copia(b.p));
       if (i % FATIA === 0) yield;
     }
-    if (rota.length) o.janela = Math.min(o.janela, rota.length * DT);
-    else rota.push([...from]);
+    if (rota.length) o.janela = Math.min(o.janela || 0, rota.length * DT);
+    else rota.push(from);
     o.onde = d => rota[Math.min(rota.length - 1, Math.round(d / DT))];
   }
   const surf = p.ball.surf,
@@ -154,7 +166,7 @@ export function* planejar(c, world, p, t0, t, rnd = Math.random, o = {}) {
     for (let i = 0; i < m && !o.fim; i++) {
       const s = erra(p, r, er, rnd),
         b = yield* simula(world, o.onde ? o.onde(s.dt) : from, s.a, s.w, k, t0 + s.dt, surf, 14, true);
-      v.push(vale(b, b.holed || b.oob ? 0 : remaining(c, b.p)));
+      v.push(vale(b, b.holed || b.oob ? 0 : remaining(c, b.p) + faltaBotao(c, b.p)));
       yield;
     }
     const med = v.reduce((x, y) => x + y, 0) / v.length,

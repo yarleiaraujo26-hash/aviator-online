@@ -18,6 +18,25 @@ const norm = a => {
 };
 const smooth = u => u * u * (3 - 2 * u);
 const rad = d => (d * Math.PI) / 180;
+const frac = u => u - Math.floor(u);
+const PISO = { surf: SURF.wood, e: 0.2 };
+// 1 = aberto, 0 = fechado. Abre em t=0 (phase 0), fica `open` do período e muda em `s` segundos.
+const ritmo = (t, period, phase, open, s) => {
+  const u = frac(t / period + phase),
+    d = Math.min(s / period, (1 - open) / 2);
+  if (u < open) return 1;
+  if (u < open + d) return 1 - smooth((u - open) / d);
+  return u > 1 - d ? smooth((u - 1 + d) / d) : 0;
+};
+// Ry * Rx aplicado a v, na mesma convenção de physics.js
+const girado = ([x, y, z], ry, rx) => {
+  const c = Math.cos(rx),
+    s = Math.sin(rx),
+    b = y * s + z * c,
+    C = Math.cos(ry),
+    S = Math.sin(ry);
+  return [C * x + S * b, y * c - z * s, -S * x + C * b];
+};
 
 class Mesh {
   constructor() {
@@ -50,6 +69,10 @@ export class Course {
     this.pipes = [];
     this.guide = [];
     this.footprint = [];
+    this.magnets = [];
+    this.coinList = [];
+    this.pecas = []; // o que pecas.js desenha
+    this.swMask = 0; // interruptores que o robô precisa acionar (bits)
     this.minY = 0;
   }
   _tri(a, b, c, s) {
@@ -88,6 +111,17 @@ export class Course {
         b = pts[(i + 1) % n];
       return norm(cross(norm(sub(b.p, a.p)), a.u));
     };
+    // Do lado de dentro de uma curva fechada a mureta afina: com a grossura cheia ela se cruzaria.
+    const grossura = (i, o) => {
+      if (!closed && (i === 0 || i === n - 1)) return WALL_T;
+      const e = sub(pts[i].p, pts[(i + n - 1) % n].p),
+        f = sub(pts[(i + 1) % n].p, pts[i].p),
+        le = len(e),
+        lf = len(f),
+        d = sub(norm(f), norm(e));
+      if (d[0] * o[0] + d[1] * o[1] + d[2] * o[2] <= 1e-6) return WALL_T;
+      return Math.max(0.03, Math.min(WALL_T, (0.9 * Math.min(le, lf)) / len(d)));
+    };
     for (let i = 0; i < n; i++) {
       let o;
       if (closed || (i > 0 && i < n - 1)) {
@@ -98,17 +132,18 @@ export class Course {
         o = s.map(x => x / k);
       } else o = i === 0 ? T(0) : T(n - 2);
       const { p, u } = pts[i],
-        b = 0.05,
-        dep = opt.depth ?? 0.55;
+        th = grossura(i, o),
+        b = Math.min(0.05, th / 3),
+        dep = (opt.depth ?? 0.55) + (pts[i].dep || 0);
       const top = add(p, u, H);
       prof.push({
         in0: add(p, u, -0.02),
         in1: add(p, u, H - b),
         t0: add(top, o, b),
-        t1: add(top, o, WALL_T - b),
-        out1: add(add(p, u, H - b), o, WALL_T),
-        lip: add(add(p, u, H + 0.03), o, WALL_T),
-        out0: add(add(p, u, -dep), o, WALL_T),
+        t1: add(top, o, th - b),
+        out1: add(add(p, u, H - b), o, th),
+        lip: add(add(p, u, H + 0.03), o, th),
+        out0: add(add(p, u, -dep), o, th),
         low: add(p, u, -dep),
       });
     }
@@ -149,9 +184,18 @@ export class Course {
       area += a[0] * b[1] - b[0] * a[1];
     }
     if (area > 0) throw new Error('poly: sentido invertido');
-    const holes = opt.holes || [],
+    const holes = [...(opt.holes || [])],
+      bowls = opt.bowls || [],
       flat = [],
       hi = [];
+    for (const b of bowls) {
+      const ring = [];
+      for (let i = 0; i < 40; i++)
+        ring.push([b.x + Math.cos((-i / 40) * Math.PI * 2) * b.r, b.z + Math.sin((-i / 40) * Math.PI * 2) * b.r]);
+      ring.bowl = true;
+      holes.push(ring);
+      this._bowl(b, y, opt.surf || 'grass');
+    }
     const all = [...pts];
     pts.forEach(p => flat.push(p[0], p[1]));
     for (const h of holes) {
@@ -206,6 +250,7 @@ export class Course {
       for (const r of runs) if (r.length > 1) this.wall(r, false, opt);
     }
     for (const h of holes) {
+      if (h.bowl) continue;
       let ar = 0;
       h.forEach((a, i) => {
         const b = h[(i + 1) % h.length];
@@ -252,7 +297,9 @@ export class Course {
   }
   _sill(a, b, dep = 0.55) {
     // acabamento da borda aberta (também colide: evita "vazar" por baixo)
-    this.mesh.skirt.quad(a, b, [b[0], b[1] - dep, b[2]], [a[0], a[1] - dep, a[2]]);
+    // o desenho começa um fio abaixo do piso para não riscar a emenda entre duas peças
+    const k = 0.012;
+    this.mesh.skirt.quad([a[0], a[1] - k, a[2]], [b[0], b[1] - k, b[2]], [b[0], b[1] - dep, b[2]], [a[0], a[1] - dep, a[2]]);
     this._quad(a, b, [b[0], b[1] - dep, b[2]], [a[0], a[1] - dep, a[2]], SURF.wall);
   }
   path(x, y, z, headingDeg = 0, w = 3) {
@@ -293,6 +340,9 @@ export class Course {
       rx: rad(o.rx || 0),
       rz: rad(o.rz || 0),
       move: o.move,
+      on: o.on, // on(t) => existe neste instante?
+      sw: o.sw, // bits do interruptor; swOn: existe com ele ligado (true) ou desligado (false)
+      swOn: o.swOn,
       look: o.look || 'wood',
       group: o.group,
     });
@@ -381,6 +431,283 @@ export class Course {
   wind(x0, z0, x1, z1, f, y0 = -1, y1 = 5, period = 0) {
     this.winds.push({ x0, z0, x1, z1, y0, y1, f, period });
     return this;
+  }
+
+  // ---------- peças com ritmo ----------
+  // Toda peça depende só do tempo t do buraco. As que cobrem vão recebem (x,z) no meio da borda de entrada.
+  _peca(type, d) {
+    this.pecas.push({ type, ...d });
+    return this;
+  }
+  // Conjunto de caixas presas a um pino em (x,y,z). parts: [direita, cima, frente, larg, alt, comp, extra]
+  _rig(type, x, y, z, headingDeg, parts, f, d = {}) {
+    const H = -rad(headingDeg),
+      i0 = this.bodies.length;
+    for (const [lx, ly, lf, sx, sy, sz, e] of parts) {
+      const off = q => girado([lx, ly, -lf], H + (q?.ry || 0), q?.rx || 0);
+      if (f)
+        this.box(x, y, z, sx, sy, sz, {
+          ry: -headingDeg,
+          ...e,
+          move: t => {
+            const q = f(t),
+              g = off(q),
+              p = q.p;
+            return { p: p ? [g[0] + p[0], g[1] + p[1], g[2] + p[2]] : g, rx: q.rx || 0, ry: q.ry || 0 };
+          },
+        });
+      else {
+        const g = off();
+        this.box(x + g[0], y + g[1], z + g[2], sx, sy, sz, { ry: -headingDeg, ...e });
+      }
+    }
+    for (const b of this.bodies.slice(i0)) b.peca = true;
+    return this._peca(type, { x, y, z, h: headingDeg, f, ...d });
+  }
+  gate(x, z, w, headingDeg = 0, { y = 0, period = 3, open = 0.45, phase = 0 } = {}) {
+    const k = t => ritmo(t, period, phase, open, 0.3);
+    return this._rig('gate', x, y, z, headingDeg, [[0, 0.3, 0, w, 0.6, 0.2]], t => ({ p: [0, -0.68 * k(t), 0] }), { w, k });
+  }
+  drawbridge(
+    x,
+    z,
+    w,
+    L,
+    headingDeg = 0,
+    { y = 0, period = 5, open = 0.5, phase = 0, ang = 70, far = false, split = false, rail = true } = {},
+  ) {
+    const k = t => ritmo(t, period, phase, open, 0.7),
+      h = rad(headingDeg),
+      l = split ? L / 2 : L;
+    const leaf = (d, hd) => {
+      const parts = [[0, -0.08, l / 2, w, 0.16, l - 0.02, PISO]];
+      if (rail) for (const s of [-1, 1]) parts.push([s * (w / 2 - 0.06), 0.1, l / 2, 0.12, 0.2, l - 0.1]);
+      this._rig('drawbridge', x + Math.sin(h) * d, y, z - Math.cos(h) * d, hd, parts, t => ({ rx: (1 - k(t)) * rad(ang) }), {
+        w,
+        L: l,
+        k,
+        rail,
+      });
+    };
+    if (split || !far) leaf(0, headingDeg);
+    if (split || far) leaf(L, headingDeg + 180);
+    return this;
+  }
+  blink(x, z, w, L, headingDeg = 0, { y = 0, period = 3, on = 0.6, phase = 0 } = {}) {
+    const f = t => frac(t / period + phase) < on;
+    // quanto falta para sumir, em segundos (negativo: apagado, faltando isso para voltar)
+    const left = t => {
+      const u = frac(t / period + phase);
+      return (u < on ? on - u : u - 1) * period;
+    };
+    return this._rig('blink', x, y, z, headingDeg, [[0, -0.1, L / 2, w, 0.2, L - 0.04, { ...PISO, on: f }]], null, { w, L, left });
+  }
+  lift(x, z, w, L, y0, y1, headingDeg = 0, { period = 6, hold = 0.3, phase = 0 } = {}) {
+    // y0: altura na borda de entrada; y1: altura na saída
+    const lo = Math.min(y0, y1),
+      dy = y1 - y0,
+      mv = Math.max(0.5, period * (0.5 - hold)),
+      k = t => ritmo(t, period, phase, hold, mv),
+      H = Math.abs(dy) + 0.4,
+      parts = [[0, -H / 2, L / 2, w, H, L - 0.04, PISO]];
+    for (const s of [-1, 1]) parts.push([s * (w / 2 - 0.06), 0.12, L / 2, 0.12, 0.24, L - 0.1]);
+    this._rig('lift', x, y0, z, headingDeg, parts, t => ({ p: [0, dy * (1 - k(t)), 0] }), { w, L, H, dy });
+    // parede sob o piso mais alto: impede a bola de entrar por baixo dele
+    const hw = Math.abs(dy) + 0.3;
+    return this._rig('muro', x, lo, z, headingDeg, [[0, hw / 2 - 0.32, dy > 0 ? L + 0.1 : -0.1, w, hw, 0.18]], null, {
+      w,
+      hw,
+      off: dy > 0 ? L + 0.1 : -0.1,
+    });
+  }
+  rocker(x, z, w, L, headingDeg = 0, { y = 0, amp = 11, period = 5, phase = 0 } = {}) {
+    const a = rad(amp),
+      up = (L / 2) * Math.sin(a),
+      h = rad(headingDeg),
+      parts = [[0, -0.08, 0, w, 0.16, L - 0.02, PISO]];
+    for (const s of [-1, 1]) parts.push([s * (w / 2 - 0.06), 0.1, 0, 0.12, 0.2, L - 0.1]);
+    const f = t => ({ rx: a * Math.max(-1, Math.min(1, 1.6 * Math.cos((t / period + phase) * Math.PI * 2))) });
+    return this._rig('rocker', x + (Math.sin(h) * L) / 2, y + up, z - (Math.cos(h) * L) / 2, headingDeg, parts, f, { w, L, up });
+  }
+  turnbridge(x, z, w, L, headingDeg = 0, { y = 0, period = 4.5, hold = 0.45, phase = 0, dir = 1 } = {}) {
+    // (x,z) é o eixo, no centro do vão; gira 90 graus a cada `period`
+    const l = Math.sqrt(L * L - w * w) - 0.02,
+      parts = [[0, -0.08, 0, w, 0.16, l, PISO]];
+    for (const s of [-1, 1]) parts.push([s * (w / 2 - 0.06), 0.1, 0, 0.12, 0.2, l - 0.1]);
+    const f = t => {
+      const u = t / period + phase,
+        n = Math.floor(u);
+      return { ry: (-dir * Math.PI * (n + smooth(Math.max(0, (u - n - hold) / (1 - hold))))) / 2 };
+    };
+    return this._rig('turnbridge', x, y, z, headingDeg, parts, f, { w, L: l });
+  }
+  roller(x, z, w, amp, period = 4, headingDeg = 0, { y = 0, r = 0.42, phase = 0 } = {}) {
+    // tambor deitado que vai e volta ao longo do rumo
+    const h = rad(headingDeg),
+      f = t => Math.sin((t / period + phase) * Math.PI * 2) * amp;
+    this.bodies.push({
+      kind: 'cyl',
+      pos: [x, y + r + 0.01, z],
+      r,
+      hh: w / 2,
+      e: 0.3,
+      surf: SURF.wall,
+      rx: 0,
+      ry: -h,
+      rz: Math.PI / 2,
+      move: t => {
+        const d = f(t);
+        return { p: [Math.sin(h) * d, 0, -Math.cos(h) * d], rx: -d / r };
+      },
+      look: 'metal',
+      peca: true,
+    });
+    return this._peca('roller', { x, y, z, h: headingDeg, w, r, f });
+  }
+  tunnel(x, z, w, L, headingDeg = 0, { y = 0 } = {}) {
+    const parts = [[0, 1.02, L / 2, w + 0.5, 0.16, L]];
+    for (const s of [-1, 1]) parts.push([s * (w / 2 + 0.12), 0.62, L / 2, 0.24, 0.7, L]);
+    return this._rig('tunnel', x, y, z, headingDeg, parts, null, { w, L });
+  }
+  carousel(x, z, r, grausPorSegundo = 45, y = 0) {
+    this.zones.push({ type: 'spin', s: SURF.wood, x, z, r, rz: r, y, w: rad(grausPorSegundo), peca: true });
+    return this._peca('carousel', { x, y, z, r, w: rad(grausPorSegundo) });
+  }
+  thin(x, z, hx, hz, y = 0, rot = 0, min = 1.6) {
+    // quebra se a bola passar mais devagar que `min` blocos por segundo
+    this.zones.push({ type: 'thin', s: SURF.ice, x, z, hx, hz, rot, y, min, peca: true });
+    return this._peca('thin', { x, y, z, hx, hz, h: rot, min });
+  }
+  magnet(x, z, r, f, { y = 0, period = 0, post = true } = {}) {
+    // f > 0 puxa, f < 0 empurra; a força cai até zero na borda
+    this.magnets.push({ x, y, z, r, f, period });
+    if (post) {
+      this.cyl(x, y, z, 0.22, 0.5, { look: 'metal' });
+      this.bodies.at(-1).peca = true;
+    }
+    return this._peca('magnet', { x, y, z, r, f, period, post });
+  }
+  // optional: o robô não vai atrás dele (atalho); sem isso, ele entende que o interruptor é necessário
+  button(x, z, id = 1, { y = 0, r = 0.5, optional = false } = {}) {
+    this.zones.push({ type: 'button', s: SURF.grass, x, z, r, rz: r, y, bit: 1 << id, peca: true });
+    if (!optional) this.swMask |= 1 << id;
+    return this._peca('button', { x, y, z, r, id });
+  }
+  // some quando a bola aciona o interruptor id
+  door(x, z, w, id = 1, headingDeg = 0, { y = 0 } = {}) {
+    return this._rig('door', x, y, z, headingDeg, [[0, 0.3, 0, w, 0.6, 0.24, { sw: 1 << id, swOn: false }]], null, { w, id });
+  }
+  // só existe depois que a bola aciona o interruptor id
+  swbridge(x, z, w, L, id = 1, headingDeg = 0, { y = 0 } = {}) {
+    const e = { sw: 1 << id, swOn: true },
+      parts = [[0, -0.08, L / 2, w, 0.16, L - 0.02, { ...PISO, ...e }]];
+    for (const s of [-1, 1]) parts.push([s * (w / 2 - 0.06), 0.1, L / 2, 0.12, 0.2, L - 0.1, e]);
+    return this._rig('swbridge', x, y, z, headingDeg, parts, null, { w, L, id });
+  }
+  cannon(x, z, headingDeg, dist, { y = 0, dy = 0, elev = 50, sweep = 0, period = 4, phase = 0, hold = 1 } = {}) {
+    // recebe a bola, espera `hold` s e dispara; cai a `dist` blocos, `dy` acima. sweep: varre ± graus
+    const h = rad(headingDeg),
+      ang = t => h + rad(sweep) * Math.sin((t / period + phase) * Math.PI * 2),
+      q = { from: [x, y, z], to: [x, y, z], h: headingDeg, dir: [Math.sin(h), 0, -Math.cos(h)], r: 0.5, T: hold };
+    Object.assign(q, { dist, dy, elev, boca: 0.7, alt: 0.85, peca: true, mira: t => [Math.sin(ang(t)), 0, -Math.cos(ang(t))] });
+    this.teles.push(q);
+    return this._peca('cannon', { x, y, z, ang, elev, q });
+  }
+  portal(a, b, { r = 0.45 } = {}) {
+    // a, b: [x, y, z, rumo de saída]. Vale nos dois sentidos e mantém a velocidade
+    for (const [p, q] of [
+      [a, b],
+      [b, a],
+    ]) {
+      const o = rad(q[3]);
+      this.teles.push({
+        from: p.slice(0, 3),
+        to: q.slice(0, 3),
+        h: q[3],
+        dir: [Math.sin(o), 0, -Math.cos(o)],
+        ang: o,
+        gira: o - rad(p[3]) - Math.PI,
+        boca: 0.3,
+        v: 3,
+        T: 0.3,
+        r,
+        peca: true,
+      });
+    }
+    return this._peca('portal', { a, b, r, n: this.pecas.filter(p => p.type === 'portal').length });
+  }
+  jump(x, z, headingDeg, dist, { y = 0, dy = 0, elev = 60, r = 0.55 } = {}) {
+    // mola com pontaria: cai a `dist` blocos, `dy` acima
+    const h = rad(headingDeg);
+    return this.zone('spring', { x, z, r, rz: r }, y, { dist, dy, elev, dir: [Math.sin(h), 0, -Math.cos(h)], vel: [0, 0, 0] });
+  }
+  coin(x, y, z) {
+    this.coinList.push([x, y, z]);
+    return this;
+  }
+  coins(a, b, n) {
+    // n moedas em linha de a até b ([x,y,z])
+    for (let i = 0; i < n; i++) this.coin(...a.map((v, j) => v + ((b[j] - v) * i) / Math.max(1, n - 1)));
+    return this;
+  }
+
+  // ---------- relevo redondo dentro de poly/rect/disc/arena ----------
+  // {x,z,r,d,flat}: d > 0 cratera, d < 0 morro. to/heading: vira ralo que leva a bola a outro ponto
+  _bowl(b, y, kind) {
+    const N = 40,
+      K = 9,
+      f = (b.flat ??= b.to ? 0.3 : 0.5),
+      m = this.mesh[kind],
+      P = (i, k) => {
+        const a = (-i / N) * Math.PI * 2,
+          r = b.r + ((f - b.r) * k) / K;
+        return [b.x + Math.cos(a) * r, y - b.d * smooth(k / K), b.z + Math.sin(a) * r];
+      };
+    for (let i = 0; i < N; i++) {
+      for (let k = 0; k < K; k++) {
+        const p = [P(i, k), P(i + 1, k), P(i + 1, k + 1), P(i, k + 1)];
+        m.quad(...p);
+        this._quad(...p, SURF[kind]);
+      }
+      const t = [P(i, K), P(i + 1, K), [b.x, y - b.d, b.z]],
+        q = m.v(t[0]);
+      m.v(t[1]);
+      m.v(t[2]);
+      m.idx.push(q, q + 1, q + 2);
+      this._tri(...t, SURF[kind]);
+    }
+    if (b.to) {
+      this.tele([b.x, y - b.d, b.z], b.to, b.heading || 0, b.v ?? 4, b.T ?? 0.9);
+      this.teles.at(-1).r = 0.34;
+      this.teles.at(-1).vmax = b.vmax ?? 6;
+    }
+  }
+  // Praça redonda com aberturas para path. open: [[rumo, largura], ...]
+  arena(x, z, R, { y = 0, open = [], ...opt } = {}) {
+    const n = 48,
+      cut = open.map(([g, w]) => [rad(g), Math.asin(w / 2 / R)]),
+      A = [],
+      pts = [],
+      gaps = [];
+    const inside = a => cut.some(([g, d]) => Math.abs(Math.atan2(Math.sin(a - g), Math.cos(a - g))) < d + 0.04);
+    for (let i = 0; i < n; i++) {
+      const a = (-i / n) * Math.PI * 2;
+      if (!inside(a)) A.push([a, 0]);
+    }
+    const nn = a => ((a % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+    for (const [g, d] of cut) A.push([g + d, 1], [g - d, 0]);
+    A.sort((p, q) => nn(q[0]) - nn(p[0]));
+    A.forEach(([a, o], i) => {
+      pts.push([x + Math.sin(a) * R, z - Math.cos(a) * R]);
+      if (o) gaps.push([i]);
+    });
+    return this.poly(pts, y, { ...opt, open: gaps });
+  }
+  // Meio da abertura de uma arena: onde o path deve começar
+  mouth(x, z, R, headingDeg, w) {
+    const c = Math.sqrt(R * R - (w * w) / 4),
+      h = rad(headingDeg);
+    return [x + Math.sin(h) * c, z - Math.cos(h) * c];
   }
 
   // ---------- fechamento: grade espacial ----------
@@ -505,6 +832,7 @@ class Path {
     return this;
   }
   curve(deg, R, opt = {}) {
+    if (R < this.w + 0.1) throw new Error(`curve: raio ${R} menor que meia largura (${this.w}) + 0.1`);
     const n = Math.max(4, Math.ceil((Math.abs(rad(deg)) * (R + this.w)) / 0.3)),
       y0 = this.p[1],
       d = rad(deg) / n,
@@ -571,10 +899,113 @@ class Path {
   }
   gap(L, dy = 0) {
     this._build();
-    this.c.way([...this.p]);
+    this.capStart = false;
+    if (!this.noguide) this.c.way([...this.p]);
     this._adv(L);
     this.p[1] += dy;
     this.s = [];
+    this._push(this._flat());
+    return this;
+  }
+  // ---------- atalhos: a peça entra na posição e no rumo atuais ----------
+  _q() {
+    const [x, y, z] = this.p;
+    return { x, y, z, h: (this.h * 180) / Math.PI, w: this.w * 2 };
+  }
+  // chama f(course, {x,y,z,h,w}) na posição atual, sem mover
+  at(f) {
+    f(this.c, this._q());
+    return this;
+  }
+  _over(L, dy, f) {
+    const q = this._q();
+    this.gap(L, dy);
+    f(this.c, q);
+    return this;
+  }
+  drawbridge(L, o = {}) {
+    return this._over(L, 0, (c, q) => c.drawbridge(q.x, q.z, q.w, L, q.h, { y: q.y, ...o }));
+  }
+  rocker(L, o = {}) {
+    return this._over(L, 0, (c, q) => c.rocker(q.x, q.z, q.w, L, q.h, { y: q.y, ...o }));
+  }
+  swbridge(L, id = 1) {
+    return this._over(L, 0, (c, q) => c.swbridge(q.x, q.z, q.w, L, id, q.h, { y: q.y }));
+  }
+  lift(L, dy, o = {}) {
+    return this._over(L, dy, (c, q) => {
+      c.lift(q.x, q.z, q.w, L, q.y, q.y + dy, q.h, o);
+      // a rota sobe no meio do elevador: assim o robô entende que vale a pena esperar nele
+      const m = [q.x + (Math.sin(this.h) * L) / 2, q.z - (Math.cos(this.h) * L) / 2];
+      if (!this.noguide) c.way([m[0], q.y, m[1]], [m[0], q.y + dy, m[1]]);
+    });
+  }
+  turnbridge(L, o = {}) {
+    const { w = Math.min(this.w * 2, L * 0.35), ...r } = o;
+    return this._over(L, 0, (c, q) =>
+      c.turnbridge(q.x + (Math.sin(this.h) * L) / 2, q.z - (Math.cos(this.h) * L) / 2, w, L, q.h, { y: q.y, ...r }),
+    );
+  }
+  // n placas em fila sobre um vão; wave: atraso de cada placa em relação à anterior (fração do período)
+  blinks(n, L, { wave = 0, phase = 0, ...o } = {}) {
+    return this._over(n * L, 0, (c, q) => {
+      for (let i = 0; i < n; i++)
+        c.blink(q.x + Math.sin(this.h) * L * i, q.z - Math.cos(this.h) * L * i, q.w, L, q.h, { y: q.y, phase: phase - i * wave, ...o });
+    });
+  }
+  gate(o = {}) {
+    return this.at((c, q) => c.gate(q.x, q.z, q.w, q.h, { y: q.y, ...o }));
+  }
+  door(id = 1) {
+    return this.at((c, q) => c.door(q.x, q.z, q.w, id, q.h, { y: q.y }));
+  }
+  tunnel(L) {
+    return this.at((c, q) => c.tunnel(q.x, q.z, q.w, L, q.h, { y: q.y })).go(L);
+  }
+  // meia-pipa: a seção vira um U com `alt` de altura nas bordas
+  pipe(L, alt = 0.7, { dy = 0, surf } = {}) {
+    const k = this.kind,
+      e = 2.4, // entrada mais curta vira rampa e joga a bola para fora
+      U = m => ({ h: (u, v) => alt * v * v * m(u) });
+    if (L < 6) throw new Error('pipe: comprimento mínimo 6');
+    if (surf) this.kind = surf;
+    this.go(e, U(smooth))
+      .go(L - 2 * e, { dy, ...U(() => 1) })
+      .go(
+        e,
+        U(u => 1 - smooth(u)),
+      );
+    this.kind = k;
+    return this;
+  }
+  // Atravessa uma praça redonda e sai virando `turn` graus. open: saídas extras [[rumo absoluto, largura]]
+  arena(R, turn = 0, { bowl, bowls = [], open = [], wOut, ...o } = {}) {
+    const w = this.w * 2,
+      h = (this.h * 180) / Math.PI,
+      c = Math.sqrt(R * R - (w * w) / 4),
+      x = this.p[0] + Math.sin(this.h) * c,
+      z = this.p[2] - Math.cos(this.h) * c,
+      y = this.p[1];
+    this._build();
+    this.capStart = false;
+    this.center = [x, y, z];
+    this.c.arena(x, z, R, {
+      y,
+      surf: this.kind,
+      open: [[h + 180, w], ...(turn === null ? [] : [[h + turn, wOut || w]]), ...open],
+      bowls: bowl ? [{ x, z, ...bowl }, ...bowls] : bowls,
+      ...o,
+    });
+    if (!this.noguide) this.c.way([x, y - (bowl?.d || 0), z]);
+    this.s = [];
+    if (turn === null) {
+      this.done = true;
+      return this;
+    }
+    this.h += rad(turn);
+    if (wOut) this.w = wOut / 2;
+    const m = this.c.mouth(x, z, R, h + turn, this.w * 2);
+    this.p = [m[0], y, m[1]];
     this._push(this._flat());
     return this;
   }
@@ -622,10 +1053,11 @@ class Path {
       const a = S[i],
         b = S[i + 1],
         d = -0.5;
-      c.mesh.skirt.quad(add(b.at(-1), b.u, d), add(b.at(1), b.u, d), add(a.at(1), a.u, d), add(a.at(-1), a.u, d));
+      const f = (s, v) => add(add(s.p, s.r, s.hw * v), s.u, d); // sem o relevo: numa meia-pipa ele passaria por cima do piso
+      c.mesh.skirt.quad(f(b, -1), f(b, 1), f(a, 1), f(a, -1));
     }
-    const R = i => ({ p: S[i].at(1), u: S[i].u }),
-      L = i => ({ p: S[i].at(-1), u: S[i].u }),
+    const R = i => ({ p: S[i].at(1), u: S[i].u, dep: S[i].h?.(1) }),
+      L = i => ({ p: S[i].at(-1), u: S[i].u, dep: S[i].h?.(-1) }),
       N = S.length;
     const ring = []; // sentido: direita indo, esquerda voltando
     for (let i = 0; i < N; i++) ring.push({ ...R(i), ok: S[i].wr });

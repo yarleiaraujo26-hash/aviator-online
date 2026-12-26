@@ -1,5 +1,5 @@
 import { Stage, LOOK, BALLS, TRAILS, ballTexture } from './render.js';
-import { Match, COLORS } from './match.js';
+import { Match, COLORS, COIN } from './match.js';
 import { HOLES, THEMES, holesOf } from './holes.js';
 import { escolher, adapta, persona } from './rivais.js';
 import { Course, BALL_R } from './course.js';
@@ -236,6 +236,14 @@ function on(ev, d) {
     if (d.ev === 'stop' && match.mode === 'sorte') setTimeout(soloEnd, 500, match);
   }
   if (ev === 'close') closeHole(d.last);
+  if (ev === 'coin' && d.p === me) {
+    snd('coin');
+    stage.burst([d.at[0], d.at[1] + 0.35, d.at[2]], 10, [0xffd23f, 0xfff3b0], { v: 1.5, up: 2.6, s: 0.07, life: 0.5 });
+    if (!match.solo) {
+      P.coins += COIN;
+      M.save();
+    }
+  }
   fx(ev, d);
 }
 function fx(ev, d) {
@@ -280,6 +288,16 @@ function fx(ev, d) {
     case 'teleOut':
       s('teleOut');
       stage.burst(b, 8, [0xffffff, 0xb06bff], { v: 1.5, up: 1.5 });
+      break;
+    case 'button':
+      s('go');
+      stage.ripple(q, 0x4be08a, 1.2);
+      break;
+    case 'cannon':
+      s('boost');
+      s('land', 9);
+      stage.burst(b, 22, [0xffffff, 0xd9dde4, 0xffc83d], { v: 2.4, up: 2.2, s: 0.13, life: 0.6, g: 2 });
+      if (me) stage.cs.shake = 0.5;
       break;
     case 'oob':
       s('oob');

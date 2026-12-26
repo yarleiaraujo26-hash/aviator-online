@@ -9,6 +9,7 @@ export const RUSH_PTS = [10, 7, 5, 3, 2, 1];
 // Segundos por buraco: relógio cheio e teto depois que o primeiro emboca
 export const RELOGIO = { classic: [100, 45], duelo: [100, 45], rush: [75, 35], elim: [80, 35] };
 const ESPERA = [2, 6]; // depois que o jogador termina: quando a partida acelera e quando ela se resolve de uma vez
+export const COIN = 5; // moedas ganhas por moeda da pista
 
 export class Match {
   // o: {mode, holes:[ids], players:[{id,name,me,bot,skill,skin,k}], on(ev,data), net, rnd, relogio}
@@ -54,6 +55,7 @@ export class Match {
     this.calado = 0;
     for (const p of this.players) {
       p.ball = newBall(this.course.start);
+      p.coins = 0;
       p.strokes = 0;
       p.done = false;
       p.gaveUp = false;
@@ -68,6 +70,7 @@ export class Match {
     }
     this.finished = 0;
     for (const p of this.players) if (p.bot) this.pensa(p, 0.35);
+    this.course.viewer = this.me; // de quem é o estado (moedas, portas) mostrado na tela
     this.on('hole', { i, info: this.info });
   }
   skipIntro() {
@@ -229,6 +232,7 @@ export class Match {
       if (p.remote) continue;
       if (p.done && b.holed) continue;
       this.world.step(b);
+      while (p.coins < b.got.length) this.on('coin', { p, at: this.course.coinList[b.got[p.coins++]] });
       if (b.ev) {
         if (!this.turbo || b.ev === 'holed') this.on('ball', { p, ev: b.ev, v: b.hit || 0 });
         if (b.ev === 'holed') this.finish(p);
@@ -261,7 +265,7 @@ export class Match {
     const c = this.course,
       dist = Math.hypot(p.ball.p[0] - c.cup[0], p.ball.p[2] - c.cup[2]);
     p.t0 = this.T + folga + pondera(p, { rush: this.rush, dist, rnd: this.rnd });
-    p.ctl = {};
+    p.ctl = { rush: this.rush };
     p.job = planejar(c, this.sim, p, p.t0, this.T, this.rnd, p.ctl);
     this.queue.push(p);
   }
