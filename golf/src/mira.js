@@ -68,7 +68,7 @@ export class Previsao {
         q.seg++;
       }
       if (b.tele) continue;
-      if ((b.ev === 'wall' || b.ev === 'bumper') && b.hit > 0.5) {
+      if ((b.ev === 'wall' || b.ev === 'bumper' || b.ev === 'lip') && b.hit > 0.5) {
         const u = q.bat.at(-1);
         if (!u || Math.hypot(u[0] - b.p[0], u[1] - b.p[1], u[2] - b.p[2]) > 0.35) q.bat.push([...b.p]);
       }

@@ -322,10 +322,10 @@ export class Controle {
         seta = d => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>`;
       const e = this.jogo.layer(
         'esp',
-        `<div class="esp">${b(-1, 'Jogador anterior', seta('M15 5l-7 7 7 7'))}<span><small>Assistindo</small><b></b></span>${b(1, 'Próximo jogador', seta('M9 5l7 7-7 7'))}</div>`,
+        `<div class="assiste">${b(-1, 'Jogador anterior', seta('M15 5l-7 7 7 7'))}<span><small>Assistindo</small><b></b></span>${b(1, 'Próximo jogador', seta('M9 5l7 7-7 7'))}</div>`,
       );
       e.querySelector('b').textContent = this.spec.name;
-      e.querySelector('.esp').style.setProperty('--cor', this.spec.color);
+      e.querySelector('.assiste').style.setProperty('--cor', this.spec.color);
     }
   }
 
