@@ -107,6 +107,7 @@ export class Course {
         t0: add(top, o, b),
         t1: add(top, o, WALL_T - b),
         out1: add(add(p, u, H - b), o, WALL_T),
+        lip: add(add(p, u, H + 0.03), o, WALL_T),
         out0: add(add(p, u, -dep), o, WALL_T),
         low: add(p, u, -dep),
       });
@@ -126,7 +127,8 @@ export class Course {
       f('t1', 'out1', m, 0);
       f('out1', 'out0', m, 1);
       f('out0', 'low', sk, 0);
-      this._quad(a.in1, b.in1, b.out1, a.out1, SURF.wall);
+      // topo com caimento para dentro da pista: bola que sobe na mureta volta em vez de ficar equilibrada
+      this._quad(a.in1, b.in1, b.lip, a.lip, SURF.wall);
     }
     if (!closed)
       for (const e of [prof[0], prof[n - 1]]) {

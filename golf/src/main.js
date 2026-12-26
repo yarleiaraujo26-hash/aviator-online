@@ -1290,7 +1290,7 @@ function tick(dt) {
         });
       b.v = v;
     }
-    stage.moveBall(p.id, b.p, b.v, dt, !b.tele && !(b.holed && p.done) && !(p.remote && p.done));
+    stage.moveBall(p.id, b.p, b.v, dt, !b.tele && !(b.holed && p.done) && !(p.remote && p.done), p.remote ? null : b.w);
   }
   if (net && m.phase === 'play' && me && (netT += dt) > 0.066) {
     netT = 0;
