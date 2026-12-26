@@ -10,6 +10,7 @@ import { Efeitos, Fitas, Contato, Marcas } from './visual/efeitos.js';
 import { Pos } from './visual/pos.js';
 import { CENARIOS, LOOK } from './cenarios/index.js';
 import { criaCtx, geo as GEO } from './cenarios/kit.js';
+import { desenhaPecas } from './pecas.js';
 
 export { LOOK };
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
@@ -157,6 +158,7 @@ export class Stage {
       s.map?.dispose();
       s.map = null;
     }
+    this._hz = null;
     this.efeitos.escala = [0.5, 1, 1.3][q];
     if (q > 1) this.pos ||= new Pos();
     else {
@@ -200,22 +202,15 @@ export class Stage {
   _turf(c1, c2, o) {
     return MAT.relva(this, c1, c2, o);
   }
-  // Material liso. o.reflexo (0 a 1) espelha o céu; metal já vem com reflexo. No Leve vira Lambert, bem mais barato.
-  _std(c, { reflexo, ...o } = {}) {
-    o = { color: c, side: THREE.DoubleSide, ...o };
-    if (!this.quality) {
-      for (const k of ['roughness', 'metalness', 'bumpMap', 'bumpScale']) delete o[k];
-      return new THREE.MeshLambertMaterial(o);
-    }
-    const m = new THREE.MeshStandardMaterial({ roughness: 0.75, ...o }),
-      f = reflexo ?? (o.metalness > 0.2 ? 0.7 : 0);
-    return f ? MAT.reflexo(this, m, f * 0.3, f * 0.8) : m;
+  // Material liso, já pela fábrica de visual/materiais.js. o: opções do three e reflexo (0 a 1)
+  _std(c, o) {
+    return MAT.padrao(this, { color: c, side: THREE.DoubleSide, ...o });
   }
   _water(c, o) {
     return MAT.agua(this, c, { fundo: this.look.fundo, ...o });
   }
   _hazard() {
-    return (this._hz ||= new THREE.MeshLambertMaterial({
+    return (this._hz ||= MAT.padrao(this, {
       map: canvasTex(128, 128, (g, w) => {
         g.fillStyle = '#ffc928';
         g.fillRect(0, 0, w, w);
@@ -303,6 +298,7 @@ export class Stage {
     if (course.cup) this._cup(W, course.cup);
     this._zones(W, course);
     this._bodies(W, course);
+    desenhaPecas(this, W, course);
     this._decor(W, course, L);
     const t = this._land(W, course, L, R);
     this._fiapos(W, course, L, R);
@@ -384,7 +380,7 @@ export class Stage {
     });
     const cl = (this.cloth = new THREE.Mesh(
       fg,
-      new THREE.MeshLambertMaterial({ map: pano, side: THREE.DoubleSide, emissive: cor, emissiveIntensity: 0.12 }),
+      this._std(0xffffff, { map: pano, roughness: 0.9, emissive: cor, emissiveIntensity: 0.12 }),
     ));
     cl.position.set(0.02, 1.88, 0);
     cl.castShadow = true;
@@ -485,6 +481,7 @@ export class Stage {
       }
     }));
     for (const z of c.zones) {
+      if (z.peca) continue; // desenhado em pecas.js
       let g;
       if (z.hx) g = new THREE.PlaneGeometry(z.hx * 2, z.hz * 2);
       else {
@@ -537,7 +534,7 @@ export class Stage {
         });
       }
     }
-    for (const q of c.teles)
+    for (const q of c.teles.filter(q => !q.peca))
       for (const [p, out] of [
         [q.from, 0],
         [q.to, 1],
@@ -606,6 +603,7 @@ export class Stage {
     };
     const cache = {};
     for (const b of c.bodies) {
+      if (b.peca) continue;
       let g, o;
       if (b.look === 'bumper') {
         o = new THREE.Group();
@@ -680,7 +678,7 @@ export class Stage {
           const n = 48,
             m = new THREE.InstancedMesh(
               new THREE.IcosahedronGeometry(0.24, 0).scale(1.15, 0.55, 1),
-              new THREE.MeshLambertMaterial({ color: L.margem, flatShading: true }),
+              this._std(L.margem, { flatShading: true, roughness: 0.95 }),
               n,
             ),
             r = rng(21);
@@ -860,6 +858,7 @@ export class Stage {
     const pm = this._std(L.skirt, { flatShading: true });
     for (const q of posts) {
       if (this.course.teles.some(t => Math.hypot(t.from[0] - q[0], t.from[2] - q[2]) < 0.6)) continue;
+      if (c.pecas.some(d => d.type === 'muro' && Math.hypot(d.x - q[0], d.z - q[2]) < Math.abs(d.off) + 0.3)) continue;
       const h = q[1] - 0.5 - base;
       if (h < 0.3) continue;
       const o = new THREE.Mesh(new THREE.CylinderGeometry(sea ? 0.75 : 0.2, sea ? 0.35 : 0.26, h, 8), pm);
@@ -868,6 +867,8 @@ export class Stage {
       W.add(o);
       pes.push({ x: q[0], z: q[2], r: 0.7 });
     }
+    // para a câmera: altura do terreno (null sobre o mar)
+    this.chao = sea ? null : (x, z) => altura(x, z);
     const altura = sea ? () => -7 : (x, z) => y0 + Math.max(0, hill(x, z, dist(x, z)));
     return { dist, altura, yChao: this.landY, pes };
   }
@@ -1227,13 +1228,17 @@ export class Stage {
       d = this.solDir || UP;
     this.sky.position.copy(this.cam.position);
     if (this.quality) {
-      const t = [13, 18, 26].find(x => x >= (c.sd ?? c.dist) * 1.55) || 34;
+      // só depende da posição da câmera e do alvo, seja qual for o modo de câmera
+      const longe = this.cam.position.distanceTo(c.tgt),
+        t = [13, 18, 26].find(x => x >= longe * 1.55) || 34;
       if (s.camera.right !== t) {
         Object.assign(s.camera, { left: -t, right: t, top: t, bottom: -t });
         s.camera.updateProjectionMatrix();
       }
-      const f = t * 0.42 * Math.cos(c.pitch) * (c.ahead === 0 ? 0 : 1);
-      tmpV.set(c.tgt.x + Math.sin(c.yaw) * f, c.tgt.y, c.tgt.z - Math.cos(c.yaw) * f);
+      // adianta a área no rumo do olhar, onde a sombra aparece mais
+      this.cam.getWorldDirection(tmpV);
+      tmpV.y = 0;
+      tmpV.multiplyScalar(t * (c.ahead === 0 ? 0 : 0.42)).add(c.tgt);
       const px = (t * 2) / s.mapSize.x,
         ex = tmpN.crossVectors(UP, d).normalize(),
         ey = V().crossVectors(d, ex),

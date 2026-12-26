@@ -20,6 +20,13 @@ export function remaining(c, p) {
   }
   return dc < 2 ? Math.min(best, dc) : best;
 }
+// Interruptor necessário ainda não acionado pesa como 12 blocos de pista
+function faltaBotao(c, p) {
+  let m = c.swMask & ~p.sw,
+    n = 0;
+  for (; m; m &= m - 1) n += 12;
+  return n;
+}
 function lookAngle(c, p) {
   // direção de um ponto adiante na rota
   const g = c.guide,
@@ -64,7 +71,7 @@ export function* think(c, world, from, k, t0, surf = 0, n = 46, rnd = Math.rando
   const near = Math.hypot(c.cup[0] - from[0], c.cup[2] - from[2]);
   const evalShot = (a, w) => {
     const b = simulate(world, from, a, w, k, t0, surf),
-      s = b.holed ? -100 + b.t * 0.5 + w * 3 : b.oob ? 1e4 : remaining(c, b.p) + (b.onMover ? 3 : 0);
+      s = b.holed ? -100 + b.t * 0.5 + w * 3 : b.oob ? 1e4 : remaining(c, b.p) + (b.onMover ? 1 : 0) + faltaBotao(c, b.p);
     const r = { a, w, s, end: b.p, holed: b.holed, t: b.t };
     res.push(r);
     return r;

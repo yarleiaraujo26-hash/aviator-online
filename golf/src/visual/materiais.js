@@ -4,6 +4,22 @@ import { CUP_R } from '../course.js';
 import { remenda, uniAr, NEVOA } from './luz.js';
 import { ruido, BORDA, texMureta } from './texturas.js';
 
+// ---------- fábrica única ----------
+// Todo material opaco do mundo passa por aqui. Quando a câmera tem recorta(), ele some na linha entre a lente e a bola.
+// chave: única por shader; sempre: some mesmo sem a bola estar tapada (vegetação alta).
+export const fecha = (e, m, chave = '', sempre = false) => (e.camera?.recorta ? e.camera.recorta(m, chave, sempre) : m);
+// Material comum a partir das opções do MeshStandardMaterial; no Leve vira Lambert, bem mais barato.
+// reflexo (0 a 1) espelha o céu; metal já vem com reflexo.
+export function padrao(e, { reflexo: r, ...o } = {}) {
+  if (!e.quality) {
+    for (const k of ['roughness', 'metalness', 'bumpMap', 'bumpScale']) delete o[k];
+    return fecha(e, new THREE.MeshLambertMaterial(o), 'leve');
+  }
+  const f = r ?? (o.metalness > 0.2 ? 0.7 : 0),
+    m = new THREE.MeshStandardMaterial({ roughness: 0.75, ...o });
+  return f ? fecha(e, reflexo(e, m, f * 0.3, f * 0.8), 'reflexo') : fecha(e, m, 'comum');
+}
+
 const POS = [
     ['#include <common>', 'varying vec3 vW;'],
     ['#include <begin_vertex>', 'vW=(modelMatrix*vec4(transformed,1.)).xyz;'],
@@ -15,11 +31,13 @@ const POS = [
 export function relva(e, c1, c2, extra = {}) {
   const leve = !e.quality,
     m = new THREE.MeshLambertMaterial({ color: c1, ...LADO, ...extra });
-  return remenda(m, 'relva' + leve, { ...RU(), ...e.bordas, uCup: e.cupU, c2: { value: new THREE.Color(c2) } }, POS, [
-    ['#include <common>', `varying vec3 vW;uniform vec3 uCup,c2;uniform sampler2D uRu;${BORDA}`],
-    [
-      '#include <color_fragment>',
-      `float cd=distance(vW.xz,uCup.xz),fw=fwidth(cd),cp=step(abs(vW.y-uCup.y),.08);if(cd<${CUP_R.toFixed(3)}&&cp>.5)discard;
+  return fecha(
+    e,
+    remenda(m, 'relva' + leve, { ...RU(), ...e.bordas, uCup: e.cupU, c2: { value: new THREE.Color(c2) } }, POS, [
+      ['#include <common>', `varying vec3 vW;uniform vec3 uCup,c2;uniform sampler2D uRu;${BORDA}`],
+      [
+        '#include <color_fragment>',
+        `float cd=distance(vW.xz,uCup.xz),fw=fwidth(cd),cp=step(abs(vW.y-uCup.y),.08);if(cd<${CUP_R.toFixed(3)}&&cp>.5)discard;
       vec2 q=vW.xz/1.1,f=abs(fract(q)-.5),aa=fwidth(q)+.018;vec2 sg=1.-2.*mod(floor(q),2.);vec2 su=smoothstep(vec2(0.),aa,.5-f);
       float k=.5+.5*sg.x*sg.y*su.x*su.y;
       vec4 r1=texture2D(uRu,vW.xz*.62),r2=texture2D(uRu,vW.xz*.045);
@@ -35,8 +53,10 @@ export function relva(e, c1, c2, extra = {}) {
       }
       gr*=1.-.28*cp*(1.-smoothstep(${CUP_R.toFixed(3)},${(CUP_R + 0.3).toFixed(3)},cd));
       diffuseColor.rgb=mix(gr,vec3(1.),cp*(1.-smoothstep(${(CUP_R + 0.045).toFixed(3)}-fw,${(CUP_R + 0.045).toFixed(3)}+fw,cd)));`,
-    ],
-  ]);
+      ],
+    ]),
+    'relva' + leve,
+  );
 }
 
 const CEU = `uniform vec3 ceA,ceB,ceC;uniform vec2 uRef;
@@ -65,17 +85,19 @@ export function gelo(e, extra = {}) {
     L = e.look.gelo,
     o = { color: L.cor, ...LADO, ...extra },
     m = leve ? new THREE.MeshLambertMaterial(o) : new THREE.MeshStandardMaterial({ ...o, roughness: 0.3 });
-  return remenda(
-    m,
-    'gelo' + leve,
-    { ...RU(), ...e.bordas, ...ceuUni(e, 0.16, 0.7), uCup: e.cupU, c2: { value: new THREE.Color(L.cor2) } },
-    POS,
-    [
-      ['#include <common>', `varying vec3 vW;uniform vec3 uCup,c2;uniform sampler2D uRu;${BORDA}`],
-      ['#include <fog_pars_fragment>', CEU],
+  return fecha(
+    e,
+    remenda(
+      m,
+      'gelo' + leve,
+      { ...RU(), ...e.bordas, ...ceuUni(e, 0.16, 0.7), uCup: e.cupU, c2: { value: new THREE.Color(L.cor2) } },
+      POS,
       [
-        '#include <color_fragment>',
-        `float cd=distance(vW.xz,uCup.xz),cp=step(abs(vW.y-uCup.y),.08);if(cd<${CUP_R.toFixed(3)}&&cp>.5)discard;
+        ['#include <common>', `varying vec3 vW;uniform vec3 uCup,c2;uniform sampler2D uRu;${BORDA}`],
+        ['#include <fog_pars_fragment>', CEU],
+        [
+          '#include <color_fragment>',
+          `float cd=distance(vW.xz,uCup.xz),cp=step(abs(vW.y-uCup.y),.08);if(cd<${CUP_R.toFixed(3)}&&cp>.5)discard;
       vec4 r1=texture2D(uRu,vW.xz*.052),r2=texture2D(uRu,vW.xz*.17+.3);
       vec3 ic=mix(diffuseColor.rgb,c2,smoothstep(.25,.75,r1.a*.5+r2.r*.5));
       float tr=(1.-smoothstep(.015,.075,r1.g+(r2.a-.5)*.05))*.75+(1.-smoothstep(.01,.06,r2.g))*.28*r1.r;
@@ -83,18 +105,20 @@ export function gelo(e, extra = {}) {
       vec2 bd=borda(vW);float d=bd.x+2.*smoothstep(.4,.7,abs(bd.y-vW.y));
       ic=mix(ic,vec3(.97,.99,1.),1.-smoothstep(.03,.12+.3*r2.a,d));
       diffuseColor.rgb=mix(ic,vec3(1.),cp*(1.-smoothstep(${(CUP_R + 0.03).toFixed(3)},${(CUP_R + 0.06).toFixed(3)},cd)));`,
-      ],
-      ...(leve
-        ? []
-        : [
-            [
-              '#include <emissivemap_fragment>',
-              `vec3 nn=normalize(normal+(viewMatrix*vec4((r2.a-.5)*.10,0.,(r2.b-.5)*.10,0.)).xyz);
+        ],
+        ...(leve
+          ? []
+          : [
+              [
+                '#include <emissivemap_fragment>',
+                `vec3 nn=normalize(normal+(viewMatrix*vec4((r2.a-.5)*.10,0.,(r2.b-.5)*.10,0.)).xyz);
       vec3 rv=normalize(vViewPosition),rr=reflect(-rv,nn)*mat3(viewMatrix);float rf=1.-saturate(dot(nn,rv));
       totalEmissiveRadiance+=ceuFalso(rr)*(uRef.x+uRef.y*rf*rf*rf)*(1.-.6*tr);`,
-            ],
-          ]),
-    ],
+              ],
+            ]),
+      ],
+    ),
+    'gelo' + leve,
   );
 }
 
@@ -104,13 +128,13 @@ export function mureta(e, id) {
     map = texMureta(L, id),
     p = L.mureta,
     o = { map, side: THREE.FrontSide };
-  if (!e.quality) return new THREE.MeshLambertMaterial(o);
+  if (!e.quality) return fecha(e, new THREE.MeshLambertMaterial(o), 'leve');
   const m = new THREE.MeshStandardMaterial({ ...o, roughness: p.rugo ?? 0.8 });
   if (e.quality > 1) {
     m.bumpMap = map;
     m.bumpScale = p.relevo ?? 1.2;
   }
-  return p.reflexo ? reflexo(e, m, p.reflexo * 0.3, p.reflexo) : m;
+  return p.reflexo ? fecha(e, reflexo(e, m, p.reflexo * 0.3, p.reflexo), 'reflexo') : fecha(e, m, 'comum');
 }
 
 // ---------- chão em volta ----------
@@ -140,19 +164,21 @@ export function solo(e) {
 export const FOLGA_AREIA = 1.1;
 export function areia(e, z) {
   const m = new THREE.MeshLambertMaterial({ color: e.look.areia });
-  return remenda(
-    m,
-    'areia',
-    { ...RU(), uZ: { value: new THREE.Vector4(z.x, z.z, z.r, z.rz ?? z.r) } },
-    [
-      ['#include <common>', 'varying vec3 vW;varying vec2 vP;'],
-      ['#include <begin_vertex>', `vW=(modelMatrix*vec4(transformed,1.)).xyz;vP=(uv*2.-1.)*${FOLGA_AREIA.toFixed(2)};`],
-    ],
-    [
-      ['#include <common>', 'varying vec3 vW;varying vec2 vP;uniform vec4 uZ;uniform sampler2D uRu;'],
+  return fecha(
+    e,
+    remenda(
+      m,
+      'areia',
+      { ...RU(), uZ: { value: new THREE.Vector4(z.x, z.z, z.r, z.rz ?? z.r) } },
       [
-        '#include <color_fragment>',
-        `vec4 r1=texture2D(uRu,vW.xz*.9),r2=texture2D(uRu,vW.xz*.12);float rr=length(vP),be=rr+(r2.a-.5)*.10+(r1.b-.5)*.05;
+        ['#include <common>', 'varying vec3 vW;varying vec2 vP;'],
+        ['#include <begin_vertex>', `vW=(modelMatrix*vec4(transformed,1.)).xyz;vP=(uv*2.-1.)*${FOLGA_AREIA.toFixed(2)};`],
+      ],
+      [
+        ['#include <common>', 'varying vec3 vW;varying vec2 vP;uniform vec4 uZ;uniform sampler2D uRu;'],
+        [
+          '#include <color_fragment>',
+          `vec4 r1=texture2D(uRu,vW.xz*.9),r2=texture2D(uRu,vW.xz*.12);float rr=length(vP),be=rr+(r2.a-.5)*.10+(r1.b-.5)*.05;
       if(be>1.07)discard;
       vec3 s=diffuseColor.rgb;vec2 L=vW.xz-uZ.xy;
       float an=sin(length(L)*21.+r2.r*7.),me=1.-smoothstep(.70,.86,rr);
@@ -161,8 +187,10 @@ export function areia(e, z) {
       s*=1.-.42*smoothstep(.72,.99,rr)*clamp(so*.8+.45,0.,1.);
       s=mix(s,diffuseColor.rgb*(1.06-.16*so),smoothstep(.965,.99,be));
       diffuseColor.rgb=s*(1.-.35*smoothstep(1.035,1.07,be));`,
+        ],
       ],
-    ],
+    ),
+    'areia',
   );
 }
 
@@ -265,16 +293,20 @@ export function ceu(e) {
 // Some em pontilhado perto da câmera, para nunca tapar a jogada. balanco > 0 faz a copa mexer com o vento.
 export function pintado(e, { balanco = 0, liso = false, dupla = false, some = true } = {}) {
   const b = e.quality && balanco ? 1 : 0;
-  return remenda(
-    new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: !liso, side: dupla ? THREE.DoubleSide : THREE.FrontSide }),
-    'pintado' + b + some,
-    { uT: e.time, uBal: { value: balanco } },
-    b
-      ? [
-          ['#include <common>', 'uniform float uT,uBal;'],
-          [
-            '#include <begin_vertex>',
-            `{
+  // com o recorte da câmera ligado, ele mesmo apaga o que chega perto da lente
+  const perto = some && !e.camera?.recorta;
+  return fecha(
+    e,
+    remenda(
+      new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: !liso, side: dupla ? THREE.DoubleSide : THREE.FrontSide }),
+      'pintado' + b + some,
+      { uT: e.time, uBal: { value: balanco } },
+      b
+        ? [
+            ['#include <common>', 'uniform float uT,uBal;'],
+            [
+              '#include <begin_vertex>',
+              `{
 #ifdef USE_INSTANCING
 vec3 bo=instanceMatrix[3].xyz;
 #else
@@ -282,16 +314,19 @@ vec3 bo=modelMatrix[3].xyz;
 #endif
 float bh=max(transformed.y,0.),bf=bo.x*.55+bo.z*.4;
 transformed.xz+=vec2(sin(uT*1.7+bf+bh*.6),cos(uT*1.3+bf))*bh*bh*uBal*.02;}`,
-          ],
-        ]
-      : [],
-    some
-      ? [
-          [
-            '#include <color_fragment>',
-            'float nz=1./gl_FragCoord.w;if(nz<6.5&&fract(dot(floor(gl_FragCoord.xy),vec2(.5,.25)))*1.1+.02>smoothstep(3.,6.5,nz))discard;',
-          ],
-        ]
-      : [],
+            ],
+          ]
+        : [],
+      perto
+        ? [
+            [
+              '#include <color_fragment>',
+              'float nz=1./gl_FragCoord.w;if(nz<6.5&&fract(dot(floor(gl_FragCoord.xy),vec2(.5,.25)))*1.1+.02>smoothstep(3.,6.5,nz))discard;',
+            ],
+          ]
+        : [],
+    ),
+    'pintado' + b + some,
+    some,
   );
 }

@@ -394,7 +394,8 @@ function blocos(g, W, H, Y, c, c2, r, extra) {
 }
 const _mur = {};
 export function texMureta(L, id) {
-  return (_mur[id] ||= canvasTex(
+  if (_mur[id]) return _mur[id];
+  const t = canvasTex(
     512,
     512,
     (g, W, H) => {
@@ -403,5 +404,7 @@ export function texMureta(L, id) {
       DESENHO[p.tipo](g, W, H, v => H * (1 - v), claro(p.cor, 0), claro(p.cor2, 0), semente(p.sem ?? 8), L);
     },
     { repete: 1 },
-  ));
+  );
+  t.fica = true;
+  return (_mur[id] = t);
 }

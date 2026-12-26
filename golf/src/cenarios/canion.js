@@ -1,6 +1,6 @@
 // Cânion Vermelho: fim de tarde quente, sombra arroxeada, arenito.
 export const look = {
-  g1: 0x9bd85a,
+  g1: 0xa2dd5e,
   g2: 0x7cc046,
   wall: 0xe9b56c,
   skirt: 0xa3512c,
@@ -45,7 +45,7 @@ export function montar(ctx) {
       cilindro(1.05, 1.0, 0.25, 4.3, 0xf0b27a, 7),
     ]),
     34,
-    { min: 11, escala: [1, 2.6], mancha: 2.6, raioSombra: 22 },
+    { min: 11, escala: [1, 2.6], mancha: 2.6, raioSombra: 13 },
   );
   ctx.espalha(pinta(new T.IcosahedronGeometry(0.5, 0).scale(1.2, 0.75, 1).translate(0, 0.2, 0), 0xb9603a), 46, {
     min: 1.6,
