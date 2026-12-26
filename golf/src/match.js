@@ -5,6 +5,7 @@ import { think } from './bot.js';
 export const COLORS = ['#2f8bff', '#f0463c', '#1fae63', '#a24dff', '#ff8a1f', '#e0479e'];
 export const LIMIT = 10;
 export const RUSH_PTS = [10, 7, 5, 3, 2, 1];
+export const COIN = 5; // moedas ganhas por moeda da pista
 
 export class Match {
   // o: {mode, holes:[ids], players:[{id,name,me,bot,skill,skin,k}], on(ev,data), net}
@@ -39,6 +40,7 @@ export class Match {
     this.queue = [];
     for (const p of this.players) {
       p.ball = newBall(this.course.start);
+      p.coins = 0;
       p.strokes = 0;
       p.done = false;
       p.gaveUp = false;
@@ -51,6 +53,7 @@ export class Match {
       p.place = 0;
     }
     this.finished = 0;
+    this.course.viewer = this.me; // de quem é o estado (moedas, portas) mostrado na tela
     this.on('hole', { i, info: this.info });
   }
   skipIntro() {
@@ -153,6 +156,7 @@ export class Match {
       if (p.remote) continue;
       if (p.done && b.holed) continue;
       this.world.step(b);
+      while (p.coins < b.got.length) this.on('coin', { p, at: this.course.coinList[b.got[p.coins++]] });
       if (b.ev) {
         this.on('ball', { p, ev: b.ev, v: b.hit || 0 });
         if (b.ev === 'holed') this.finish(p);

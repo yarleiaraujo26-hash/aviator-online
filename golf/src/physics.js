@@ -14,9 +14,18 @@ FR[SURF.belt] = [6, 0.5];
 FR[SURF.spring] = [0, 0];
 FR[SURF.wood] = [2.0, 0.35];
 
+// Interruptores já acionados viajam em p.sw (bits): assim newBall(b.p), no robô e na linha-guia, herda o estado da bola.
+const comSw = (p, sw) => Object.assign([...p], { sw: sw || 0 });
+// Velocidade horizontal e vertical para cair a `dist` blocos, `dy` acima da saída, com `elev` graus de inclinação.
+export function balistica(dist, dy, elev) {
+  const a = (elev * Math.PI) / 180,
+    v = Math.sqrt((G * dist * dist) / (2 * Math.cos(a) ** 2 * Math.max(0.05, dist * Math.tan(a) - dy)));
+  return [v * Math.cos(a), v * Math.sin(a)];
+}
 export function newBall(p) {
   return {
-    p: [...p],
+    p: comSw(p, p.sw),
+    got: [],
     v: [0, 0, 0],
     rest: true,
     still: 0,
@@ -76,16 +85,24 @@ export class World {
       pose(s.b, 0, s.cur);
       pose(s.b, 0, s.prv);
     }
+    for (const z of course.zones)
+      if (z.dist) {
+        const [v, vy] = balistica(z.dist, z.dy, z.elev);
+        z.vel = [z.dir[0] * v, vy, z.dir[2] * v];
+      }
+    for (const q of course.teles) if (q.dist) [q.v, q.vy] = balistica(q.dist - q.boca, q.dy + R - q.alt, q.elev);
     this.setTime(0);
   }
   setTime(t) {
     if (t === this.t) return;
     this.t = t;
-    for (const s of this.b)
+    for (const s of this.b) {
+      if (s.b.on) s.off = !s.b.on(t);
       if (s.b.move) {
         pose(s.b, t, s.cur);
         pose(s.b, t - DT, s.prv);
       }
+    }
   }
   zoneAt(x, y, z) {
     for (let i = this.c.zones.length - 1; i >= 0; i--) {
@@ -107,7 +124,10 @@ export class World {
   step(b) {
     b.ev = null;
     if (b.holed || b.oob) return;
-    if (b.rest && !b.onMover) return;
+    if (b.rest) {
+      if (!b.onMover && !this._empurrada(b.p)) return;
+      b.t = 0; // parada não conta para o limite de tempo da tacada
+    }
     const p = b.p,
       v = b.v,
       c = this.c,
@@ -118,15 +138,27 @@ export class World {
       b.tele.k -= DT;
       if (b.tele.k <= 0) {
         const q = b.tele.q;
-        p[0] = q.to[0];
-        p[1] = q.to[1] + R;
-        p[2] = q.to[2];
-        v[0] = q.dir[0] * q.v;
-        v[1] = 0;
-        v[2] = q.dir[2] * q.v;
+        let d = q.dir,
+          s = q.v;
+        if (q.mira) d = q.mira(this.t);
+        if (q.gira !== undefined) {
+          // portal: sai com a mesma velocidade e o mesmo ângulo relativo (até 60 graus)
+          const [vx, vz] = b.tele.v,
+            a = Math.atan2(vx, -vz) + q.gira,
+            r = Math.max(-1.05, Math.min(1.05, Math.atan2(Math.sin(a - q.ang), Math.cos(a - q.ang)))) + q.ang;
+          d = [Math.sin(r), 0, -Math.cos(r)];
+          s = Math.max(q.v, Math.hypot(vx, vz));
+        }
+        const k = q.boca || 0;
+        p[0] = q.to[0] + d[0] * k;
+        p[1] = q.to[1] + (q.alt || R);
+        p[2] = q.to[2] + d[2] * k;
+        v[0] = d[0] * s;
+        v[1] = q.vy || 0;
+        v[2] = d[2] * s;
         b.tele = null;
         b.cd = 0.5;
-        b.ev = 'teleOut';
+        b.ev = q.mira ? 'cannon' : 'teleOut';
       }
       return;
     }
@@ -142,9 +174,24 @@ export class World {
         v[1] += w.f[1] * k;
         v[2] += w.f[2] * k;
       }
+    for (const m of c.magnets) {
+      const mx = m.x - p[0],
+        mz = m.z - p[2],
+        d = Math.hypot(mx, mz);
+      if (d < m.r && d > 0.01 && Math.abs(p[1] - m.y) < 1 && !b.rest) {
+        const k = (m.f * (1 - d / m.r) * (m.period ? Math.max(0, Math.sin((this.t / m.period) * Math.PI * 2)) : 1) * DT) / d;
+        v[0] += mx * k;
+        v[2] += mz * k;
+      }
+    }
     p[0] += v[0] * DT;
     p[1] += v[1] * DT;
     p[2] += v[2] * DT;
+    for (let i = 0; i < c.coinList.length; i++) {
+      const m = c.coinList[i];
+      if (Math.abs(p[0] - m[0]) < 0.42 && Math.abs(p[2] - m[2]) < 0.42 && Math.abs(p[1] - m[1] - 0.3) < 0.5 && !b.got.includes(i))
+        b.got.push(i);
+    }
 
     // copo
     if (inCup && p[1] < cup[1] + R * 0.6) {
@@ -239,10 +286,23 @@ export class World {
         }
       }
       if (z && z.type === 'belt') sv = [z.dir[0] * z.v, 0, z.dir[2] * z.v];
+      if (z && z.type === 'spin') {
+        sv = [(z.z - p[2]) * z.w, 0, (p[0] - z.x) * z.w];
+        mover = true;
+      }
+      if (z && z.type === 'button' && !(p.sw & z.bit)) {
+        p.sw |= z.bit;
+        b.ev = 'button';
+      }
       const rx = v[0] - sv[0],
         ry = v[1] - sv[1],
         rz = v[2] - sv[2],
         sp = Math.hypot(rx, ry, rz);
+      if (z && z.type === 'thin' && sp < z.min) {
+        b.oob = true;
+        b.ev = 'oob';
+        return;
+      }
       const over = Math.max(0, b.t - 11); // evita bola eterna em piso liso
       const f = FR[gs],
         dec = (f[0] + f[1] * sp + over * 0.35) * DT;
@@ -273,8 +333,12 @@ export class World {
     }
     if (b.cd <= 0)
       for (const q of c.teles)
-        if (Math.hypot(p[0] - q.from[0], p[2] - q.from[2]) < q.r && Math.abs(p[1] - q.from[1]) < 0.7) {
-          b.tele = { q, k: q.T };
+        if (
+          Math.hypot(p[0] - q.from[0], p[2] - q.from[2]) < q.r &&
+          Math.abs(p[1] - q.from[1]) < 0.7 &&
+          !(q.vmax && Math.hypot(v[0], v[2]) > q.vmax)
+        ) {
+          b.tele = { q, k: q.T, v: [v[0], v[2]] };
           b.ev = 'teleIn';
           v[0] = v[1] = v[2] = 0;
           return;
@@ -283,6 +347,18 @@ export class World {
       b.oob = true;
       b.ev = 'oob';
     }
+  }
+
+  // Bola parada que um corpo móvel (rolo, portão, barra) alcançou
+  _empurrada(p) {
+    for (const w of this.b) {
+      if (!w.b.move || w.off) continue;
+      const q = w.cur.p;
+      if ((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2 > (w.rad + R) ** 2) continue;
+      const k = this._deepest(p, false);
+      return !!k && k.mv && k.pen > 1e-3;
+    }
+    return false;
   }
 
   _deepest(p, inCup) {
@@ -334,8 +410,9 @@ export class World {
         }
       }
     for (const w of this.b) {
-      const b = w.b,
-        C = w.cur,
+      const b = w.b;
+      if (w.off || (b.sw && !(p.sw & b.sw) === b.swOn)) continue;
+      const C = w.cur,
         m = C.m;
       const dx = p[0] - C.p[0],
         dy = p[1] - C.p[1],
@@ -410,7 +487,7 @@ export class World {
         best = pen;
         bn = [m[0] * nx + m[1] * ny + m[2] * nz, m[3] * nx + m[4] * ny + m[5] * nz, m[6] * nx + m[7] * ny + m[8] * nz];
         be = b.e;
-        mv = !!b.move;
+        mv = !!(b.move || b.on);
         bs = b.surf;
         bv = ZERO;
         if (bs !== SURF.wall && bn[1] < 0.6) bs = SURF.wall;
@@ -508,7 +585,7 @@ export function shoot(b, ang, power, k = 1) {
   b.cd = 0;
 }
 export function respawn(b) {
-  b.p = [...b.safe];
+  b.p = comSw(b.safe, b.p.sw);
   b.v = [0, 0, 0];
   b.oob = false;
   b.rest = true;
