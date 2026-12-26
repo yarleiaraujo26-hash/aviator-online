@@ -20,7 +20,8 @@
   font-size: 15px;
   white-space: nowrap;
 }
-#ui:has(#pw) #hint {
+#ui:has(#pw) #hint,
+#ui:has(#esp) #hint {
   visibility: hidden;
 }
 .mtx kbd {
@@ -128,4 +129,14 @@
   .mtx {
     font-size: 19px;
   }
+}
+.assiste .pula {
+  display: flex;
+  align-items: center;
+  width: auto;
+  padding: 0 12px;
+  font-size: 15px;
+}
+.assiste .pula kbd {
+  margin-left: 4px;
 }

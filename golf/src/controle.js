@@ -22,6 +22,7 @@ export class Controle {
     this.limpa();
     jogo.act.topo = () => this.topo();
     jogo.act.espec = v => this.troca(+v);
+    jogo.act.pular = () => jogo.match?.pular();
     this._eventos();
   }
   limpa() {
@@ -261,6 +262,7 @@ export class Controle {
       if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
       if (e.code === 'Space' && !e.repeat) {
         if (g.match.phase === 'intro') g.match.skipIntro();
+        else if (g.match.me?.done) g.match.pular();
         else if (this.pode() && !this.aim) {
           document.activeElement?.blur?.();
           this.carga = { t: 0, pw: 0 };
@@ -305,7 +307,8 @@ export class Controle {
   }
   _espectador(m) {
     const l = m.players.filter(p => p !== m.me && !p.done);
-    if (m.phase !== 'play' || !l.length || m.solo) {
+    // no turbo a partida se resolve de uma vez: não há o que assistir
+    if (m.phase !== 'play' || !l.length || m.solo || m.turbo) {
       if (this.spec) this.jogo.drop('esp');
       this.spec = this.specNome = null;
       return;
@@ -322,7 +325,7 @@ export class Controle {
         seta = d => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>`;
       const e = this.jogo.layer(
         'esp',
-        `<div class="assiste">${b(-1, 'Jogador anterior', seta('M15 5l-7 7 7 7'))}<span><small>Assistindo</small><b></b></span>${b(1, 'Próximo jogador', seta('M9 5l7 7-7 7'))}</div>`,
+        `<div class="assiste">${b(-1, 'Jogador anterior', seta('M15 5l-7 7 7 7'))}<span><small>Assistindo</small><b></b></span>${b(1, 'Próximo jogador', seta('M9 5l7 7-7 7'))}${m.net ? '' : '<button class="pula" data-a="pular">Placar <kbd>Espaço</kbd></button>'}</div>`,
       );
       e.querySelector('b').textContent = this.spec.name;
       e.querySelector('.assiste').style.setProperty('--cor', this.spec.color);

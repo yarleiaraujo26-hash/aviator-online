@@ -27,7 +27,11 @@ Buracos por partida, duração do relógio, limite de tacadas, pontos da Corrida
 
 - 3 buracos por partida. Clássico: 100 s e 10 tacadas; quando alguém emboca, restam no máximo 45 s. Corrida: 75 s, caindo para 35 s.
 - Corrida: 10, 7, 5, 3, 2 e 1 pontos.
-- Quem não termina o buraco no Clássico recebe suas tacadas + 2 (mínimo par + 3).
+- Quem não termina o buraco recebe suas tacadas + 2, no mínimo par + 3 e sempre uma a mais que o pior que terminou.
+- Buraco de par 4 tem 20 s a mais. Com o relógio zerado ninguém bate, mas a bola que está rolando ainda vale.
+- Depois que o jogador termina, os adversários aceleram em 2 s e o resto se resolve em 6 s (ou com Espaço), com a mesma física.
+- Eliminação: a cada buraco sai quem não terminou (o mais longe do copo) ou quem usou mais tacadas; no empate, quem demorou mais.
+- Adversários: `src/rivais.js` tem as 8 personalidades e a dificuldade adaptativa. `node test/partidas.mjs` joga centenas de partidas e mostra pares, tempos e taxa de vitória.
 - Baús: 2 min, 15 min, 1 h e 3 h.
 
 ## 3. Como o Tacada Real funciona

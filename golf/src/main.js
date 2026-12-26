@@ -1,12 +1,14 @@
 import { Stage, LOOK, BALLS, TRAILS, ballTexture } from './render.js';
 import { Match, COLORS, COIN } from './match.js';
 import { HOLES, THEMES, holesOf } from './holes.js';
+import { escolher, adapta, persona } from './rivais.js';
 import { Course, BALL_R } from './course.js';
 import { Controle } from './controle.js';
 import { Net } from './net.js';
 import * as M from './meta.js';
 import { P } from './meta.js';
 import * as A from './audio.js';
+import * as Som from './som/ligacao.js';
 import { G, $, act, ui, B, bola, layer, drop, modal, toast, esc, coin, plural, tempo } from './telas/base.js';
 import { MODE, feeOf, home } from './telas/inicio.js';
 import { hud, bars, placar, versus, nomeDe } from './telas/partida.js';
@@ -62,9 +64,6 @@ for (const [k, get, set] of [
 ])
   Object.defineProperty(G, k, { get, set });
 Object.assign(G, { stage, run: (...a) => run(...a), startDemo: () => startDemo(), meP: () => meP() });
-const snd = (n, k) => {
-  if (!demo) A.play(n, k);
-};
 
 function big(t, s = '', ms = 1300) {
   drop('big');
@@ -87,22 +86,9 @@ function begin(mode, ti) {
   P.coins -= fee;
   P.ult = { m: mode, ti };
   M.save();
-  const names = shuffle(NAMES),
-    n = mode === 'duelo' ? 1 : 5,
-    lv = M.level().l;
-  const base = Math.min(0.9, 0.22 + ti * 0.1 + Math.min(lv, 14) * 0.018),
-    players = [
-      meP(),
-      ...[...Array(n)].map((_, i) => ({
-        id: 'b' + i,
-        name: names[i],
-        bot: true,
-        skill: Math.max(0.12, Math.min(0.97, base + (Math.random() - 0.5) * 0.34)),
-        k: 1 + ti * 0.015,
-        skin: pick(BALLS).id,
-      })),
-    ];
-  const holes = shuffle(holesOf(ti)).slice(0, 3);
+  const n = mode === 'duelo' ? 1 : 5,
+    players = [meP(), ...escolher(n, { dif: P.dif, mode, ti })];
+  const holes = shuffle(holesOf(ti)).slice(0, mode === 'elim' ? n : 3);
   ctx = { mode, ti, fee, free: !fee };
   scr = 'vs';
   drop('screen');
@@ -175,7 +161,7 @@ function on(ev, d) {
   }
   if (ev === 'count') {
     big(d, `${esc(match.info.name)}, par ${match.info.par}`, 800);
-    A.play('beep');
+    A.play('beep', d);
   }
   if (ev === 'go') {
     drop('big');
@@ -185,11 +171,12 @@ function on(ev, d) {
     if (match.mode !== 'sorte' && (n < 3 || (match.mode === 'treino' && n < 6)))
       hint(TIPS[Math.min(2, match.i + (match.solo ? P.st.sink % 3 : 0))]);
   }
-  if (ev === 'tick') A.play('tick');
+  if (ev === 'tick') A.play('tick', d);
+  if (ev === 'apito' && !me.done) big('Tempo!', me.ball.rest ? '' : 'Esta bola ainda vale', 1500);
   if (ev === 'hurry' && d.p !== me) toast(`${esc(d.p.name)} embocou! ${Math.ceil(match.left)}s para terminar`);
   if (ev === 'shot') {
+    Som.bola(match, d.p, 'hit', d.pow);
     if (d.p === me) {
-      A.play('hit', d.pow);
       drop('hint');
       net?.send('shot', { n: me.strokes });
     }
@@ -202,7 +189,9 @@ function on(ev, d) {
       if (d.gaveUp) {
         if (match.phase === 'play') big('Limite de tacadas', '', 1500);
       } else celebrate(me);
-    } else if (d.p.bot && !d.gaveUp && Math.random() < 0.35) setTimeout(() => bubble(d.p, pick([SAY[4], SAY[5], 'Consegui!'])), 500);
+      if (!net && !match.solo && match.phase === 'play' && match.players.some(p => !p.done))
+        hint('<kbd>Espaço</kbd> vai direto para o placar');
+    }
     if (d.p === me && match.solo && !d.gaveUp) setTimeout(soloEnd, match.mode === 'sorte' ? 300 : 1300, match);
   }
   if (ev === 'ball' && d.p === me) {
@@ -213,10 +202,9 @@ function on(ev, d) {
     }
     if (d.ev === 'stop' && match.mode === 'sorte') setTimeout(soloEnd, 500, match);
   }
-  if (ev === 'ball' && d.p !== me && d.p.bot && d.ev === 'oob' && Math.random() < 0.3) bubble(d.p, SAY[2]);
   if (ev === 'close') closeHole(d.last);
   if (ev === 'coin' && d.p === me) {
-    snd('coin');
+    A.play('moeda', { k: d.p.coins, pos: d.at });
     stage.burst([d.at[0], d.at[1] + 0.35, d.at[2]], 10, [0xffd23f, 0xfff3b0], { v: 1.5, up: 2.6, s: 0.07, life: 0.5 });
     if (!match.solo) {
       P.coins += COIN;
@@ -231,7 +219,7 @@ function fx(ev, d) {
     b = p.ball.p,
     me = p.me,
     q = [b[0], b[1] - BALL_R, b[2]],
-    s = (n, k) => me && snd(n, k);
+    s = (n, k) => demo || Som.bola(match, p, n, k);
   switch (d.ev) {
     case 'wall':
       s('wall', d.v);
@@ -270,21 +258,29 @@ function fx(ev, d) {
       stage.efeito('brilho', b, { cores: [0xffffff, 0xb06bff] });
       break;
     case 'button':
-      s('go');
+      s('button');
       stage.ripple(q, 0x4be08a, 1.2);
       break;
     case 'cannon':
-      s('boost');
-      s('land', 9);
+      s('cannon');
       stage.burst(b, 22, [0xffffff, 0xd9dde4, 0xffc83d], { v: 2.4, up: 2.2, s: 0.13, life: 0.6, g: 2 });
       if (me) stage.cs.shake = 0.5;
+      break;
+    case 'lip':
+      s('lip', d.v);
       break;
     case 'oob':
       s('oob');
       stage.efeito('fora', [b[0], stage.mar ? b[1] : b[1] + 0.1, b[2]], { forca: 1.6 });
       if (me) stage.cs.shake = 0.6;
       break;
+    case 'stop': {
+      const c = match.course.cup;
+      if (me && !p.done && Math.hypot(c[0] - b[0], c[2] - b[2]) < 0.75) s('quase');
+      break;
+    }
     case 'holed': {
+      s('copo');
       const c = match.course.cup;
       stage.ripple(c, 0xffd23f, 1.6);
       stage.efeito('confete', [c[0], c[1] + 0.3, c[2]], { forca: me ? 1.3 : 0.25 });
@@ -297,6 +293,7 @@ function celebrate(p) {
     d = n - match.info.par,
     ace = n === 1;
   A.play(ace ? 'ace' : 'holed');
+  if (ace || d < 0) A.play('plateia', { k: ace || d < -1 ? 1 : 0.6, em: 0.35 });
   if (match.mode !== 'sorte') {
     P.st.sink++;
     M.track('sink');
@@ -338,7 +335,8 @@ act.say = i => {
     const o = match.players.filter(p => p.bot);
     if (Math.random() < 0.4 && o.length) {
       const m = match;
-      setTimeout(() => match === m && bubble(pick(o), pick(SAY)), 1100);
+      const q = pick(o);
+      setTimeout(() => match === m && bubble(q, pick(persona(q).frases.elogio)), 1100);
     }
   }
 };
@@ -355,6 +353,12 @@ act.pause = () =>
   );
 act.resume = () => drop('modal');
 act.quit = () => {
+  // abandonar conta como derrota: a sequência de vitórias acaba e a entrada não volta
+  if (match && !demo && !net && !match.solo && match.phase !== 'over') {
+    P.st.m++;
+    P.st.streak = 0;
+    M.save();
+  }
   leaveNet();
   drop('modal', 'hint');
   match = null;
@@ -641,6 +645,7 @@ function onNet(ev, d) {
   if (ev === 'pos' && p?.remote) p.net = d.d;
   if (ev === 'shot' && p) {
     p.strokes = d.n;
+    Som.bola(match, p, 'hit', 0.5);
     bars();
   }
   if (ev === 'done' && p && !p.me) {
@@ -679,7 +684,7 @@ const ctl = new Controle(stage, cv, {
   act,
   layer,
   drop,
-  som: snd,
+  som: A.play,
   aoTocar: A.initAudio,
   taco: () => M.clubFx(P.club, P.clubs[P.club].lv),
   bate(a, pw) {
@@ -699,6 +704,7 @@ const ctl = new Controle(stage, cv, {
 // ===== laço principal =====
 let prevT = performance.now();
 function tick(dt) {
+  Som.quadro(dt, { match, demo, tela: scr, stage, pausado: paused() });
   if (!match) {
     stage.frame(dt, 0);
     return;
@@ -795,6 +801,7 @@ window.__g = {
   },
   M,
   HOLES,
+  som: A.estado,
   stop() {
     raf = false;
   },
