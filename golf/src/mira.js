@@ -13,6 +13,9 @@ const N = 90,
   c2 = new THREE.Color();
 const corForca = p => (p < 0.5 ? c1.set(0x4be08a).lerp(c2.set(0xffd23f), p * 2) : c1.set(0xffd23f).lerp(c2.set(0xff3b30), p * 2 - 1));
 
+// Há algo na pista cuja posição ou força depende do instante da tacada?
+const ritmado = c => c.bodies.some(b => b.move || b.on) || c.teles.some(q => q.mira) || [...c.winds, ...c.magnets].some(w => w.period);
+
 // Simula a tacada até o alcance do taco. Guarda o estado: se não couber no tempo do quadro, continua no seguinte.
 export class Previsao {
   constructor() {
@@ -24,12 +27,12 @@ export class Previsao {
     const me = match.me,
       b0 = me.ball,
       t0 = performance.now(),
-      movel = (this.movel =
-        this.curso === match.course ? this.movel : match.course.bodies.some(b => b.move) || match.course.winds.some(w => w.period));
+      movel = (this.movel = this.curso === match.course ? this.movel : ritmado(match.course));
+    if (this.curso !== match.course) this.k = null;
     this.curso = match.course;
-    const k = `${ang},${pow},${b0.p},${b0.surf},${me.k},${alcance}`;
+    const k = `${ang},${pow},${b0.p},${b0.p.sw},${b0.surf},${me.k},${alcance}`;
     let q = this.q;
-    if (k !== this.k || !q || (movel && match.T - q.T > 0.045)) {
+    if (k !== this.k || !q || (movel && Math.abs(match.T - q.T) > 0.045)) {
       const b = newBall(b0.p);
       b.surf = b0.surf;
       shoot(b, ang, pow, me.k);
@@ -63,7 +66,7 @@ export class Previsao {
         break;
       }
       if (++q.i > 2400) q.ok = true;
-      if (b.ev === 'teleOut') {
+      if (b.ev === 'teleOut' || b.ev === 'cannon') {
         q.last = [...b.p];
         q.seg++;
       }

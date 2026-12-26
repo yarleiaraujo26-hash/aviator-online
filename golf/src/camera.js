@@ -1,6 +1,7 @@
 // Câmera: segue a bola antecipando a direção, desvia do relevo, abre em jogadas longas, vista de cima e recorte do que tapa a bola.
 import * as THREE from 'three';
 import { SURF, BALL_R } from './course.js';
+import { pose } from './physics.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
   PI = Math.PI,
@@ -66,6 +67,7 @@ export class Camera {
     this.course = course;
     this.zera();
     this.voltas = voltasDe(course);
+    this.pecas = course.bodies.filter(b => b.peca).map(b => ({ b, P: { p: [0, 0, 0], m: new Float64Array(9) } }));
     const c = this.cs;
     c.pitch = 0.62;
     c.dist = c.sd = 7.5;
@@ -238,7 +240,8 @@ export class Camera {
   }
 
   // ---------- pose final ----------
-  posiciona(dt) {
+  posiciona(dt, T = 0) {
+    this.T = T;
     const c = this.cs,
       cam = this.s.cam,
       w = this.vista,
@@ -372,10 +375,15 @@ export class Camera {
         if (r > mg && r < L) return true;
       }
     }
-    for (const v of this.s.vis || []) {
+    const sw = c.viewer?.ball?.p.sw || 0;
+    for (const v of [...(this.s.vis || []), ...this.pecas]) {
       const { p: q, m } = v.P,
-        b = v.b,
-        h = b.kind === 'box' ? b.half : [b.r, b.hh, b.r],
+        b = v.b;
+      if (b.peca) {
+        if ((b.sw && !(sw & b.sw) === b.swOn) || (b.on && !b.on(this.T))) continue;
+        pose(b, this.T, v.P);
+      }
+      const h = b.kind === 'box' ? b.half : [b.r, b.hh, b.r],
         r = [o[0] - q[0], o[1] - q[1], o[2] - q[2]];
       let a = mg,
         z = L;
