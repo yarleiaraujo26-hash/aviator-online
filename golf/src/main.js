@@ -42,7 +42,7 @@ const SAY = ['Boa tacada!', 'Quase!', 'Ops…', 'Que mira!', 'Foi sorte!', 'Bom 
     'Nico',
   ];
 M.load();
-const stage = new Stage(cv);
+const stage = new Stage(cv, P.set.q);
 stage.setQuality(P.set.q);
 A.setVol(P.set.s, P.set.m);
 let match = null,
@@ -259,28 +259,29 @@ function fx(ev, d) {
   const p = d.p,
     b = p.ball.p,
     me = p.me,
-    th = LOOK[match.course.theme] || LOOK.bosque,
     q = [b[0], b[1] - BALL_R, b[2]],
     s = (n, k) => demo || Som.bola(match, p, n, k);
   switch (d.ev) {
     case 'wall':
       s('wall', d.v);
-      if (d.v > 2.5) stage.burst(b, 4, [th.wall, 0xffffff], { v: 1.4, up: 1.6, s: 0.05, life: 0.35 });
+      if (d.v > 2.5) stage.efeito(d.v > 8 ? 'faisca' : 'lasca', b, { forca: Math.min(1.5, d.v / 7) });
       break;
     case 'land':
       s('land', d.v);
-      stage.burst(q, 5, [th.g1, 0xffffff], { v: 1.5, up: 1.5, s: 0.06, life: 0.4 });
+      stage.efeito({ sand: 'areia', ice: 'neve', wood: 'poeira', belt: 'agua' }[stage.balls.get(p.id)?.piso] || 'piso', q, {
+        forca: Math.min(1.4, 0.4 + (d.v || 1) / 7),
+      });
       break;
     case 'bumper':
       s('bumper');
-      stage.burst(b, 10, [0xffc83d, 0xff5a5f, 0xffffff], { v: 3, up: 2, s: 0.07, life: 0.45 });
+      stage.efeito('faisca', b, { forca: 1.3 });
       match.course.bodies.forEach(k => {
         if (k.look === 'bumper' && Math.hypot(k.pos[0] - b[0], k.pos[2] - b[2]) < 0.9) k.visKick = 1;
       });
       break;
     case 'boost':
       s('boost');
-      stage.burst(q, 12, [0x7fe0ff, 0xffffff], { v: 1.6, up: 1.4, s: 0.07 });
+      stage.efeito('brilho', q, { cores: [0x7fe0ff, 0xffffff] });
       break;
     case 'spring':
       s('spring');
@@ -295,7 +296,7 @@ function fx(ev, d) {
       break;
     case 'teleOut':
       s('teleOut');
-      stage.burst(b, 8, [0xffffff, 0xb06bff], { v: 1.5, up: 1.5 });
+      stage.efeito('brilho', b, { cores: [0xffffff, 0xb06bff] });
       break;
     case 'button':
       s('button');
@@ -311,12 +312,7 @@ function fx(ev, d) {
       break;
     case 'oob':
       s('oob');
-      stage.burst(
-        [b[0], stage.landY === -7 ? b[1] : b[1] + 0.1, b[2]],
-        14,
-        match.course.theme === 'vento' ? [0xffffff, 0x9fd8ff] : [th.land, 0xffffff],
-        { v: 2, up: 3.2, s: 0.1 },
-      );
+      stage.efeito('fora', [b[0], stage.mar ? b[1] : b[1] + 0.1, b[2]], { forca: 1.6 });
       if (me) stage.cs.shake = 0.6;
       break;
     case 'stop': {
@@ -328,14 +324,7 @@ function fx(ev, d) {
       s('copo');
       const c = match.course.cup;
       stage.ripple(c, 0xffd23f, 1.6);
-      stage.burst([c[0], c[1] + 0.3, c[2]], me ? 90 : 18, [0xff4d6d, 0xffd23f, 0x4be08a, 0x46b9ff, 0xa77bff, 0xffffff], {
-        v: 2.6,
-        up: 7,
-        s: 0.13,
-        life: 1.9,
-        g: 6,
-        flat: 1,
-      });
+      stage.efeito('confete', [c[0], c[1] + 0.3, c[2]], { forca: me ? 1.3 : 0.25 });
       break;
     }
   }
@@ -1005,7 +994,10 @@ let raf = true;
 function loop(t) {
   const dt = Math.min(0.1, (t - prevT) / 1000 || 0);
   prevT = t;
-  if (raf) tick(dt);
+  if (raf) {
+    stage.ritmo(dt);
+    tick(dt);
+  }
   requestAnimationFrame(loop);
 }
 Promise.all([document.fonts?.load('20px Lilita'), document.fonts?.load('800 20px Nunito')]).finally(() => home());
