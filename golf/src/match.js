@@ -1,7 +1,7 @@
 // Regras da partida: Clássico (menos tacadas), Corrida (chegar primeiro), Duelo, Eliminação, Treino e salas online.
 import { World, newBall, shoot, respawn, DT } from './physics.js';
 import { buildHole, HOLES } from './holes.js';
-import { planejar, remaining, presa } from './bot.js';
+import { planejar, remaining } from './bot.js';
 import { persona, pondera } from './rivais.js';
 export const COLORS = ['#2f8bff', '#f0463c', '#1fae63', '#a24dff', '#ff8a1f', '#e0479e'];
 export const LIMIT = 10;
@@ -108,7 +108,7 @@ export class Match {
   }
   // Texto curto do resultado de um jogador
   rotulo(p) {
-    if (this.elim) return p.fora ? `saiu no buraco ${p.fora}` : 'invicto';
+    if (this.elim) return p.fora ? `saiu no buraco ${p.fora}` : this.players.length > 2 ? 'segue no jogo' : 'campeão';
     return this.rush ? `${p.pts} pontos` : `${p.total} tacadas`;
   }
   finish(p, gaveUp = false) {
@@ -229,7 +229,6 @@ export class Match {
       if (p.remote) continue;
       if (p.done && b.holed) continue;
       this.world.step(b);
-      presa(b, this.course.cup);
       if (b.ev) {
         if (!this.turbo || b.ev === 'holed') this.on('ball', { p, ev: b.ev, v: b.hit || 0 });
         if (b.ev === 'holed') this.finish(p);

@@ -36,7 +36,7 @@ Buracos por partida, duração do relógio, limite de tacadas, pontos da Corrida
 - `src/physics.js` é a física: 240 passos por segundo, esfera contra triângulos, atrito por superfície, borda do copo, corpos móveis que empurram ou carregam a bola, vento, molas e tubos.
 - `src/holes.js` tem os 25 buracos. Para criar outro, copie uma função e mude os números.
 - `src/bot.js` é o adversário: ele simula dezenas de tacadas na mesma física e escolhe uma, com erro conforme a habilidade.
-- `src/match.js` tem as regras; `src/meta.js`, moedas, tacos e baús; `src/render.js`, o 3D; `src/main.js`, menus e controles.
+- `src/match.js` tem as regras; `src/meta.js`, moedas, tacos e baús; `src/render.js`, o 3D; `src/telas/`, as telas e o HUD (guia em `src/telas/LEIA.md`); `src/main.js`, controles, câmera, ajustes e salas.
 - `../golf-salas.js` cuida das salas online.
 
 Para ajustar a sensação da bola: `G`, `VMAX` e a tabela `FR` em `physics.js`.

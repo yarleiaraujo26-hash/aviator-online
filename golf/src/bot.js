@@ -21,25 +21,6 @@ export function remaining(c, p) {
   }
   return dc < 2 ? Math.min(best, dc) : dc < 4 ? Math.min(best, dc * 1.5) : best;
 }
-// Bola presa (esteira ou vento apertando contra a mureta) nunca para sozinha: depois de 1,5 s
-// no mesmo lugar conta como parada, em vez de esperar 24 s e valer como queda.
-export function presa(b, copo) {
-  if (b.rest || b.oob || b.holed || b.tele) {
-    b.ref = null;
-    return false;
-  }
-  if (!b.ref || Math.hypot(b.p[0] - b.ref[0], b.p[1] - b.ref[1], b.p[2] - b.ref[2]) > 0.3) {
-    b.ref = [...b.p, b.t];
-    return false;
-  }
-  if (b.t - b.ref[3] < 1.5 || Math.hypot(b.p[0] - copo[0], b.p[2] - copo[2]) < 0.4) return false;
-  b.rest = true;
-  b.v = [0, 0, 0];
-  b.safe = [...b.p];
-  b.ref = null;
-  b.ev = 'stop';
-  return true;
-}
 function lookAngle(c, p) {
   // direção de um ponto adiante na rota
   const g = c.guide,
@@ -73,7 +54,6 @@ function* simula(world, from, ang, pow, k, t0, surf, maxT, ev) {
     world.setTime(t);
     world.step(b);
     if ((b.ev === 'wall' || b.ev === 'bumper') && b.hit > 0.8) b.muros++;
-    presa(b, world.c.cup);
     if (b.holed || b.oob || b.rest) break;
     if (ev && i % FATIA === 0) yield;
   }
@@ -140,7 +120,7 @@ export function* planejar(c, world, p, t0, t, rnd = Math.random, o = {}) {
   if (c.bodies.some(b => b.move)) o.janela = 3 * g.calma;
   if (p.ball.onMover) {
     // a plataforma leva a bola enquanto ele pensa: anota por onde ela vai passar
-    const b = { ...p.ball, p: from, v: [...p.ball.v], safe: [...p.ball.safe] },
+    const b = structuredClone(p.ball),
       rota = [];
     for (let i = 0; t < t0 + o.janela + 1; i++) {
       t += DT;
