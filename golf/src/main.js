@@ -1,6 +1,7 @@
 import { Stage, LOOK, BALLS, TRAILS, ballTexture } from './render.js';
 import { Match, COLORS, COIN } from './match.js';
 import { HOLES, THEMES, holesOf } from './holes.js';
+import { escolher, adapta, persona } from './rivais.js';
 import { Course, BALL_R } from './course.js';
 import { newBall, shoot, DT } from './physics.js';
 import { Net } from './net.js';
@@ -90,22 +91,9 @@ function begin(mode, ti) {
   P.coins -= fee;
   P.ult = { m: mode, ti };
   M.save();
-  const names = shuffle(NAMES),
-    n = mode === 'duelo' ? 1 : 5,
-    lv = M.level().l;
-  const base = Math.min(0.9, 0.22 + ti * 0.1 + Math.min(lv, 14) * 0.018),
-    players = [
-      meP(),
-      ...[...Array(n)].map((_, i) => ({
-        id: 'b' + i,
-        name: names[i],
-        bot: true,
-        skill: Math.max(0.12, Math.min(0.97, base + (Math.random() - 0.5) * 0.34)),
-        k: 1 + ti * 0.015,
-        skin: pick(BALLS).id,
-      })),
-    ];
-  const holes = shuffle(holesOf(ti)).slice(0, 3);
+  const n = mode === 'duelo' ? 1 : 5,
+    players = [meP(), ...escolher(n, { dif: P.dif, mode, ti })];
+  const holes = shuffle(holesOf(ti)).slice(0, mode === 'elim' ? n : 3);
   ctx = { mode, ti, fee, free: !fee };
   scr = 'vs';
   drop('screen');
@@ -215,6 +203,7 @@ function on(ev, d) {
       hint(TIPS[Math.min(2, match.i + (match.solo ? P.st.sink % 3 : 0))]);
   }
   if (ev === 'tick') A.play('tick', d);
+  if (ev === 'apito' && !me.done) big('Tempo!', me.ball.rest ? '' : 'Esta bola ainda vale', 1500);
   if (ev === 'hurry' && d.p !== me) toast(`${esc(d.p.name)} embocou! ${Math.ceil(match.left)}s para terminar`);
   if (ev === 'shot') {
     Som.bola(match, d.p, 'hit', d.pow);
@@ -231,7 +220,9 @@ function on(ev, d) {
       if (d.gaveUp) {
         if (match.phase === 'play') big('Limite de tacadas', '', 1500);
       } else celebrate(me);
-    } else if (d.p.bot && !d.gaveUp && Math.random() < 0.35) setTimeout(() => bubble(d.p, pick([SAY[4], SAY[5], 'Consegui!'])), 500);
+      if (!net && !match.solo && match.phase === 'play' && match.players.some(p => !p.done))
+        hint('<kbd>Espaço</kbd> vai direto para o placar');
+    }
     if (d.p === me && match.solo && !d.gaveUp) setTimeout(soloEnd, match.mode === 'sorte' ? 300 : 1300, match);
   }
   if (ev === 'ball' && d.p === me) {
@@ -242,7 +233,6 @@ function on(ev, d) {
     }
     if (d.ev === 'stop' && match.mode === 'sorte') setTimeout(soloEnd, 500, match);
   }
-  if (ev === 'ball' && d.p !== me && d.p.bot && d.ev === 'oob' && Math.random() < 0.3) bubble(d.p, SAY[2]);
   if (ev === 'close') closeHole(d.last);
   if (ev === 'coin' && d.p === me) {
     A.play('moeda', { k: d.p.coins, pos: d.at });
@@ -376,7 +366,8 @@ act.say = i => {
     const o = match.players.filter(p => p.bot);
     if (Math.random() < 0.4 && o.length) {
       const m = match;
-      setTimeout(() => match === m && bubble(pick(o), pick(SAY)), 1100);
+      const q = pick(o);
+      setTimeout(() => match === m && bubble(q, pick(persona(q).frases.elogio)), 1100);
     }
   }
 };
@@ -393,6 +384,12 @@ act.pause = () =>
   );
 act.resume = () => drop('modal');
 act.quit = () => {
+  // abandonar conta como derrota: a sequência de vitórias acaba e a entrada não volta
+  if (match && !demo && !net && !match.solo && match.phase !== 'over') {
+    P.st.m++;
+    P.st.streak = 0;
+    M.save();
+  }
   leaveNet();
   drop('modal', 'hint');
   match = null;
@@ -802,6 +799,7 @@ addEventListener('keydown', e => {
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
   if (e.code === 'Space' && !e.repeat) {
     if (match.phase === 'intro') match.skipIntro();
+    else if (match.me?.done) match.pular();
     else if (canAim() && !aim) {
       document.activeElement?.blur?.();
       charge = { t: 0, pw: 0 };
