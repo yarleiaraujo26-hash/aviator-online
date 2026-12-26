@@ -60,7 +60,7 @@ export default [
       .cup();
   }),
   // Descida em volta do farol: por fora é mais longe, mas a curva leva a bola
-  H('Espiral do farol', 2, c => {
+  H('Espiral do farol', 3, c => {
     c.tee(0, 3, -1);
     c.path(0, 3, 0, 0, 2.2).cap().go(4).curve(360, 3.6, { dy: -1.5 }).curve(180, 3.6, { dy: -1.0 }).go(3, { dy: -0.5 }).round(2.4).cup();
     // moedas na linha de dentro, colada no farol
@@ -68,7 +68,7 @@ export default [
     enfeite(c, 'farol', 3.6, 6.1, -4, { r: 1.25 });
   }),
   // Copo no alto do morro, com vento que troca de lado
-  H('Topo do mundo', 3, c => {
+  H('Topo do mundo', 4, c => {
     c.tee(0, 0, -1);
     c.path(0, 0, 0, 0, 3)
       .cap()
@@ -77,7 +77,7 @@ export default [
     const [x, y, z] = c.guide.pop();
     c.hole(x, y, z);
     c.coin(x - 1.5, 0, z - 3.4).coin(x, 0, z - 3.72).coin(x + 1.5, 0, z - 3.4);
-    vira(c, x - 4.2, z - 4.2, x + 4.2, z + 3, [2, 0, 0], 6);
+    vira(c, x - 4.2, z - 4.2, x + 4.2, z + 3, [1.7, 0, 0], 6);
   }),
   H('Carona de balão', 3, c => {
     c.tee(0, 0, -1);
@@ -114,7 +114,7 @@ export default [
     c.bumper(1.6, -18).bumper(1.9, -19.9);
     c.way([0.1, 0, -18.6]).hole(3.1, 0, -19);
     c.coin(0.95, 0, -8.6).coin(-0.95, 0, -11).coin(0.95, 0, -13.4);
-    vira(c, -1.7, -15.8, 1.7, -6.8, [2, 0, 0], 6);
+    vira(c, -1.7, -15.8, 1.7, -6.8, [3.1, 0, 0], 6);
   }),
   // Rampa e corrente de ar que segura a bola no alto: dá para planar por cima do mar. Pela ponte giratória é seguro e longo.
   H('Planador', 3, c => {

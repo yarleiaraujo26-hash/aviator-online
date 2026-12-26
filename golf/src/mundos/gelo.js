@@ -27,7 +27,7 @@ export default [
       .round(3)
       .cup();
   }),
-  H('Lago congelado', 3, c => {
+  H('Lago congelado', 4, c => {
     c.tee(0, 0, 6.4);
     const p = c.path(0, 0, 8, 0, 2.4).cap().go(3);
     p.end();
@@ -50,7 +50,7 @@ export default [
     c.hammer(3.5, 0, 2.4, 0.55, 2.6, 0, 0).hammer(-3.5, 0, 2.4, 0.55, 2.6, 0, 0, 0.5);
     c.decor.push({ type: 'pond', x: 0, z: 0, r: 1.8 });
   }),
-  H('Duplo looping', 3, c => {
+  H('Duplo looping', 2, c => {
     c.tee(0, 0, -1);
     c.path(0, 0, 0, 0, 3)
       .cap()
