@@ -30,7 +30,7 @@ export class Pos {
     this.fim = passo(
       `varying vec2 u;uniform sampler2D s,bl;void main(){vec3 c=texture2D(s,u).rgb+texture2D(bl,u).rgb*.42;
       float l=dot(c,vec3(.2126,.7152,.0722));c=max(mix(vec3(l),c,1.07),0.);
-      vec2 q=u-.5;c*=1.-smoothstep(.30,.95,dot(q,q)*2.1)*.42;
+      vec2 q=u-.5;c*=1.-smoothstep(.30,.95,dot(q,q)*2.1)*.26;
       gl_FragColor=vec4(c,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>

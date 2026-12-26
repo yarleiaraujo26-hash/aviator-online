@@ -7,7 +7,7 @@ export const look = {
   land: 0x5fae3f,
   land2: 0x3f8c37,
   top: 0x2f8fe6,
-  hor: 0xd9f3ff,
+  hor: 0xc2e8ff,
   water: 0x2fa6de,
   solo: 'relva',
   exposicao: 1.14,
