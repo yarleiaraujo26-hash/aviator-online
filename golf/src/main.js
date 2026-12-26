@@ -1,6 +1,7 @@
 import { Stage, LOOK, BALLS, TRAILS, ballTexture } from './render.js';
 import { Match, RUSH_PTS, LIMIT } from './match.js';
 import { HOLES, THEMES, holesOf } from './holes.js';
+import { escolher, adapta, persona } from './rivais.js';
 import { Course, BALL_R } from './course.js';
 import { newBall, shoot, DT } from './physics.js';
 import { Net } from './net.js';
@@ -44,7 +45,7 @@ const SAY = ['Boa tacada!', 'Quase!', 'Ops…', 'Que mira!', 'Foi sorte!', 'Bom 
     'Cacau',
     'Nico',
   ];
-const MODE = { classic: 'Clássico', rush: 'Corrida', duelo: 'Duelo', treino: 'Treino', sorte: 'Tacada da sorte' };
+const MODE = { classic: 'Clássico', rush: 'Corrida', duelo: 'Duelo', elim: 'Eliminação', treino: 'Treino', sorte: 'Tacada da sorte' };
 M.load();
 const stage = new Stage(cv);
 stage.setQuality(P.set.q);
@@ -147,6 +148,7 @@ function home() {
   <button class="mode m1" data-a="worlds" data-v="classic"><i>${I.flag}</i><span style="margin:0"><b>Clássico</b><span>3 buracos, 6 jogadores. Menos tacadas vence.</span></span></button>
   <button class="mode m2" data-a="worlds" data-v="rush"><i>${I.bolt}</i><span style="margin:0"><b>Corrida</b><span>Bata sem parar e chegue primeiro ao buraco.</span></span></button>
   <button class="mode m3" data-a="worlds" data-v="duelo"><i>${I.vs}</i><span style="margin:0"><b>Duelo</b><span>Um contra um, o vencedor leva tudo.</span></span></button>
+  <button class="mode m4" data-a="worlds" data-v="elim"><i>${I.x}</i><span style="margin:0"><b>Eliminação</b><span>A cada buraco sai o pior. Fique até o fim.</span></span></button>
   <div class="mrow">${B('online', I.globe + 'Com amigos', 'wh')}${B('practice', I.redo + 'Treino', 'wh')}</div></div>
   <div class="dock"><nav class="nav"><button data-a="gear" data-v="club" class="${up ? 'dot' : ''}">${I.club}Tacos</button><button data-a="gear" data-v="ball">${I.ball}Bolas</button><button data-a="shop" class="${hr ? 'dot' : ''}">${I.shop}Loja</button><button data-a="daily" class="${dl ? 'dot' : ''}">${I.list}Desafios</button><button data-a="lucky" class="${M.luckyFree() ? 'dot' : ''}">${I.target}Sorte</button></nav><div class="slots">${P.chests.map(slot).join('')}</div></div></div>`,
   );
@@ -180,7 +182,7 @@ const COVER = ['O moinho', 'Salto do cânion', 'Looping polar', 'Passagem secret
 act.worlds = m =>
   modal(
     MODE[m],
-    `<p class="mut" style="margin:-10px 0 16px">${m === 'rush' ? `Pontos por ordem de chegada: ${RUSH_PTS.join(', ')}.` : `Até ${LIMIT} tacadas por buraco. Empate se decide no tempo.`}</p><div class="worlds">${THEMES.map(
+    `<p class="mut" style="margin:-10px 0 16px">${m === 'rush' ? `Pontos por ordem de chegada: ${RUSH_PTS.join(', ')}.` : m === 'elim' ? 'Seis jogadores, até cinco buracos. Sai quem usar mais tacadas; no empate, quem demorar mais.' : `Até ${LIMIT} tacadas por buraco. Empate se decide no tempo.`}</p><div class="worlds">${THEMES.map(
       (t, i) => {
         const ok = M.unlocked(i),
           f = feeOf(i),
@@ -198,22 +200,9 @@ function begin(mode, ti) {
   if (P.coins < fee) return;
   P.coins -= fee;
   M.save();
-  const names = shuffle(NAMES),
-    n = mode === 'duelo' ? 1 : 5,
-    lv = M.level().l;
-  const base = Math.min(0.9, 0.22 + ti * 0.1 + Math.min(lv, 14) * 0.018),
-    players = [
-      meP(),
-      ...[...Array(n)].map((_, i) => ({
-        id: 'b' + i,
-        name: names[i],
-        bot: true,
-        skill: Math.max(0.12, Math.min(0.97, base + (Math.random() - 0.5) * 0.34)),
-        k: 1 + ti * 0.015,
-        skin: pick(BALLS).id,
-      })),
-    ];
-  const holes = shuffle(holesOf(ti)).slice(0, 3);
+  const n = mode === 'duelo' ? 1 : 5,
+    players = [meP(), ...escolher(n, { dif: P.dif, mode, ti })];
+  const holes = shuffle(holesOf(ti)).slice(0, mode === 'elim' ? n : 3);
   ctx = { mode, ti, fee, free: !fee };
   scr = 'vs';
   drop('screen');
@@ -229,7 +218,7 @@ function begin(mode, ti) {
     setTimeout(
       () => {
         if (el[i]) {
-          el[i].innerHTML = `<i style="background:${cs[i]}">${esc(p.name[0].toUpperCase())}</i>${esc(p.name)}`;
+          el[i].innerHTML = `<i style="background:${p.color || cs[i]}">${esc(p.name[0].toUpperCase())}</i>${esc(p.name)}`;
           A.play(i ? 'tick' : 'click');
         }
       },
@@ -341,6 +330,7 @@ function on(ev, d) {
       hint(TIPS[Math.min(2, match.i + (match.solo ? P.st.sink % 3 : 0))]);
   }
   if (ev === 'tick') A.play('tick');
+  if (ev === 'apito' && !me.done) big('Tempo!', me.ball.rest ? '' : 'Esta bola ainda vale', 1500);
   if (ev === 'hurry' && d.p !== me) toast(`${esc(d.p.name)} embocou! ${Math.ceil(match.left)}s para terminar`);
   if (ev === 'shot') {
     if (d.p === me) {
@@ -357,7 +347,9 @@ function on(ev, d) {
       if (d.gaveUp) {
         if (match.phase === 'play') big('Limite de tacadas', '', 1500);
       } else celebrate(me);
-    } else if (d.p.bot && !d.gaveUp && Math.random() < 0.35) setTimeout(() => bubble(d.p, pick([SAY[4], SAY[5], 'Consegui!'])), 500);
+      if (!net && !match.solo && match.phase === 'play' && match.players.some(p => !p.done))
+        hint('<kbd>Espaço</kbd> vai direto para o placar');
+    }
     if (d.p === me && match.solo && !d.gaveUp) setTimeout(soloEnd, match.mode === 'sorte' ? 300 : 1300, match);
   }
   if (ev === 'ball' && d.p === me) {
@@ -368,7 +360,6 @@ function on(ev, d) {
     }
     if (d.ev === 'stop' && match.mode === 'sorte') setTimeout(soloEnd, 500, match);
   }
-  if (ev === 'ball' && d.p !== me && d.p.bot && d.ev === 'oob' && Math.random() < 0.3) bubble(d.p, SAY[2]);
   if (ev === 'close') closeHole(d.last);
   fx(ev, d);
 }
@@ -518,7 +509,8 @@ act.say = i => {
     const o = match.players.filter(p => p.bot);
     if (Math.random() < 0.4 && o.length) {
       const m = match;
-      setTimeout(() => match === m && bubble(pick(o), pick(SAY)), 1100);
+      const q = pick(o);
+      setTimeout(() => match === m && bubble(q, pick(persona(q).frases.elogio)), 1100);
     }
   }
 };
@@ -531,6 +523,12 @@ act.pause = () =>
   );
 act.resume = () => drop('modal');
 act.quit = () => {
+  // abandonar conta como derrota: a sequência de vitórias acaba e a entrada não volta
+  if (match && !demo && !net && !match.solo && match.phase !== 'over') {
+    P.st.m++;
+    P.st.streak = 0;
+    M.save();
+  }
   leaveNet();
   drop('modal', 'hint');
   match = null;
@@ -568,7 +566,7 @@ function closeHole(last) {
           )
           .join(
             '',
-          )}</tbody></table>${net ? '<p class="mut" style="text-align:center">Continuando em instantes…</p>' : `<div class="act" style="margin-top:14px">${B(last ? 'final' : 'next', last ? 'Ver resultado' : 'Próximo buraco', 'gr')}</div>`}`,
+          )}</tbody></table>${m.elim ? `<p style="text-align:center;margin-top:10px">${m.fora.at(-1) === m.me ? 'Você foi eliminado' : `${esc(m.fora.at(-1).name)} saiu da partida`}</p>` : ''}${net ? '<p class="mut" style="text-align:center">Continuando em instantes…</p>' : `<div class="act" style="margin-top:14px">${B(last ? 'final' : 'next', last ? 'Ver resultado' : 'Próximo buraco', 'gr')}</div>`}`,
         'm',
         '',
       );
@@ -610,6 +608,7 @@ act.final = () => {
   P.xp += xp;
   P.st.m++;
   M.track('play');
+  if (!net) P.dif = adapta(P.dif, m.mode, pos, n);
   if (win) {
     P.st.w++;
     P.st.streak++;
@@ -624,9 +623,14 @@ act.final = () => {
   M.save();
   A.play(win ? 'win' : pos <= 3 ? 'coin' : 'lose');
   const pod =
-    n > 2
-      ? `<div class="pod">${[1, 0, 2].map(i => `<div class="p${i + 1}"><b>${i + 1}</b>${esc(rk[i].name)}<span>${m.rush ? rk[i].pts + ' pontos' : rk[i].total + ' tacadas'}</span></div>`).join('')}</div>`
-      : `<p style="text-align:center;font-size:19px">${rk.map(p => `${esc(p.name)}: ${m.rush ? p.pts : p.total + ' tacadas'}`).join(' · ')}</p>`;
+    m.elim && pos > 2
+      ? `<p style="text-align:center;font-size:19px">Seguem na disputa: ${rk
+          .filter(p => !p.fora)
+          .map(p => esc(p.name))
+          .join(', ')}</p>`
+      : n > 2
+        ? `<div class="pod">${[1, 0, 2].map(i => `<div class="p${i + 1}"><b>${i + 1}</b>${esc(rk[i].name)}<span>${m.rotulo(rk[i])}</span></div>`).join('')}</div>`
+        : `<p style="text-align:center;font-size:19px">${rk.map(p => `${esc(p.name)}: ${m.rotulo(p)}`).join(' · ')}</p>`;
   const nw = THEMES.findIndex((t, i) => t.level > L0 && t.level <= L1);
   modal(
     win ? 'Vitória!' : `${pos}º lugar`,
@@ -1215,6 +1219,7 @@ addEventListener('keydown', e => {
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
   if (e.code === 'Space' && !e.repeat) {
     if (match.phase === 'intro') match.skipIntro();
+    else if (match.me?.done) match.pular();
     else if (canAim() && !aim) {
       document.activeElement?.blur?.();
       charge = { t: 0, pw: 0 };

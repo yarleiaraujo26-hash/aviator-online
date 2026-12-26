@@ -1,29 +1,40 @@
-// Regras da partida: Clássico (menos tacadas), Corrida (chegar primeiro), Duelo, Treino e salas online.
+// Regras da partida: Clássico (menos tacadas), Corrida (chegar primeiro), Duelo, Eliminação, Treino e salas online.
 import { World, newBall, shoot, respawn, DT } from './physics.js';
 import { buildHole, HOLES } from './holes.js';
-import { think } from './bot.js';
+import { planejar, remaining, presa } from './bot.js';
+import { persona, pondera } from './rivais.js';
 export const COLORS = ['#2f8bff', '#f0463c', '#1fae63', '#a24dff', '#ff8a1f', '#e0479e'];
 export const LIMIT = 10;
 export const RUSH_PTS = [10, 7, 5, 3, 2, 1];
+// Segundos por buraco: relógio cheio e teto depois que o primeiro emboca
+export const RELOGIO = { classic: [100, 45], duelo: [100, 45], rush: [75, 35], elim: [80, 35] };
+const ESPERA = [2, 6]; // depois que o jogador termina: quando a partida acelera e quando ela se resolve de uma vez
 
 export class Match {
-  // o: {mode, holes:[ids], players:[{id,name,me,bot,skill,skin,k}], on(ev,data), net}
+  // o: {mode, holes:[ids], players:[{id,name,me,bot,skill,skin,k}], on(ev,data), net, rnd, relogio}
+  // rnd e relogio (ms) existem para simular partidas fora do navegador.
   constructor(o) {
+    this.rnd = Math.random;
+    this.relogio = () => performance.now();
     Object.assign(this, o);
     this.i = -1;
     this.phase = 'idle';
     this.players.forEach((p, i) => {
-      p.color = COLORS[i % 6];
+      p.color ||= COLORS[i % 6];
       p.card = [];
       p.total = 0;
       p.time = 0;
       p.pts = 0;
+      p.falta = 0;
     });
+    this.fora = []; // eliminados, na ordem em que saíram
     this.me = this.players.find(p => p.me);
     this.rush = this.mode === 'rush';
+    this.elim = this.mode === 'elim';
     this.solo = this.mode === 'treino' || this.mode === 'sorte';
   }
   start(i = 0, wait = 0) {
+    if (this.elim) this.players = this.players.filter(p => !p.fora);
     this.i = i;
     const id = this.holes[i];
     this.course = this.custom || buildHole(id);
@@ -35,8 +46,12 @@ export class Match {
     this.phase = 'intro';
     this.intro = 3.4 + wait;
     this.first = false;
-    this.left = this.solo ? Infinity : this.rush ? 75 : 100;
+    [this.left, this.teto] = this.solo ? [Infinity, Infinity] : RELOGIO[this.mode] || RELOGIO.classic;
+    this.apito = false;
+    this.espera = 0;
+    this.endT = 0;
     this.queue = [];
+    this.calado = 0;
     for (const p of this.players) {
       p.ball = newBall(this.course.start);
       p.strokes = 0;
@@ -47,36 +62,54 @@ export class Match {
       p.job = null;
       p.plan = null;
       p.oobT = 0;
+      p.raiva = 0;
       p.net = null;
       p.place = 0;
     }
     this.finished = 0;
+    for (const p of this.players) if (p.bot) this.pensa(p, 0.35);
     this.on('hole', { i, info: this.info });
   }
   skipIntro() {
     if (this.phase === 'intro' && !this.net) this.intro = Math.min(this.intro, 0.01);
   }
   canShoot(p = this.me) {
-    return this.phase === 'play' && p && !p.done && p.ball.rest && !p.ball.oob;
+    return this.phase === 'play' && !this.apito && p && !p.done && p.ball.rest && !p.ball.oob;
   }
   hit(p, ang, pow, spread = 0) {
     if (!this.canShoot(p)) return false;
-    const a = ang + (Math.random() + Math.random() - 1) * spread * (0.3 + 0.7 * pow);
+    const a = ang + (this.rnd() + this.rnd() - 1) * spread * (0.3 + 0.7 * pow);
     shoot(p.ball, a, pow, p.k || 1);
     p.strokes++;
     p.lastA = a;
     this.on('shot', { p, pow });
     return true;
   }
+  // classificação ao vivo do buraco: quem embocou, quem ainda joga, quem desistiu
   sorted() {
-    // classificação ao vivo do buraco
+    const g = p => (p.done ? (p.gaveUp ? 2 : 0) : 1),
+      d = new Map(this.players.map(p => [p, p.done && !p.gaveUp ? 0 : remaining(this.course, p.ball.p)]));
     return [...this.players].sort(
-      (a, b) =>
-        (b.done && !b.gaveUp) - (a.done && !a.gaveUp) || (this.rush ? a.doneT - b.doneT : a.strokes - b.strokes || a.doneT - b.doneT),
+      (a, b) => g(a) - g(b) || (this.rush || g(a) === 2 ? 0 : a.strokes - b.strokes) || a.doneT - b.doneT || d.get(a) - d.get(b),
     );
   }
+  // classificação da partida. Empates: tempo somado e, se ninguém terminou, quem parou mais perto do copo.
   ranking() {
-    return [...this.players].sort((a, b) => (this.rush ? b.pts - a.pts || a.time - b.time : a.total - b.total || a.time - b.time));
+    const fim = (a, b) => a.time - b.time || (this.net ? (a.id < b.id ? -1 : 1) : a.falta - b.falta);
+    if (this.elim) return [...this.players, ...this.fora.filter(p => !this.players.includes(p))].sort((a, b) => this.pior(a, b));
+    return [...this.players].sort((a, b) => (this.rush ? b.pts - a.pts : a.total - b.total) || fim(a, b));
+  }
+  // Eliminação: quem saiu depois vem antes; entre os vivos vale só o último buraco
+  pior(a, b) {
+    const u = p => p.card.at(-1) || { s: 0, ok: true, t: 0, falta: 0 },
+      x = u(a),
+      y = u(b);
+    return (b.fora || 99) - (a.fora || 99) || y.ok - x.ok || (x.ok ? x.s - y.s || x.t - y.t : x.falta - y.falta);
+  }
+  // Texto curto do resultado de um jogador
+  rotulo(p) {
+    if (this.elim) return p.fora ? `saiu no buraco ${p.fora}` : 'invicto';
+    return this.rush ? `${p.pts} pontos` : `${p.total} tacadas`;
   }
   finish(p, gaveUp = false) {
     if (p.done) return;
@@ -87,31 +120,59 @@ export class Match {
       p.place = ++this.finished;
       if (!this.first && !this.solo) {
         this.first = true;
-        const cap = this.rush ? 35 : 45;
-        if (this.left > cap) {
-          this.left = cap;
+        if (this.left > this.teto) {
+          this.left = this.teto;
           this.on('hurry', { p });
         }
       }
     }
     this.on('done', { p, gaveUp });
+    if (gaveUp || p.strokes > this.info.par) return;
+    if (p.me) this.falar(this.players.filter(q => q.bot)[Math.floor(this.rnd() * 5)], 'elogio', 2);
+    else this.falar(p, 'bom');
   }
+  // Quem não termina nunca fica melhor do que quem terminou, senão valeria a pena parar de jogar.
   scoreOf(p) {
-    return p.gaveUp || !p.done ? Math.max(p.strokes + 2, this.info.par + 3) : p.strokes;
+    if (p.done && !p.gaveUp) return p.strokes;
+    const pior = Math.max(0, ...this.players.filter(q => q.done && !q.gaveUp).map(q => q.strokes));
+    return Math.max(p.strokes + 2, this.info.par + 3, pior + 1);
   }
   close() {
     if (this.phase !== 'play') return;
     this.phase = 'end';
+    for (const p of this.players) if (!p.done) this.finish(p, true);
     for (const p of this.players) {
-      if (!p.done) this.finish(p, true);
+      const falta = p.gaveUp ? remaining(this.course, p.ball.p) : 0;
       p.score = this.scoreOf(p);
-      p.card.push({ s: p.score, ok: !p.gaveUp, t: p.gaveUp ? null : p.doneT });
+      p.card.push({ s: p.score, ok: !p.gaveUp, t: p.gaveUp ? null : p.doneT, falta });
       p.total += p.score;
+      p.falta += falta;
       p.time += p.gaveUp ? (this.rush ? 90 : 120) : p.doneT;
       p.gain = this.rush ? (p.gaveUp ? 0 : RUSH_PTS[p.place - 1] || 0) : 0;
       p.pts += p.gain;
     }
-    this.on('close', { last: this.i >= this.holes.length - 1 });
+    let last = this.i >= this.holes.length - 1;
+    if (this.elim) {
+      const p = [...this.players].sort((a, b) => this.pior(a, b)).at(-1);
+      p.fora = this.i + 1;
+      this.fora.push(p);
+      last ||= p.me || this.players.length <= 2;
+    }
+    this.on('close', { last });
+  }
+  // Eliminação: só falta um e ele já não alcança ninguém (no empate perde quem demorou mais)
+  decidido() {
+    const f = this.players.filter(p => !p.done);
+    if (f.length !== 1 || this.players.some(p => p.gaveUp)) return false;
+    const p = f[0];
+    return p.strokes + (p.ball.rest ? 1 : 0) >= Math.max(...this.players.filter(q => q !== p).map(q => q.strokes));
+  }
+  // O jogador já terminou: resolve o resto na hora, com as mesmas regras e a mesma física.
+  pular() {
+    if (this.me?.done && !this.net) this.espera = 1e3;
+  }
+  get turbo() {
+    return this.espera >= ESPERA[1];
   }
   update(dt) {
     if (this.phase === 'idle' || this.phase === 'over') return;
@@ -125,25 +186,40 @@ export class Match {
         this.on('go');
       }
     }
+    const lim = this.relogio() + 3.5;
+    if (this.phase === 'play' && this.me?.done && !this.net && !this.solo) this.espera += dt;
+    if (!this.turbo) return this.avanca(this.espera >= ESPERA[0] ? dt * 2.5 : dt, lim);
+    for (let i = 0; i < 300 && this.phase === 'play' && this.cerebro(lim); i++) {
+      this.avanca(1 / 30, lim);
+      if (this.relogio() >= lim) break;
+    }
+  }
+  avanca(dt, lim) {
     this.acc += dt;
     let n = 0;
-    while (this.acc >= DT && n++ < 30) {
+    while (this.acc >= DT && n++ < 64) {
       this.acc -= DT;
       this.T += this.phase === 'play' ? DT : 0;
       this.step();
     }
+    if (this.phase === 'intro') this.cerebro(lim);
     if (this.phase !== 'play') return;
     const l = this.left;
     this.left -= dt;
-    if (this.left < 10.5 && Math.ceil(l) !== Math.ceil(this.left) && this.left > 0) this.on('tick', Math.ceil(this.left));
-    this.bots(dt);
-    if (!this.net && (this.left <= 0 || this.players.every(p => p.done))) {
-      this.endT = (this.endT || 0) + dt;
-      if (this.left <= 0 || this.endT > 1.6) {
-        this.endT = 0;
-        this.close();
+    if (this.left < 10.5 && Math.ceil(l) !== Math.ceil(this.left) && this.left > 0 && !this.me?.done) this.on('tick', Math.ceil(this.left));
+    this.bots(dt, lim);
+    if (this.net || this.solo) return;
+    if (this.players.every(p => p.done)) {
+      if ((this.endT += dt) > 1.6 || this.turbo) this.close();
+    } else if (this.left <= 0) {
+      // tempo esgotado: ninguém bate mais, mas a bola que está rolando ainda vale
+      this.left = 0;
+      if (!this.apito) {
+        this.apito = true;
+        this.on('apito');
       }
-    }
+      if ((this.endT += dt) > 8 || this.players.every(p => p.done || (p.ball.rest && !p.ball.oob))) this.close();
+    } else if (this.elim && this.decidido()) this.close();
   }
   step() {
     if (this.phase !== 'play') return;
@@ -153,10 +229,15 @@ export class Match {
       if (p.remote) continue;
       if (p.done && b.holed) continue;
       this.world.step(b);
+      presa(b, this.course.cup);
       if (b.ev) {
-        this.on('ball', { p, ev: b.ev, v: b.hit || 0 });
+        if (!this.turbo || b.ev === 'holed') this.on('ball', { p, ev: b.ev, v: b.hit || 0 });
         if (b.ev === 'holed') this.finish(p);
-        if (b.ev === 'oob') p.oobT = this.rush ? 0.5 : 0.8;
+        if (b.ev === 'oob') {
+          p.oobT = this.rush ? 0.5 : 0.8;
+          p.raiva = Math.min(2, p.raiva + 1);
+          this.falar(p, 'fora');
+        }
       }
       if (b.oob) {
         p.oobT -= DT;
@@ -171,49 +252,58 @@ export class Match {
   over(p) {
     if (!p.done && !this.solo && !this.rush && p.strokes >= LIMIT) this.finish(p, true);
     else p.wait = this.rush ? 0.25 : 0.6;
+    if (p.bot && p.strokes > this.info.par) {
+      p.raiva = Math.min(2, p.raiva + 0.5);
+      this.falar(p, 'ruim', 0.5);
+    }
   }
   // ---------- adversários ----------
-  bots(dt) {
+  pensa(p, folga) {
+    const c = this.course,
+      dist = Math.hypot(p.ball.p[0] - c.cup[0], p.ball.p[2] - c.cup[2]);
+    p.t0 = this.T + folga + pondera(p, { rush: this.rush, dist, rnd: this.rnd });
+    p.ctl = {};
+    p.job = planejar(c, this.sim, p, p.t0, this.T, this.rnd, p.ctl);
+    this.queue.push(p);
+  }
+  // Avança o pensamento de quem bate primeiro até o instante lim (ms). Devolve true se ninguém está devendo jogada.
+  cerebro(lim) {
+    const q = this.queue;
+    q.sort((a, b) => a.t0 - b.t0);
+    while (q.length && this.relogio() < lim) {
+      const p = q[0];
+      if (!p.done) {
+        // passou da hora: bate com o melhor que achou até aqui
+        if (this.T > p.t0 && !this.turbo) p.ctl.fim = true;
+        const r = p.job.next();
+        if (!r.done) continue;
+        p.plan = r.value;
+      }
+      p.job = null;
+      q.shift();
+    }
+    return !q.length;
+  }
+  bots(dt, lim) {
     for (const p of this.players)
       if (p.bot && !p.done && p.ball.rest && !p.ball.oob && !p.job && !p.plan) {
         p.wait -= dt;
-        if (p.wait <= 0) {
-          const think0 = (this.rush ? 0.5 : 1.3) + Math.random() * (this.rush ? 1.1 : 2.8) * (1.3 - p.skill),
-            t0 = this.T + think0 + 0.35;
-          p.t0 = t0;
-          p.job = think(this.course, this.sim, p.ball.p, p.k || 1, t0, p.ball.surf, Math.round(14 + p.skill * 20));
-          this.queue.push(p);
-        }
+        if (p.wait <= 0) this.pensa(p, this.rush ? 0.1 : 0.2);
       }
-    const lim = performance.now() + 3.5;
-    while (this.queue.length && performance.now() < lim) {
-      const p = this.queue[0];
-      if (p.done || !p.job) {
-        p.job = null;
-        this.queue.shift();
-        continue;
-      }
-      const r = p.job.next();
-      if (r.done) {
-        p.job = null;
-        this.queue.shift();
-        p.plan = this.choose(p, r.value);
-      }
-    }
+    this.cerebro(lim);
     for (const p of this.players)
-      if (p.plan && this.T >= p.t0) {
+      if (p.plan && this.T >= p.t0 + p.plan.dt) {
         const s = p.plan;
         p.plan = null;
         if (this.canShoot(p)) this.hit(p, s.a, s.w);
       }
   }
-  choose(p, list) {
-    const e = 1 - p.skill,
-      near = Math.hypot(p.ball.p[0] - this.course.cup[0], p.ball.p[2] - this.course.cup[2]) < 2.2;
-    let s = list[0];
-    if (s.holed && !near && Math.random() < 0.25 + e * 0.75) s = list.find(x => !x.holed) || s;
-    if (Math.random() < e * 0.45) s = list[Math.min(list.length - 1, 1 + Math.floor(Math.random() * 4))];
-    const g = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
-    return { a: s.a + g() * (0.012 + e * 0.09), w: Math.max(0.06, Math.min(1, s.w * (1 + g() * (0.03 + e * 0.16)))) };
+  // Frase de um adversário conforme a personalidade, sem falatório
+  falar(p, tipo, k = 1) {
+    if (!p?.bot || !tipo || this.phase !== 'play' || this.turbo || this.T < (this.calado || 0)) return;
+    const g = persona(p);
+    if (!g.frases || this.rnd() > g.fala * k) return;
+    this.calado = this.T + 5;
+    this.on('say', { p, t: g.frases[tipo][Math.floor(this.rnd() * g.frases[tipo].length)] });
   }
 }
