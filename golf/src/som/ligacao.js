@@ -47,11 +47,27 @@ export function bola(m, p, n, k = 1) {
   if (!p.me) o.de = 'rival';
   if (n === 'wall') o.mat = material(m, b);
   if (n === 'land') o.piso = piso(b);
-  if (n === 'oob' && naAgua(m, b)) n = 'agua';
+  if (n === 'oob') n = m.world.zoneAt(...b.p)?.type === 'thin' ? 'quebra' : naAgua(m, b) ? 'agua' : 'oob';
+  if (n === 'teleIn' && b.tele?.q.mira) n = 'pavio';
+  if (n === 'button') {
+    // o que o interruptor aciona responde de onde está
+    const id = m.world.zoneAt(...b.p)?.bit;
+    for (const q of m.course.pecas || [])
+      if ((q.type === 'door' || q.type === 'swbridge') && 1 << q.id === id)
+        A.play('engrenagem', { k: 1, pos: [q.x, q.y, q.z], de: 'mundo', em: 0.18 });
+  }
+  if (n === 'lip' && p.me) A.play('quase', { em: 0.12 });
   A.play(n, o);
 }
 
 const est = { m: null, giro: 0, surf: 0, sent: new Map() };
+// posição de uma peça com ritmo num número só, para saber quando ela parte e quando encaixa
+const curso = (q, t) => {
+  if (q.k) return q.k(t);
+  const f = q.f?.(t);
+  return f ? (f.p?.[1] || 0) + (f.ry || 0) + (f.rx || 0) : 0;
+};
+const RITMO = { gate: 1, drawbridge: 1, lift: 0.9, rocker: 0.6, turnbridge: 0.9 };
 export function quadro(dt, { match: m, demo, tela, stage, pausado }) {
   const c = m?.course,
     jogo = tela === 'game' && m && !demo;
@@ -109,10 +125,43 @@ export function quadro(dt, { match: m, demo, tela, stage, pausado }) {
   if (agua) A.laco('agua', 0.8, agua);
   if (mill) A.laco('moinho', 1, mill);
   if (fan) A.laco('ventilador', 0.8, fan);
+  const roda = perto(c.pecas || [], o => (o.type === 'carousel' ? [o.x, o.y, o.z] : null));
+  if (roda) A.laco('carrossel', 1, roda);
+  if (b) {
+    let k = 0,
+      q = null;
+    for (const o of c.magnets || []) {
+      const u = 1 - Math.hypot(o.x - b.p[0], o.z - b.p[2]) / o.r,
+        w = Math.max(0, u) * (o.period ? Math.max(0, Math.sin((m.T / o.period) * Math.PI * 2)) : 1);
+      if (w > k && !b.rest && !b.oob && Math.abs(b.p[1] - o.y) < 1) {
+        k = w;
+        q = [o.x, o.y, o.z];
+      }
+    }
+    if (q || est.ima) A.laco('ima', k ? 0.25 + 0.75 * k : 0, q || b.p);
+    est.ima = !!q;
+  }
   // martelo assobia ao passar pelo ponto mais baixo
   if (est.m !== m.world) {
     est.m = m.world;
     est.sent.clear();
+  }
+  for (const q of c.pecas || []) {
+    const g = RITMO[q.type];
+    if ((!g && !q.left) || Math.hypot(q.x - cam.x, q.z - cam.z) > 22) continue;
+    const o = est.sent.get(q),
+      pos = [q.x, q.y + 0.3, q.z],
+      de = 'mundo';
+    if (q.left) {
+      const lig = q.left(m.T) > 0;
+      if (o && o.lig !== lig) A.play('pisca', { k: lig ? 1 : 0, pos, de });
+      est.sent.set(q, { lig });
+      continue;
+    }
+    const v = curso(q, m.T),
+      anda = !!o && m.T > o.t ? Math.abs(v - o.v) / (m.T - o.t) > 0.02 : !!o?.anda;
+    if (o && anda !== o.anda) A.play(anda ? 'engrenagem' : 'encaixe', { k: g, pos, de });
+    est.sent.set(q, { v, t: m.T, anda });
   }
   for (const w of m.world.b) {
     if (w.b.look !== 'hammer') continue;

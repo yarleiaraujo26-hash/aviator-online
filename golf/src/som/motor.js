@@ -191,11 +191,11 @@ export class Motor {
     const f = d.faz(k, o, i).pronta(0.95);
     return this.buffer([f.d], f.sr);
   }
-  play(n, a = 1) {
+  play(n, a) {
     const d = S[n];
     if (!d) return;
     const o = typeof a === 'object' && a ? { ...a } : { k: a };
-    const k = Number.isFinite(+o.k) ? +o.k : 1,
+    const k = Number.isFinite(+o.k) ? +o.k : (d.pad ?? 1),
       ac = this.ac,
       em = o.em || 0,
       t = ac.currentTime + em;

@@ -78,6 +78,8 @@ export const estado = () => ({
   tema: m?.mus?.id ?? null,
   amb: m?.amb?.id ?? null,
   fila: m?.fila.length ?? 0,
+  tocou: Object.keys(m?.ult ?? {}),
+  lacos: Object.keys(m?.lacos ?? {}),
 });
 
 if (typeof document !== 'undefined') {

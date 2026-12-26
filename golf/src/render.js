@@ -3,6 +3,7 @@ import { mergeVertices, toCreasedNormals, mergeGeometries } from 'three/examples
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { BALL_R, CUP_R } from './course.js';
 import { pose } from './physics.js';
+import { desenhaPecas } from './pecas.js';
 
 export const LOOK = {
   bosque: {
@@ -358,6 +359,7 @@ export class Stage {
     if (course.cup) this._cup(W, course.cup);
     this._zones(W, course);
     this._bodies(W, course);
+    desenhaPecas(this, W, course);
     this._decor(W, course, L);
     this._land(W, course, L, R);
     this._weather(W, course);
@@ -427,6 +429,7 @@ export class Stage {
       }
     }));
     for (const z of c.zones) {
+      if (z.peca) continue; // desenhado em pecas.js
       let g;
       if (z.hx) g = new THREE.PlaneGeometry(z.hx * 2, z.hz * 2);
       else {
@@ -490,7 +493,7 @@ export class Stage {
         });
       }
     }
-    for (const q of c.teles)
+    for (const q of c.teles.filter(q => !q.peca))
       for (const [p, out] of [
         [q.from, 0],
         [q.to, 1],
@@ -559,6 +562,7 @@ export class Stage {
     };
     const cache = {};
     for (const b of c.bodies) {
+      if (b.peca) continue;
       let g, o;
       if (b.look === 'bumper') {
         o = new THREE.Group();
@@ -793,6 +797,7 @@ export class Stage {
     const pm = this._std(L.skirt, { flatShading: true });
     for (const q of posts) {
       if (this.course.teles.some(t => Math.hypot(t.from[0] - q[0], t.from[2] - q[2]) < 0.6)) continue;
+      if (c.pecas.some(d => d.type === 'muro' && Math.hypot(d.x - q[0], d.z - q[2]) < Math.abs(d.off) + 0.3)) continue;
       const h = q[1] - 0.5 - base;
       if (h < 0.3) continue;
       const o = new THREE.Mesh(new THREE.CylinderGeometry(sea ? 0.75 : 0.2, sea ? 0.35 : 0.26, h, 8), pm);
@@ -1035,7 +1040,7 @@ export class Stage {
     this.mine = null;
     this.trail.count = 0;
   }
-  moveBall(id, p, v, dt, vis = true, cam) {
+  moveBall(id, p, v, dt, vis = true, w) {
     const e = this.balls.get(id);
     if (!e) return;
     e.o.visible = vis;
@@ -1058,8 +1063,11 @@ export class Stage {
       e.tag.visible = show;
     }
     e.o.position.set(p[0], p[1], p[2]);
-    const s = Math.hypot(v[0], v[2]);
-    if (s > 0.02) {
+    const s = w ? Math.hypot(w[0], w[1], w[2]) : Math.hypot(v[0], v[2]);
+    if (w) {
+      // giro real da física: desliza ao sair da tacada e no gelo, continua girando no ar
+      if (s > 0.05) e.o.quaternion.premultiply(tmpQ.setFromAxisAngle(V(w[0] / s, w[1] / s, w[2] / s), s * dt));
+    } else if (s > 0.02) {
       tmpQ.setFromAxisAngle(V(v[2] / s, 0, -v[0] / s), (s * dt) / BALL_R);
       e.o.quaternion.premultiply(tmpQ);
     }

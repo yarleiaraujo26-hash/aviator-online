@@ -1,7 +1,7 @@
 // Efeitos: cada um descreve como escrever a fita e com que volume tocar.
 // n: quantas versões guardar (0 = escreve uma nova a cada toque). min: intervalo mínimo entre dois iguais, em segundos.
 // baixa: [quanto da música sobra, por quanto tempo]. eco: envio para a sala. faz(k, o): o.ton é a tônica (MIDI) do tema atual;
-// tom: 1 marca os sons com nota, que acompanham a música.
+// pad: valor de k quando ninguém informa. tom: 1 marca os sons com nota, que acompanham a música.
 import { Fita, rnd, vari, hz } from './sintese.js';
 
 const lim = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -372,6 +372,166 @@ export const S = {
       return f;
     },
   },
+  // raspou na borda do copo e escapou; k = velocidade
+  lip: {
+    n: 0,
+    eco: 0.14,
+    min: 0.15,
+    g: k => lim(0.3 + k * 0.05, 0.3, 0.7),
+    faz: k => {
+      const f = new Fita(0.4);
+      let t = 0;
+      for (let i = 0; i < 3; i++) {
+        f.corpo(
+          t,
+          vari(1480, 0.05),
+          1 - i * 0.28,
+          [
+            [1, 1, 0.09],
+            [1.71, 0.5, 0.06],
+            [0.38, 0.6, 0.06],
+          ],
+          0.03,
+        ).ruido(t, 0.01, 0.5, { f0: 4200, q: 0.9 });
+        t += rnd(0.022, 0.05);
+      }
+      return f.ruido(0.03, 0.24, 0.25, { f0: 900, f1: 1500 + 90 * Math.min(k, 12), q: 1.2, env: u => Math.sin(Math.PI * u) });
+    },
+  },
+  // moeda apanhada na pista; k = quantas já foram, e cada uma sobe um degrau
+  moeda: {
+    tom: 1,
+    n: 1,
+    eco: 0.2,
+    min: 0.03,
+    chave: k => (Math.max(1, Math.round(k)) - 1) % 6,
+    g: () => 0.34,
+    faz: (k, o) => {
+      const m = o.ton + 24 + [0, 2, 4, 7, 9, 12][(Math.max(1, Math.round(k)) - 1) % 6],
+        f = new Fita(0.7);
+      f.corpo(0, hz(m), 0.6, sino).corpo(0.06, hz(m + 7), 0.8, sino);
+      return f.corpo(0.06, hz(m + 7) * 1.51, 0.25, [[1, 1, 0.2]]).ruido(0, 0.006, 0.3, { f0: 6500, q: 1 });
+    },
+  },
+  button: {
+    tom: 1,
+    n: 2,
+    eco: 0.22,
+    g: () => 0.5,
+    faz: (k, o) => {
+      const f = new Fita(0.9);
+      f.corpo(0, 620, 0.8, MATERIAIS.madeira.p, 0.02).tom(0, 0.09, 200, 90, 0.7, { at: 0.001 });
+      f.corpo(
+        0.085,
+        1500,
+        0.4,
+        MATERIAIS.metal.p.map(([a, b, c]) => [a, b, c * 0.25]),
+        0.02,
+      );
+      [7, 12].forEach((n, j) => nota(f, 0.13 + j * 0.09, o.ton + n, 0.55));
+      return f;
+    },
+  },
+  // a bola entrou no canhão: trinco e pavio
+  pavio: {
+    n: 2,
+    eco: 0.1,
+    g: () => 0.36,
+    faz: () => {
+      const f = new Fita(1.05);
+      f.corpo(
+        0,
+        420,
+        0.9,
+        MATERIAIS.metal.p.map(([a, b, c]) => [a, b, c * 0.5]),
+        0.03,
+      ).tom(0, 0.1, 150, 80, 0.7, { at: 0.001 });
+      f.ruido(0.12, 0.88, 0.35, { f0: 5200, f1: 7600, q: 0.8, env: u => 0.3 + 0.7 * u });
+      for (let i = 0; i < 24; i++) f.ruido(0.14 + rnd(0.84), 0.01, rnd(0.2, 0.8), { f0: rnd(3000, 8000), q: 1.4 });
+      return f;
+    },
+  },
+  cannon: {
+    n: 3,
+    eco: 0.32,
+    baixa: [0.6, 0.5],
+    g: () => 0.85,
+    faz: () => {
+      const f = new Fita(1.1);
+      f.tom(0, 0.5, vari(170, 0.06), 38, 1.2, { h: [1, 0.35, 0.15], at: 0.001, cai: 4, curva: 0.4 });
+      f.ruido(0, 0.4, 1, { f0: 2600, f1: 240, q: 0.6, tipo: 'l', cai: 5 });
+      f.ruido(0, 0.02, 0.8, { f0: 3800, q: 0.7 });
+      return f.ruido(0.05, 0.8, 0.22, { f0: 700, f1: 200, q: 0.8, at: 0.05, cai: 3.5 });
+    },
+  },
+  // gelo fino partindo, e a água por baixo
+  quebra: {
+    n: 3,
+    eco: 0.3,
+    baixa: [0.6, 0.6],
+    g: () => 0.6,
+    faz: () => {
+      const f = new Fita(1.4);
+      f.ruido(0, 0.05, 1, { f0: 3600, q: 0.7 }).tom(0, 0.14, 260, 70, 0.7, { at: 0.001 });
+      for (let i = 0; i < 26; i++)
+        f.corpo(rnd(0.5) ** 1.6 * 0.9, rnd(1500, 5200), rnd(0.08, 0.5), [
+          [1, 1, rnd(0.04, 0.16)],
+          [1.52, 0.5, 0.05],
+        ]);
+      return f.soma(S.agua.faz(), 0.22, 0.7);
+    },
+  },
+  // peça pesada começando a se mover: madeira e corrente
+  engrenagem: {
+    n: 3,
+    eco: 0.18,
+    min: 0.12,
+    g: k => 0.3 * k,
+    faz: () => {
+      const f = new Fita(0.75);
+      f.ruido(0, 0.62, 0.45, { f0: 240, f1: 380, q: 1.6, env: u => Math.sin(Math.PI * Math.sqrt(u)) });
+      for (let t = 0.02; t < 0.56; t += vari(0.062, 0.12))
+        f.corpo(t, vari(540, 0.06), rnd(0.25, 0.5), MATERIAIS.madeira.p).corpo(t + 0.012, vari(1650, 0.08), 0.12, [[1, 1, 0.05]]);
+      return f;
+    },
+  },
+  // peça pesada chegando ao fim do curso
+  encaixe: {
+    n: 4,
+    eco: 0.2,
+    min: 0.1,
+    g: k => 0.42 * k,
+    faz: () => {
+      const f = new Fita(0.4);
+      f.tom(0, 0.2, vari(125, 0.06), 55, 1, { at: 0.002 }).corpo(0, vari(290, 0.05), 0.6, MATERIAIS.madeira.p, 0.03);
+      return f.ruido(0, 0.04, 0.4, { f0: 900, q: 0.7 });
+    },
+  },
+  // placa que some (k = 0) ou volta (k = 1)
+  pisca: {
+    n: 2,
+    eco: 0.2,
+    min: 0.08,
+    chave: k => k,
+    g: () => 0.16,
+    faz: k => new Fita(0.25).tom(0, 0.2, k ? 420 : 760, k ? 760 : 420, 1, { h: [1, 0, 0.2], at: 0.01, cai: 2.5 }),
+  },
+  // cada item de uma lista aparecendo na tela
+  revela: {
+    n: 6,
+    ui: 1,
+    min: 0.03,
+    g: () => 0.16,
+    faz: () =>
+      new Fita(0.14)
+        .corpo(
+          0,
+          vari(860, 0.05),
+          0.8,
+          tecla.map(([a, b, c]) => [a, b, c * 0.2]),
+        )
+        .ruido(0, 0.02, 0.25, { f0: 3200, q: 0.9 }),
+  },
   click: {
     n: 6,
     ui: 1,
@@ -404,6 +564,7 @@ export const S = {
     tom: 1,
     n: 1,
     ui: 1,
+    pad: 11,
     min: 0.2,
     chave: k => (k > 0 ? Math.round(lim(k, 1, 11)) : 11),
     g: k => 0.2 + 0.022 * (11 - lim(k, 1, 11)),
