@@ -38,12 +38,12 @@ function moinho(c, x, z, y, vel, w) {
   c.decor.push({ type: 'moinho', x, y, z, w, vel });
 }
 // Entrada de toca no fundo de um relevo; `cor` liga a entrada à saída
-function toca(c, tele, b, y, cor) {
+function toca(c, tele, b, y, cor, mastro) {
   tele.peca = true;
-  c.decor.push({ type: 'toca', de: [b.x, y - b.d, b.z], para: b.to, rumo: b.heading, cor });
+  c.decor.push({ type: 'toca', mastro, de: [b.x, y - b.d, b.z], para: b.to, rumo: b.heading, cor });
 }
 // Roda de pás que ergue a bola: ela desce até o pé da roda e as pás a empurram calha acima. Só para rumo 0.
-// Tudo que encosta na bola aqui é corpo com `on`: uma parede fixa atrás dela faria a física tratá-la como esmagada.
+// O piso que encosta na bola aqui é corpo com `on`: uma parede fixa atrás dela faria a física tratá-la como esmagada.
 function roda(p, { R = 1.45, periodo = 9, pas = 8 } = {}) {
   const fim = 88 * RAD,
     N = 9,
@@ -79,16 +79,17 @@ function roda(p, { R = 1.45, periodo = 9, pas = 8 } = {}) {
       });
     }
     for (const b of c.bodies.slice(n)) b.peca = true;
-    c.decor.push({ type: 'roda', x, y, z, w, R, L, dy, vel, pas, incl, T, c0, fim });
+    c.decor.push({ type: 'roda', x, y, z, w, R, vel, pas, incl, T, c0, corpos: c.bodies.slice(n) });
   });
   return p.gap(L, dy);
 }
 // Troncos que descem rolando uma pista de rumo 0. chao(s): altura do piso a `s` blocos do alto.
 // Nas duas pontas o tronco sai e entra num fosso; enquanto volta ao alto ele não existe.
-function troncos(c, { z, comp, r = 0.4, periodo, chao, lista }) {
-  const S = 0.9; // trecho gasto afundando em cada ponta
+// Cada um desce durante a fração `uso` do período; no resto o lado dele fica livre.
+function troncos(c, { z, comp, r = 0.4, periodo, uso = 0.5, chao, lista }) {
+  const S = 0.5; // trecho gasto afundando em cada ponta
   for (const { x, w, fase } of lista) {
-    const u = t => (((t / periodo + fase) % 1) + 1) % 1;
+    const u = t => ((((t / periodo + fase) % 1) + 1) % 1) / uso;
     c.bodies.push({
       kind: 'cyl',
       pos: [x, 0, z],
@@ -101,7 +102,7 @@ function troncos(c, { z, comp, r = 0.4, periodo, chao, lista }) {
       rz: Math.PI / 2,
       look: 'wood',
       peca: true,
-      on: t => u(t) > 0.004 && u(t) < 0.985,
+      on: t => u(t) > 0.01 && u(t) < 0.985,
       move: t => {
         const s = u(t) * comp,
           k = Math.max(0, 1 - Math.min(s, comp - s) / S),
@@ -150,14 +151,13 @@ export default [
       0,
     );
     c.way([0, 0, -8.6], [2, 0, -9.2]).hole(8.6, 0, -9.9);
-    cogumelo(c, 4.6, -8.5, 0, 0.42);
-    cogumelo(c, 6.7, -9.9, 0, 0.42);
+    cogumelo(c, 5.6, -8.4, 0, 0.42);
     // só pega quem bate na tabela do canto com força e volta
     c.coins([3.2, 0, -10.6], [5, 0, -10.6], 3);
-    marco(c, 'cogumelao', 4.6, -3.6, 1.6, { t: 1.5 });
-    marco(c, 'cogumelao', 6.6, -4.6, 1, { t: 0.9 });
+    marco(c, 'cogumelao', 5, -2.4, 1.6, { t: 0.95 });
+    marco(c, 'cogumelao', 6.6, -3.2, 1, { t: 0.6 });
   }),
-  H('O moinho', 2, c => {
+  H('O moinho', 3, c => {
     c.tee(0, 0, -1);
     c.path(0, 0, 0, 0, 3).cap().go(8.4).curve(55, 3).go(2.6, { dy: 0.6 }).go(0.8).round(2.6).cup();
     moinho(c, 0, -6.2, 0, 1.0, 3);
@@ -317,8 +317,38 @@ export default [
       { bowls: [verde, laranja] },
     );
     // cada relevo criou o seu tele, na mesma ordem
-    [verde, laranja].forEach((b, i) => toca(c, c.teles[i], b, 0, i));
+    [verde, laranja].forEach((b, i) =>
+      toca(
+        c,
+        c.teles[i],
+        b,
+        0,
+        i,
+        [
+          [-4.1, -5],
+          [6.2, -6.1],
+        ][i],
+      ),
+    );
     cogumelo(c, 1.5, -6.9, 0, 0.42);
+    c.coin(-2.8, 0, -2.3).coin(0.9, 0, -4.15).coin(4.7, 0, -5.55);
+    marco(c, 'horta', 6.2, -13, 1.6, { w: 2.6, giro: Math.PI / 2 });
+    marco(c, 'horta', -7.4, -13, 1.6, { w: 2.6, giro: Math.PI / 2 });
+    marco(c, 'casa', -7.2, -5, 2.4, { giro: 1 });
+    marco(c, 'cogumelao', 6.6, -1.6, 1.5, { t: 1.3 });
+    riacho(
+      c,
+      [
+        [-17, -13],
+        [-10, -9.6],
+        [-4, -10.6],
+        [4, -10.4],
+        [10, -9],
+        [17, -12],
+      ],
+      1.8,
+      { queda: true },
+    );
     c.poly(
       [
         [-3.6, -11.8],
@@ -351,64 +381,83 @@ export default [
       G = p.center;
     pula(1.75, -3.6, [G[0] - 1.1, G[2] + 0.9], 0.42, 64);
     c.cyl(1.2, 0, -2.1, 0.42, 0.6);
+    // moedas no ar, no meio do salto direto
+    const [px, pz, gx, gz] = [1.75, -3.6, G[0] - 1.1, G[2] + 0.9],
+      D = Math.hypot(gx - px, gz - pz);
+    for (const u of [0.38, 0.5, 0.62])
+      c.coin(px + (gx - px) * u, u * D * Math.tan(64 * RAD) * (1 - u) + y * u * u - 0.14, pz + (gz - pz) * u);
+    c.coin(A[0] - 1.6, y, A[1] - 0.9);
     c.decor.push({ type: 'pond', x: 0.2, z: -9.5, r: 7.4 });
+    marco(c, 'patos', -0.6, -8.4, 0, { raio: 1 });
+    for (const [x, z, t, cor, alto] of [
+      [-6.2, -2.6, 2, 0xe2463a, 1.9],
+      [-8.3, -4.4, 1.2, 0x8f6bd8, 1.6],
+      [6.4, -3.4, 1.5, 0xe79a4e, 1.7],
+      [9.6, -14, 2.2, 0xe2463a, 2.2],
+      [-6.4, -16.6, 2.3, 0x8f6bd8, 2.3],
+      [0.4, -18.6, 1.6, 0xe79a4e, 2],
+    ])
+      marco(c, 'cogumelao', x, z, t, { t, cor, alto });
   }),
   H('Ladeira dos troncos', 4, c => {
     c.tee(0, 0, -1);
     // duas ladeiras com troncos descendo; a clareira do meio tem recuos dos dois lados onde nenhum tronco passa
-    const R = 2.7,
-      sobe = 1.05,
-      cM = Math.sqrt(R * R - 1.7 * 1.7),
-      zM = -4 - 4.6 - cM,
-      zT = zM - cM - 4.6;
-    const p = c.path(0, 0, 0, 0, 3.4).cap().go(4).go(4.6, { dy: sobe });
-    const rumo = 38;
+    const R = 3,
+      W = 3.2,
+      sobe = 1,
+      rampa = 4.4,
+      cM = Math.sqrt(R * R - (W * W) / 4),
+      zM = -4 - rampa - cM,
+      zT = zM - cM - rampa,
+      rumo = 52;
+    const p = c.path(0, 0, 0, 0, W).cap().go(4).go(rampa, { dy: sobe });
     p.arena(R, 0, { open: [[rumo, 1.3]] })
-      .go(4.6, { dy: sobe })
-      .go(1.8)
-      .width(2.6, 1)
+      .go(rampa, { dy: sobe })
+      .go(1.9)
+      .width(2.6, 0.8)
       .curve(90, 2.2)
-      .go(1.4);
-    const G = [p.p[0] + Math.sqrt(2.7 ** 2 - 1.3 ** 2), p.p[2]],
-      y = 2 * sobe,
+      .go(1.2);
+    const y = 2 * sobe,
+      G = [p.p[0] + Math.sqrt(2.7 ** 2 - 1.3 ** 2), p.p[2]],
       M = c.mouth(0, zM, R, rumo, 1.3),
-      alvo = Math.atan2(M[0] - G[0], -(M[1] - G[1])) / RAD;
-    p.arena(2.7, null, { open: [[alvo, 1.3]] }).cup(0.6, -0.6);
+      alvo = Math.atan2(M[0] - G[0], G[1] - M[1]) / RAD;
+    p.arena(2.7, null, { open: [[alvo, 1.5]] }).cup(0.7, -0.6);
     // trilha de tábuas sem mureta, da clareira direto ao gramado
-    const N = c.mouth(...G, 2.7, alvo, 1.3),
-      q = Object.assign(c.path(M[0], sobe, M[1], Math.atan2(N[0] - M[0], M[1] - N[1]) / RAD, 1.2), { noguide: true });
+    const N = c.mouth(...G, 2.7, alvo, 1.5),
+      q = Object.assign(c.path(M[0], sobe, M[1], Math.atan2(N[0] - M[0], M[1] - N[1]) / RAD, 1.3), { noguide: true });
     q.surf('wood')
       .walls(false)
       .go(Math.hypot(N[0] - M[0], N[1] - M[1]), { dy: sobe })
       .end();
-    const suave = u => u * u * (3 - 2 * u),
-      topo = zT - 1.6,
-      chao = s => {
-        const z = topo + s;
-        if (z < zT) return y;
-        if (z < zT + 4.6) return sobe + sobe * suave((zT + 4.6 - z) / 4.6);
-        if (z < zM + cM) return sobe;
-        return sobe * suave(Math.max(0, Math.min(1, (-4 - z) / 4.6)));
-      };
-    troncos(c, {
-      z: topo,
-      comp: -2.9 - topo,
-      periodo: 7.2,
-      chao,
-      lista: [
-        { x: -0.86, w: 1.5, fase: 0 },
-        { x: 0.86, w: 1.5, fase: 0.5 },
-      ],
-    });
+    const suave = u => u * u * (3 - 2 * u);
+    for (const u of [0.25, 0.42, 0.59, 0.76]) c.coin(M[0] + (N[0] - M[0]) * u, sobe + sobe * suave(u), M[1] + (N[1] - M[1]) * u);
+    marco(c, 'pilha', -4.6, zT + 1, 1.4, { giro: 1.3 });
+    marco(c, 'pilha', 4.4, -3, 1.4, { giro: -0.3 });
+    marco(c, 'casa', -6.6, zM + 1, 2.4, { giro: 1.3 });
+    // na primeira ladeira só o lado esquerdo tem tronco; na segunda eles se revezam. A clareira é abrigo
+    const sobra = 0.2;
+    [-4, zT + rampa].forEach((pe, i) =>
+      troncos(c, {
+        z: pe - rampa - sobra,
+        comp: rampa + 2 * sobra,
+        periodo: 6,
+        chao: s => sobe * (i + suave(Math.max(0, Math.min(1, (rampa + sobra - s) / rampa)))),
+        lista: [
+          { x: -0.83, w: 1.4, fase: 0.25 },
+          { x: 0.83, w: 1.4, fase: 0.75 },
+        ].slice(0, i + 1),
+      }),
+    );
   }),
   H('A árvore ancestral', 4, c => {
     c.tee(0, 0, -1);
     const R = 4.3,
-      a = 1.45,
-      w = 2.3,
-      zs = -7.4,
+      a = 1.4,
+      w = 2.6,
+      zs = -6,
       zc = zs - R,
       zn = zs - 2 * R;
+    let p0 = 0; // onde a curva de subida começa
     marco(c, 'arvore', 0, zc, 2.3, { y: 0, alto: a, R });
     // por fora: a volta no tronco. Por dentro: oco com elevador, mais curto e com hora certa
     const p = c
@@ -417,11 +466,12 @@ export default [
       .go(-zs - Math.sqrt(2.5 ** 2 - 1.2 ** 2));
     p.arena(2.5, 90, { open: [[0, 1.5]], wOut: w })
       .go(0.4)
+      .at((_, q) => (p0 = q.x))
       .curve(-180, R, { dy: a, bank: 0.25 });
-    p.go(p.p[0] - Math.sqrt(2.4 ** 2 - 1.15 ** 2)).arena(2.4, 0, { open: [[180, 1.5]] });
-    p.go(0.6).curve(-90, R, { dy: 1.1, bank: 0.25 }).drawbridge(2.4, { period: 5, open: 0.55 }).go(0.8).round(2.5).cup();
+    p.go(p.p[0] - Math.sqrt(2.5 ** 2 - 1.3 ** 2)).arena(2.5, 0, { open: [[180, 1.5]] });
+    p.go(0.6).curve(-90, R, { dy: 0.6, bank: 0.25 }).go(1).drawbridge(2.2, { period: 4.6, open: 0.62 }).go(0.6).round(2.6).cup();
     const [mx, mz] = c.mouth(0, zs, 2.5, 0, 1.5),
-      nz = c.mouth(0, zn, 2.4, 180, 1.5)[1],
+      nz = c.mouth(0, zn, 2.5, 180, 1.5)[1],
       vao = mz - nz,
       L = 1.8,
       q = Object.assign(c.path(mx, 0, mz, 0, 1.5), { noguide: true });
@@ -429,5 +479,25 @@ export default [
       .lift(L, a, { period: 5, hold: 0.28 })
       .go((vao - L) / 2)
       .end();
+    // por dentro vale moeda; por fora só na beirada de fora da curva
+    c.coin(0, 0, mz - 0.4).coin(0, a, nz + 0.4);
+    for (const g of [25, 90, 155])
+      c.coin(p0 + Math.sin(g * RAD) * (R + 0.95), a * (g / 180) + 0.12, zs - R + Math.cos(g * RAD) * (R + 0.95));
+    marco(c, 'casa', 9.6, -3.4, 2.4, { giro: -0.8 });
+    marco(c, 'cogumelao', -4.6, -2, 1.2, { t: 1 });
+    riacho(
+      c,
+      [
+        [17, -22],
+        [10, -18],
+        [2, -19],
+        [-6, -18.4],
+        [-12.6, -12],
+        [-12, -2],
+        [-15, 6],
+      ],
+      2.2,
+      { queda: true },
+    );
   }),
 ];
