@@ -866,7 +866,12 @@ export class Stage {
       if (c.pecas.some(d => d.type === 'muro' && Math.hypot(d.x - q[0], d.z - q[2]) < Math.abs(d.off) + 0.3)) continue;
       const h = q[1] - 0.5 - base;
       if (h < 0.3) continue;
-      colunas.push(tmpM.clone().makeScale(1, h, 1).setPosition(q[0], base + h / 2, q[2]));
+      colunas.push(
+        tmpM
+          .clone()
+          .makeScale(1, h, 1)
+          .setPosition(q[0], base + h / 2, q[2]),
+      );
       pes.push({ x: q[0], z: q[2], r: 0.7 });
     }
     if (colunas.length) {
