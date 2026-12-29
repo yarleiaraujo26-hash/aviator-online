@@ -241,7 +241,8 @@ export class Match {
   cerebro(lim) {
     const q = this.queue;
     q.sort((a, b) => a.t0 - b.t0);
-    while (q.length && this.relogio() < lim) {
+    // pelo menos uma fatia por quadro: em máquina lenta a física sozinha já gasta o tempo todo e o robô nunca bateria
+    for (let n = 0; q.length && (!n || this.relogio() < lim); n++) {
       const p = q[0];
       if (!p.done) {
         // passou da hora: bate com o melhor que achou até aqui

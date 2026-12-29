@@ -22,6 +22,7 @@ import { solta } from './visual/festas.js';
 export { LOOK, BALLS, TRAILS };
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
   UP = V(0, 1, 0),
+  PISO = Object.keys(SURF),
   tmpM = new THREE.Matrix4(),
   tmpQ = new THREE.Quaternion(),
   tmpS = V(1, 1, 1),
@@ -169,16 +170,35 @@ export class Stage {
     // os materiais e o cenário dependem do nível
     if (muda && this.course) this.load(this.course);
   }
-  // Chamado a cada quadro real com a duração dele: se a máquina não dá conta, baixa a resolução aos poucos.
-  ritmo(dt) {
-    this._vivo = true;
-    if (dt > 0.25 || document.hidden) return;
-    this._rm = (this._rm ?? 1 / 60) * 0.98 + dt * 0.02;
-    this._rt = (this._rt || 0) + dt;
-    if (this._rt < 4 || this._rm < 1 / 42 || this.ajuste <= 0.6) return;
-    this._rt = 0;
-    this.ajuste = Math.max(0.6, this.ajuste * 0.85);
+  // Ajuste automático ligado (r: Ritmo de visual/ritmo.js) ou, com null, nível fixo escolhido pelo jogador.
+  // aoMudar(nível, teto) avisa o que a máquina aguentou, para começar por aí na próxima vez.
+  automatico(r, aoMudar) {
+    this.auto = r;
+    this.aoMudar = aoMudar;
+    this.ajuste = 1;
     this.resize();
+  }
+  // Chamado a cada quadro real. dt: duração do quadro; cpu: segundos gastos pelo jogo no anterior; livre: pode trocar de nível já
+  ritmo(dt, cpu, livre) {
+    this._vivo = true;
+    const a = this.auto;
+    if (!a || document.hidden) return;
+    const r = a.passo(dt, cpu);
+    if (r === 'resolucao') {
+      this.ajuste = a.escala;
+      this.resize();
+    }
+    if (r === 'nivel' || (livre && a.quer !== a.q)) this._nivel(true);
+  }
+  _nivel(monta) {
+    const a = this.auto;
+    if (!a || a.quer === a.q) return;
+    a.trocou();
+    const c = this.course;
+    if (!monta) this.course = null;
+    this.setQuality(a.q);
+    this.course = c;
+    this.aoMudar?.(a.q, a.teto);
   }
   resize() {
     const w = innerWidth,
@@ -229,6 +249,8 @@ export class Stage {
 
   // ---------- montagem do buraco ----------
   load(course) {
+    this._nivel();
+    this.auto?.espera(2.5);
     const old = this.world;
     this.scene.remove(old);
     old.traverse(o => {
@@ -1014,9 +1036,9 @@ export class Stage {
     const s = w ? Math.hypot(w[0], w[1], w[2]) : Math.hypot(v[0], v[2]);
     if (w) {
       // giro real da física: desliza ao sair da tacada e no gelo, continua girando no ar
-      if (s > 0.05) e.o.quaternion.premultiply(tmpQ.setFromAxisAngle(V(w[0] / s, w[1] / s, w[2] / s), s * dt));
+      if (s > 0.05) e.o.quaternion.premultiply(tmpQ.setFromAxisAngle(tmpV.set(w[0] / s, w[1] / s, w[2] / s), s * dt));
     } else if (s > 0.02) {
-      tmpQ.setFromAxisAngle(V(v[2] / s, 0, -v[0] / s), (s * dt) / BALL_R);
+      tmpQ.setFromAxisAngle(tmpV.set(v[2] / s, 0, -v[0] / s), (s * dt) / BALL_R);
       e.o.quaternion.premultiply(tmpQ);
     }
     if (e.tag) {
@@ -1038,7 +1060,7 @@ export class Stage {
     let y = g?.y;
     e.piso = null;
     if (g) {
-      e.piso = Object.keys(SURF)[g.s];
+      e.piso = PISO[g.s];
       const z = this.course.zones.find(z => {
         if (Math.abs(z.y - g.y) > 0.3) return false;
         const dx = p[0] - z.x,
@@ -1185,6 +1207,8 @@ export class Stage {
         }
       });
     this._velhos = null;
+    this.aoPintar?.();
+    this.aoPintar = null;
   }
   // Buraco novo: pede à placa todos os shaders de uma vez, inclusive os do que ainda está escondido (efeitos, mira, moedas), e
   // segura a imagem anterior por um instante enquanto ela compila, em vez de travar o jogo. Só segura no laço de verdade (ritmo).
@@ -1192,7 +1216,9 @@ export class Stage {
     const vivo = this._vivo;
     this._vivo = false;
     if (this._novo) {
-      this._novo = false;
+      // montar a pista e preparar os shaders ficam em quadros separados
+      if (vivo && !this._espera) return !(this._espera = true);
+      this._novo = this._espera = false;
       aquece(this);
       this._limite = performance.now() + 1500;
     }

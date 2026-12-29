@@ -39,6 +39,7 @@ async function abrir({
   largura = 1366,
   altura = 768,
   parado = true,
+  placa = false, // true: deixa o jogo ver a placa de vídeo e escolher o nível gráfico
   contexto = {},
 } = {}) {
   const solta = await vaga(),
@@ -49,6 +50,14 @@ async function abrir({
     p = await c.newPage(),
     erros = [];
   p.setDefaultTimeout(10000);
+  // sem o nome da placa o jogo começa no Médio; com ele, a renderização por software cairia no Leve
+  if (!placa)
+    await p.addInitScript(() => {
+      const f = WebGL2RenderingContext.prototype.getExtension;
+      WebGL2RenderingContext.prototype.getExtension = function (n) {
+        return n === 'WEBGL_debug_renderer_info' ? null : f.call(this, n);
+      };
+    });
   p.on('pageerror', e => {
     erros.push(e.stack);
     console.log('ERRO NA PÁGINA', e.stack.slice(0, 700));

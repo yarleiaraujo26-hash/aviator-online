@@ -128,7 +128,8 @@ const fresh = () => ({
   daily: null,
   hourly: 0,
   lucky: 0,
-  set: { s: 0.8, m: 0.4, q: 1, inv: false, mira: 1, cam: 1, longe: 0 },
+  // auto: nível gráfico escolhido pelo jogo (null: ainda não decidido); teto: o mais alto que esta máquina aguentou
+  set: { s: 0.8, m: 0.4, q: 1, auto: null, teto: 2, inv: false, mira: 1, cam: 1, longe: 0 },
   tut: false,
   dif: { c: 0.22, r: 0.15 },
 });

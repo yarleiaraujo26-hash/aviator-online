@@ -6,6 +6,7 @@ node fisica.mjs || exit 1
 node partidas.mjs --curto || exit 1
 node pecas.mjs || exit 1
 node saves.mjs || exit 1
+node ritmo.mjs || exit 1
 node economia.mjs --curto || exit 1
 node salas.mjs & p="$p $!"
 node salas-partida.mjs & p="$p $!"

@@ -1,5 +1,32 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><title>Tacada Real</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 70%27%3E%3Ccircle cx=%2732%27 cy=%2743%27 r=%2725%27 fill=%27%2314233f%27/%3E%3Ccircle cx=%2732%27 cy=%2742%27 r=%2722%27 fill=%27%23fff%27/%3E%3Cpath d=%27M14 28 9 6l13 9L31 1l9 14 13-9-4 22q-17-7-35 0z%27 fill=%27%23ffc928%27 stroke=%27%2314233f%27 stroke-width=%273.4%27/%3E%3C/svg%3E">
 <meta name="claude:search" content="Tacada Real: jogo de minigolfe 3D em português para computador. Mire puxando a bola para trás, solte e dispute 25 buracos contra 5 adversários nos modos Clássico, Corrida, Duelo e Treino. Visual colorido e casual, com tacos, baús e desafios. Também: mini golf, minigolfe multiplayer, golf battle style game.">
-<meta name="viewport" content="width=device-width,initial-scale=1"><style>/*CSS*/</style></head>
-<body><canvas id="c" tabindex="0" aria-label="Pista de minigolfe"></canvas><div id="ui"></div><script>/*JS*/</script></body></html>
+<meta name="viewport" content="width=device-width,initial-scale=1"><style>#abre{position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:linear-gradient(#4fb3f2,#bfe7ff 62%,#6fc24e 62.2%,#4a9a35);color:#14233f;font:800 20px Nunito,system-ui,sans-serif;text-align:center}
+#abre svg{width:112px;height:122px}#abre b{font:400 64px/1 Lilita,system-ui,sans-serif;color:#fff;-webkit-text-stroke:9px #14233f;paint-order:stroke fill}#abre em{font-style:normal;color:#ffc928}
+#abre span{padding:4px 14px;border-radius:12px;background:#fdfefa;max-width:min(520px,86vw)}
+#abre i{width:180px;height:12px;border-radius:9px;border:3px solid #14233f;overflow:hidden;position:relative;background:#fff}
+#abre i::after{content:'';position:absolute;inset:0 60% 0 0;background:#ffc928;animation:abre 1.1s ease-in-out infinite alternate}#abre.mal i{display:none}
+@keyframes abre{to{transform:translateX(150%)}}@media(prefers-reduced-motion:reduce){#abre i::after{animation:none}}</style><style>/*CSS*/</style></head>
+<body><canvas id="c" tabindex="0" aria-label="Pista de minigolfe"></canvas><div id="ui"></div><div id="abre" role="status"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 70"><circle cx="32" cy="43" r="25" fill="#14233f"/><circle cx="32" cy="42" r="22" fill="#fff"/><path d="M14 28 9 6l13 9L31 1l9 14 13-9-4 22q-17-7-35 0z" fill="#ffc928" stroke="#14233f" stroke-width="3.4"/></svg><b>Tacada <em>Real</em></b><span>Preparando a pista</span><i></i></div><script type="text/plain" id="jogo">/*JS*/</script><script>
+// O jogo só começa depois que a tela de abertura apareceu: até lá o texto dele fica parado, sem ser compilado.
+(function () {
+  var foi, abre = document.getElementById('abre');
+  function mal() {
+    if (!abre.isConnected) return;
+    abre.className = 'mal';
+    abre.querySelector('span').textContent = 'O jogo não abriu. Atualize o navegador e ligue a aceleração por hardware nas configurações dele.';
+  }
+  function vai() {
+    if (foi) return;
+    foi = 1;
+    addEventListener('error', mal);
+    var t = document.getElementById('jogo'), s = document.createElement('script');
+    s.textContent = t.textContent;
+    t.remove();
+    document.body.append(s);
+    s.remove();
+  }
+  requestAnimationFrame(function () { requestAnimationFrame(vai); });
+  setTimeout(vai, 400);
+})();
+</script></body></html>
