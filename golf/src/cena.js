@@ -53,6 +53,8 @@ export class Cena {
       this.engole = v.type === 'pointerdown';
       this.pula();
     } else if (!v.repeat && v.key !== 'Escape') {
+      // a tecla que pula o sobrevoo não pode também começar uma tacada
+      if (this.voo.on && !this.anima.festa && acaoDe(v.code) === 'forca') v.stopImmediatePropagation();
       if (this.anima.festa || v.type === 'pointerdown' || v.code === 'Enter' || acaoDe(v.code) === 'forca') this.pula();
     }
   }
