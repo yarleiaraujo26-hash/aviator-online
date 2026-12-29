@@ -98,6 +98,8 @@ export const dica = (i, m = meio()) =>
     }[m],
   ][i];
 
+export const comoPula = () => ({ toque: 'Toque para pular', controle: `${glifo('ok')} pula` })[meio()] || 'Clique ou tecla para pular';
+
 // Faixa curta embaixo enquanto a tacada é preparada
 export const naMira = (puxando, fixo) => {
   const m = meio();

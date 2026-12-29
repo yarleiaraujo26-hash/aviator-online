@@ -31,7 +31,7 @@ function css() {
   const e = document.createElement('style'),
     c = (i, cor) => {
       const s = `.formas [style*="${cor}" i]`;
-      return `${['.pl', '.lin', '.vs'].map(p => `.formas ${p} [style*="${cor}" i]`).join()},${s}.assiste{--fm:${mascara(i)}}`;
+      return `${['.pl', '.lin', '.vs', '.podio'].map(p => `.formas ${p} [style*="${cor}" i]`).join()},${s}.assiste{--fm:${mascara(i)}}`;
     };
   e.textContent =
     [...DE_COR].map(([cor, i]) => c(i, cor)).join('') +

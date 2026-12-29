@@ -140,6 +140,7 @@ const fresh = () => ({
     mira: 1,
     cam: 1,
     longe: 0,
+    rep: 1,
     forca: 0,
     texto: 0,
     formas: 0,

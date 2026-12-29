@@ -10,10 +10,10 @@ import { acaoDe } from './teclas.js';
 import { G, act, drop, layer, toast } from '../telas/base.js';
 
 let ctl, pad;
-export function inicia(stage, controle, cv) {
+export function inicia(stage, controle, cv, cena) {
   ctl = controle;
   const mostra = t => toast(t, 6000);
-  pad = new Pad({ ctl, act, G, toast, layer, drop, avisaSituacao: mostra });
+  pad = new Pad({ ctl, cena, act, G, toast, layer, drop, avisaSituacao: mostra });
   toque(cv, ctl, () => G.scr === 'game' && !G.demo && !!G.match);
   // o leitor de tela entrega as teclas ao jogo em vez de usá-las para navegar
   cv.setAttribute('role', 'application');

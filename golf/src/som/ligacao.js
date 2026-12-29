@@ -41,9 +41,9 @@ function material(m, b) {
 const naAgua = (m, b) =>
   m.course.theme === 'vento' || m.course.decor.some(d => d.type === 'pond' && Math.hypot(d.x - b.p[0], d.z - b.p[2]) < (d.r || 0) + 0.3);
 // toca um acontecimento da bola de p com lugar, material e piso certos
-export function bola(m, p, n, k = 1) {
+export function bola(m, p, n, k = 1, em = 0) {
   const b = p.ball,
-    o = { k, pos: [...b.p] };
+    o = { k, em, pos: [...b.p] };
   if (!p.me) o.de = 'rival';
   if (n === 'wall') o.mat = material(m, b);
   if (n === 'land') o.piso = piso(b);

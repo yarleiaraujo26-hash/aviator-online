@@ -16,7 +16,7 @@ const eixo = v => {
 };
 
 export class Pad {
-  // jogo: { ctl, act, G, toast, layer, drop, avisaSituacao }
+  // jogo: { ctl, cena, act, G, toast, layer, drop, avisaSituacao }
   constructor(jogo) {
     Object.assign(this, jogo);
     this.id = null;
@@ -84,7 +84,9 @@ export class Pad {
       novo = n => b[B[n]] && !this.antes[B[n]],
       solto = n => !b[B[n]] && this.antes[B[n]];
     if (b.some((v, i) => v && !this.antes[i]) || ax.some(v => Math.abs(v) > 0.08)) usa('controle');
-    if (meio() === 'controle') {
+    // pódio, replay, comemoração e sobrevoo: o botão que pula não faz mais nada
+    if (['ok', 'volta', 'menu'].some(novo) && !this.ctl.modal && this.cena.pula()) this._legenda(false);
+    else if (meio() === 'controle') {
       const { ctl, G } = this,
         raiz = ctl.modal || (G.scr === 'home' && document.getElementById('screen'));
       if (raiz) this._menu(raiz, dt, b, ax, novo);

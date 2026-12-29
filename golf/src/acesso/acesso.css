@@ -151,7 +151,8 @@ kbd.gl svg {
 /* ----- símbolos além da cor ----- */
 .formas .pl span::before,
 .formas .vs b::before,
-.formas .assiste b::before {
+.formas .assiste b::before,
+.formas .podio div::before {
   content: '';
   display: inline-block;
   width: 12px;
@@ -179,7 +180,8 @@ kbd.gl svg {
 }
 
 /* número branco sobre a cor do jogador: escurecida para dar 4,5:1 em qualquer uma */
-#ui .pl i {
+#ui .pl i,
+#podio .podio div {
   background: color-mix(in srgb, var(--pc) 68%, #0b1730);
 }
 

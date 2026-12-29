@@ -81,6 +81,9 @@ const ABAS = {
       [0, 'Leve'],
       [1, 'Médio'],
       [2, 'Alto'],
+    ])}${opcoes('rep', 'Replay das melhores jogadas', [
+      [1, 'Sozinho'],
+      [0, 'Só no botão'],
     ])}${opcoes('tremor', 'Tremor da câmera', NAO_SIM, 'Treme quando a bola cai fora ou sai de um canhão.')}<div class="set"><span>Tela cheia</span>${B('full', document.fullscreenElement ? 'Sair da tela cheia' : 'Usar tela cheia', 'wh sm')}</div>`,
   som: () =>
     `${opcoes('mudo', 'Silenciar tudo', NAO_SIM)}${barraDe('s', 'Efeitos')}${barraDe('m', 'Música')}${barraDe('a', 'Ambiente')}<p class="mut">Ambiente é vento, água, pássaros e outros sons do lugar.</p>`,

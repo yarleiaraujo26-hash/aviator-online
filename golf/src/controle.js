@@ -427,25 +427,22 @@ export class Controle {
     }
 
     // câmera
-    if (m.phase === 'intro' && !m.solo) cam.passeio(dt);
-    else {
-      const foco = me.done ? (this.spec ?? me) : me,
-        b = foco.ball,
-        fim = foco.done;
-      if (b.rest && !this.era && !fim && m.phase === 'play' && !this.giro && !this.ocupado) c.autoYaw = rumo(m.course, b.p);
-      this.era = b.rest;
-      cam.segue(dt, {
-        p: fim && !foco.gaveUp ? m.course.cup : b.p,
-        v: b.v,
-        rest: b.rest,
-        tele: b.tele,
-        oculta: fim,
-        mirando: this.ocupado,
-        pw: (this.aim || this.carga)?.pw,
-        fim,
-        livre: !!this.giro,
-      });
-    }
+    const foco = me.done ? (this.spec ?? me) : me,
+      b = foco.ball,
+      fim = foco.done;
+    if (b.rest && !this.era && !fim && m.phase === 'play' && !this.giro && !this.ocupado) c.autoYaw = rumo(m.course, b.p);
+    this.era = b.rest;
+    cam.segue(dt, {
+      p: fim && !foco.gaveUp ? m.course.cup : b.p,
+      v: b.v,
+      rest: b.rest,
+      tele: b.tele,
+      oculta: fim,
+      mirando: this.ocupado,
+      pw: (this.aim || this.carga)?.pw,
+      fim,
+      livre: !!this.giro || b.oob,
+    });
 
     this._desenhaMira(m, me, c);
   }

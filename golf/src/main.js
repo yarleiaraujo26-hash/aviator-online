@@ -4,6 +4,7 @@ import { HOLES, THEMES, holesOf } from './holes.js';
 import { escolher, adapta, persona } from './rivais.js';
 import { Course, BALL_R } from './course.js';
 import { Controle } from './controle.js';
+import { Cena } from './cena.js';
 import { I } from './icons.js';
 import * as M from './meta.js';
 import { P } from './meta.js';
@@ -14,7 +15,6 @@ import { MODE, feeOf, home } from './telas/inicio.js';
 import { hud, bars, placar, versus, nomeDe } from './telas/partida.js';
 import { loot } from './telas/premios.js';
 import * as Fatos from './progresso/fatos.js';
-import { festa } from './visual/festas.js';
 import { avisa, confere } from './telas/avisos.js';
 import './telas/colecao.js';
 import './telas/temporada.js';
@@ -85,9 +85,10 @@ Object.assign(G, {
   SAY,
 });
 
-function big(t, s = '', ms = 1300) {
+function big(t, s = '', ms = 1300, grau) {
   drop('big');
   const e = layer('big', `<div class="big"><div>${t}${s ? `<small>${s}</small>` : ''}</div></div>`);
+  if (grau !== undefined) e.dataset.grau = grau;
   clearTimeout(big.t);
   big.t = setTimeout(() => e.remove(), ms);
 }
@@ -128,6 +129,7 @@ const meP = () => {
 
 // ===== partida =====
 function run(o, isDemo = false) {
+  cena.solta();
   demo = isDemo;
   match = o.partida || new Match({ ...o, on });
   ctl.limpa();
@@ -152,6 +154,7 @@ function on(ev, d) {
     avisa({ icone: I.flag, titulo: 'Nova marca', sub: `${esc(match.info.name)} em ${plural(me.strokes, 'tacada', 'tacadas')}` });
   if (!demo && (ev === 'done' || ev === 'close' || ev === 'coin')) confere();
   if (ev === 'hole') {
+    cena.antes(demo);
     stage.bandeira = P.flag;
     stage.load(match.course);
     stage.clearBalls();
@@ -172,16 +175,20 @@ function on(ev, d) {
       if (match.solo) match.intro = Math.min(match.intro, 1.2);
     }
     Acesso.evento(ev, d);
+    cena.buraco(match, demo);
     return;
   }
   if (ev === 'say') return bubble(d.p, d.t);
+  if (ev === 'shot') cena.tacada(d.p, d.pow);
+  if (ev === 'ball') cena.bola(d.p, d.ev);
+  if (ev === 'respawn') return cena.volta(d.p);
   if (demo) {
     fx(ev, d);
     if (ev === 'close') setTimeout(() => demo && match?.start((match.i + 1) % match.holes.length), 1500);
     return;
   }
   Acesso.evento(ev, d);
-  if (ev === 'count') {
+  if (ev === 'count' && !match.solo) {
     big(d, `${esc(match.info.name)}, par ${match.info.par}`, 800);
     A.play('beep', d);
   }
@@ -197,7 +204,7 @@ function on(ev, d) {
   if (ev === 'apito' && !me.done) big('Tempo!', me.ball.rest ? '' : 'Esta bola ainda vale', 1500);
   if (ev === 'hurry' && d.p !== me) toast(`${esc(d.p.name)} embocou! ${Math.ceil(match.left)}s para terminar`);
   if (ev === 'shot') {
-    Som.bola(match, d.p, 'hit', d.pow);
+    if (!cena.replay.on) Som.bola(match, d.p, 'hit', d.pow);
     if (d.p === me) drop('hint');
     bars();
   }
@@ -210,7 +217,11 @@ function on(ev, d) {
       if (!net && !match.solo && match.phase === 'play' && match.players.some(p => !p.done))
         hint(meio() === 'controle' ? `${glifo('ok')} vai direto para o placar` : `${tecla('forca')} vai direto para o placar`);
     }
-    if (d.p === me && match.solo && !d.gaveUp) setTimeout(soloEnd, match.mode === 'sorte' ? 300 : 1300, match);
+    if (d.p === me && match.solo && !d.gaveUp) {
+      const m = match;
+      if (m.mode === 'sorte') setTimeout(soloEnd, 700, m);
+      else cena.livre(() => soloEnd(m));
+    }
   }
   if (ev === 'ball' && d.p === me) {
     if (d.ev === 'wall') M.track('bounce');
@@ -232,16 +243,16 @@ function on(ev, d) {
   fx(ev, d);
 }
 function fx(ev, d) {
-  if (ev !== 'ball') return;
+  if (ev !== 'ball' || (cena.replay.on && d.p !== cena.replay.p)) return;
   const p = d.p,
     b = p.ball.p,
     me = p.me,
     q = [b[0], b[1] - BALL_R, b[2]],
-    s = (n, k) => demo || Som.bola(match, p, n, k);
+    s = (n, k, em) => demo || Som.bola(match, p, n, k, em);
+  cena.anima.evento(p, d.ev, d.v);
   switch (d.ev) {
     case 'wall':
       s('wall', d.v);
-      if (d.v > 2.5) stage.efeito(d.v > 8 ? 'faisca' : 'lasca', b, { forca: Math.min(1.5, d.v / 7) });
       break;
     case 'land':
       s('land', d.v);
@@ -251,7 +262,6 @@ function fx(ev, d) {
       break;
     case 'bumper':
       s('bumper');
-      stage.efeito('faisca', b, { forca: 1.3 });
       match.course.bodies.forEach(k => {
         if (k.look === 'bumper' && Math.hypot(k.pos[0] - b[0], k.pos[2] - b[2]) < 0.9) k.visKick = 1;
       });
@@ -288,8 +298,9 @@ function fx(ev, d) {
       s('lip', d.v);
       break;
     case 'oob':
-      s('oob');
-      stage.efeito('fora', [b[0], stage.mar ? b[1] : b[1] + 0.1, b[2]], { forca: 1.6 });
+      s('oob', 1, cena.anima.queda(p.ball));
+      if (stage.mar) break; // o mar fica mais embaixo: anima.js acompanha a queda
+      stage.efeito('fora', [b[0], b[1] + 0.1, b[2]], { forca: me ? 1.6 : 0.8 });
       if (me) stage.cs.shake = 0.6;
       break;
     case 'stop': {
@@ -297,22 +308,20 @@ function fx(ev, d) {
       if (me && !p.done && Math.hypot(c[0] - b[0], c[2] - b[2]) < 0.75) s('quase');
       break;
     }
-    case 'holed': {
-      s('copo');
-      const c = match.course.cup;
-      stage.ripple(c, 0xffd23f, 1.6);
-      if (me) festa(stage, P.festa, [c[0], c[1] + 0.3, c[2]]);
-      else stage.efeito('confete', [c[0], c[1] + 0.3, c[2]], { forca: 0.25 });
+    case 'holed':
+      s('copo', 1, me ? cena.giro : 0.1);
+      cena.caiuNoCopo(p);
       break;
-    }
   }
 }
 function celebrate(p) {
   const n = p.strokes,
     d = n - match.info.par,
     ace = n === 1;
-  A.play(ace ? 'ace' : 'holed');
-  if (ace || d < 0) A.play('plateia', { k: ace || d < -1 ? 1 : 0.6, em: 0.35 });
+  // o som e o texto esperam a bola cair no fundo do copo
+  const em = Math.max(0, cena.giro - 0.12);
+  A.play(ace ? 'ace' : 'holed', { em });
+  if (ace || d < 0) A.play('plateia', { k: ace || d < -1 ? 1 : 0.6, em: 0.35 + em });
   if (match.mode !== 'sorte') {
     P.st.sink++;
     M.track('sink');
@@ -326,7 +335,8 @@ function celebrate(p) {
   }
   if (match.mode === 'sorte') return;
   const t = ace ? 'De primeira!' : d <= -2 ? 'Eagle!' : d === -1 ? 'Birdie!' : d === 0 ? 'Par!' : d === 1 ? 'Bogey' : 'Embocou';
-  big(t, match.rush ? `${p.place}º a chegar` : `${n} ${n > 1 ? 'tacadas' : 'tacada'}`, 1900);
+  const s = [cena.grau === 4 && 'pelo atalho', match.rush ? `${p.place}º a chegar` : n > 1 && `${n} tacadas`].filter(Boolean).join(', ');
+  big(t, s, 1900, cena.grau);
 }
 const clock = s => (s === Infinity ? '' : `${Math.floor(Math.max(0, s) / 60)}:${String(Math.ceil(Math.max(0, s)) % 60).padStart(2, '0')}`);
 function hint(h) {
@@ -397,18 +407,52 @@ function closeHole(last) {
   setTimeout(
     () => {
       if (match !== m || scr !== 'game' || m.phase !== 'end') return;
-      drop('big');
-      placar(last);
-      if (!net) {
-        const h = m.i;
-        setTimeout(() => {
-          if (match === m && m.i === h && m.phase === 'end' && document.getElementById('modal')) last ? act.final() : act.next();
-        }, 9000);
-      }
+      if (net) cena.corta();
+      cena.livre(() => {
+        if (match !== m || scr !== 'game' || m.phase !== 'end') return;
+        drop('big');
+        placar(last);
+        if (!net) {
+          const h = m.i;
+          setTimeout(() => {
+            if (match === m && m.i === h && m.phase === 'end' && !m.reviu && document.getElementById('modal'))
+              last ? act.final() : act.next();
+          }, 9000);
+        }
+      });
     },
     m.players.every(p => p.done && !p.gaveUp) ? 300 : 1100,
   );
 }
+// Rever a jogada a partir do placar: a janela sai e volta como estava, e o próximo buraco passa a esperar o jogador.
+act.rever = () => {
+  const j = document.getElementById('modal');
+  if (!j) return;
+  match.reviu = true;
+  for (const e of j.querySelectorAll('.corre')) e.classList.remove('corre');
+  for (const e of j.querySelectorAll('.scrim,.panel')) e.classList.add('ja');
+  j.remove();
+  cena.rever(() => {
+    if (document.getElementById('modal') || scr !== 'game') return;
+    ui.append(j);
+    j.querySelector('[data-foco]')?.focus({ preventScroll: true });
+  });
+};
+// o resultado abre depois do pódio
+const resultado = act.final;
+act.final = () => {
+  const m = match;
+  if (!m || m.phase === 'over' || m.podio) return;
+  m.podio = true;
+  // se a sala fechar durante o pódio, o prêmio ainda é desta partida
+  const fim = () => {
+    const x = match;
+    match = m;
+    resultado();
+    match = x;
+  };
+  if (!cena.final(m, fim)) fim();
+};
 // ----- treino e tacada da sorte -----
 act.train = i => {
   drop('modal');
@@ -522,7 +566,26 @@ const ctl = new Controle(stage, cv, {
   },
 });
 
-Acesso.inicia(stage, ctl, cv);
+// ===== animações e replay =====
+const cena = new Cena(stage, cv, {
+  layer,
+  drop,
+  som: A.play,
+  efeito: (p, ev, v) => fx('ball', { p, ev, v }),
+  cores: () => M.CLUBS.find(c => c.id === P.club).c,
+  ocupado: () => ctl.ocupado,
+  get match() {
+    return match;
+  },
+  get online() {
+    return !!net;
+  },
+  get ligado() {
+    return !!P.set.rep;
+  },
+});
+G.temRever = () => cena.temRever;
+Acesso.inicia(stage, ctl, cv, cena);
 
 // ===== laço principal =====
 let prevT = performance.now();
@@ -539,9 +602,12 @@ function tick(dt) {
   if (match !== m) return;
   if (!demo) Fatos.quadro(m);
   // bolas
+  const filma = cena.bolas(dt);
   for (const p of m.players) {
     const b = p.ball;
+    if (filma) continue;
     stage.moveBall(p.id, b.p, b.v, dt, !b.tele && !(b.holed && p.done), b.w);
+    cena.anima.bola(p, dt);
   }
   // câmera e mira
   if (demo) {
@@ -577,7 +643,9 @@ function tick(dt) {
   const cp = m.course.cup,
     near = m.players.some(p => !p.ball.holed && Math.hypot(p.ball.p[0] - cp[0], p.ball.p[2] - cp[2]) < 1.5);
   Acesso.quadro(dt);
-  stage.frame(dt, m.T, near);
+  cena.quadro(dt);
+  stage.frame(cena.tempo(dt), cena.T, cena.pertoDoCopo(near));
+  cena.podio.depois();
   if (!demo) ctl.depois();
 }
 let raf = true;
@@ -595,6 +663,7 @@ requestAnimationFrame(loop);
 window.__g = {
   stage,
   ctl,
+  cena,
   tick,
   act,
   get match() {
