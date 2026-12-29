@@ -69,8 +69,7 @@ function joga({ modo, ti, jeito }) {
       const casas = p.card.reduce((s, c) => s + c.s, 0);
       if (!m.rush && !m.elim && casas !== p.total) mal.push(`total ${p.name}: ${p.total}, soma ${casas}`);
     }
-    if (h % 2)
-      anda(12); // vai sozinho
+    if (h % 2) ate(() => $('#modal')?.dataset.tela !== 'placar', 12, 'avanço automático');
     else $('#modal .cont').click();
     if (ultimo) break;
     if (!ate(() => m.i === h + 1 || m.noDes, 5, 'próximo buraco')) return mal;
