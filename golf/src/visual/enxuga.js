@@ -208,7 +208,7 @@ class Poda {
     o.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     o.instanceColor?.setUsage(THREE.DynamicDrawUsage);
   }
-  passo(sol, sombra) {
+  passo(sol, sombra, tudo) {
     const { o, esf, ver, n } = this,
       joga = sombra && o.castShadow ? this.ns : 0;
     let k = 0,
@@ -218,7 +218,7 @@ class Poda {
       const j = i * 4;
       S.center.fromArray(esf, j);
       S.radius = esf[j + 3] + folga(S.center);
-      let v = F.intersectsSphere(S);
+      let v = tudo || F.intersectsSphere(S);
       // fora da vista, mas a sombra pode cair dentro dela
       if (!v && i < joga) {
         const c = Math.min(12, (esf[j + 3] * 2) / Math.max(0.2, sol.y));
@@ -321,7 +321,7 @@ class PodaMalha {
     Object.assign(this, { o, n, cont, cx: cx6, ver: new Uint8Array(N).fill(1) });
     g.setIndex(new THREE.BufferAttribute(w.slice(), 1).setUsage(THREE.DynamicDrawUsage));
   }
-  passo(sol, sombra) {
+  passo(sol, sombra, tudo) {
     const { o, cont, cx, ver, idx } = this,
       e = o.matrixWorld.elements,
       solta = e[12] || e[13] || e[14] || e[0] !== 1 || e[5] !== 1,
@@ -330,7 +330,7 @@ class PodaMalha {
     for (let i = 0; i < ver.length; i++) {
       if (cont[i] === cont[i + 1]) continue;
       let v = 1;
-      if (!solta) {
+      if (!solta && !tudo) {
         BX.min.fromArray(cx, i * 6);
         BX.max.fromArray(cx, i * 6 + 3);
         BX.getCenter(V);
@@ -385,6 +385,11 @@ export class Enxuga {
     this.p = new THREE.Vector3(1e9, 0, 0);
     this.d = new THREE.Vector3();
     this.f = 0;
+  }
+  // tudo de volta à lista, para quem precisa ler o cenário inteiro (espaco.js); o quadro seguinte poda de novo
+  inteiro() {
+    for (const p of this.podas) p.passo(D, false, true);
+    this.p.set(1e9, 0, 0);
   }
   passo(cam, sol) {
     if (!this.podas.length) return;
