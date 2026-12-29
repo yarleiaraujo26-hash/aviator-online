@@ -2,11 +2,12 @@
 const { chromium } = require('playwright'),
   path = require('path');
 (async () => {
+  const total = (await import('../src/holes.js')).HOLES.length;
   const b = await chromium.launch({
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
   });
   const one = async list => {
-    const p = await b.newPage({ viewport: { width: 640, height: 400 }, deviceScaleFactor: 1 });
+    const p = await b.newPage({ viewport: { width: 480, height: 300 }, deviceScaleFactor: 1 });
     await p.goto('file://' + path.resolve(__dirname, '../../public/golf.html'));
     await p.waitForTimeout(800);
     await p.evaluate(() => {
@@ -26,7 +27,7 @@ const { chromium } = require('playwright'),
         const w = u.x1 - u.x0,
           d = u.z1 - u.z0;
         c.autoYaw = null;
-        c.yaw = [17, 19].includes(i) ? 0.35 : -0.55;
+        c.yaw = ['Passagem secreta', 'Jangada sagrada', 'Portões do templo'].includes(__g.HOLES[i].name) ? 0.35 : -0.55;
         c.pitch = 0.72;
         c.sd = c.dist = Math.max(9, Math.hypot(w, d) * 0.86);
         c.ahead = 0;
@@ -38,6 +39,6 @@ const { chromium } = require('playwright'),
     }
     await p.close();
   };
-  await Promise.all([0, 1, 2].map(k => one([...Array(+process.argv[2] || 25).keys()].filter(i => i % 3 === k))));
+  await Promise.all([0, 1, 2].map(k => one([...Array(total).keys()].filter(i => i % 3 === k))));
   await b.close();
 })();
