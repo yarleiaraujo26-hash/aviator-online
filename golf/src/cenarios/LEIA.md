@@ -84,7 +84,8 @@ ctx.espalha(pinheiro, 80, { min: 5, escala: [0.8, 1.7], mancha: 1.4, material: c
 
 ## Cuidados
 
-- **Orçamento por mundo**, em chamadas de desenho somando a sombra: até 35 no Leve, 60 no Médio, 70 no Alto. Triângulos: até 30 mil, 80 mil e 110 mil. Confira com `stage.r.info.render`.
+- **Orçamento por mundo**, em chamadas de desenho somando a sombra: até 35 no Leve, 60 no Médio, 70 no Alto. Triângulos: até 30 mil, 80 mil e 110 mil. Confira com `node tools/custo.cjs 12,30-35` (nada = os 50; `--cenas` mede sobrevoo, comemoração, replay e pódio; `--detalhe` lista cada chamada; `--memoria` procura vazamento). No Alto a cena é desenhada mais de uma vez: `stage.r.info.render` sozinho mostra só a última.
+- **Junção automática** (`visual/enxuga.js`): depois do `montar`, malhas soltas com material de `ctx.mat` viram um desenho só e o que está fora da vista não vai para a placa. Quem anima continua mexendo na malha original. Fica de fora quem tem textura, transparência, brilho próprio ou `renderOrder`. Não troque cor nem material de uma malha depois do `montar`: use `visible`, posição, giro e escala. Uma `instancia` é parada; se for mover as cópias, ponha `userData.fixa = false` nela ainda dentro do `montar`.
 - Um tipo de objeto repetido é sempre uma `instancia`, nunca um laço de `malha`.
 - Material opaco: sempre por `ctx.mat`, que passa pela fábrica `fecha`/`padrao` de `visual/materiais.js`. É ela que liga o recorte da câmera (o objeto some quando tapa a bola). Com material do three criado à mão, isso não acontece.
 - Shader próprio com `onBeforeCompile`: use `remenda(material, chave, uniforms, vert, frag)` de `visual/luz.js`. O three compara só o texto da função; sem uma chave própria, dois materiais diferentes podem acabar dividindo o mesmo shader.
