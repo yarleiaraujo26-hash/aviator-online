@@ -4,7 +4,7 @@ import * as M from '../meta.js';
 import { THEMES } from '../holes.js';
 import { COLORS, BURACOS } from '../match.js';
 import { MatchRede } from '../partida-rede.js';
-import { Net, abertoPorServidor, pulso } from '../net.js';
+import { Net, abertoPorServidor, mudaServidor, noApp, pulso, servidor } from '../net.js';
 import { persona } from '../rivais.js';
 import { I } from '../icons.js';
 import { G, $, act, B, bola, drop, esc, janela, layer, plural, toast } from './base.js';
@@ -20,6 +20,7 @@ let net = null,
 const partida = () => (!G.demo && G.match instanceof MatchRede ? G.match : null);
 const anfitriao = () => room?.host === eu;
 const url = c => {
+  if (noApp()) return c ? `${servidor()}/golf.html?sala=${c}` : '';
   try {
     const u = new URL(location.href);
     c ? u.searchParams.set('sala', c) : u.searchParams.delete('sala');
@@ -58,16 +59,26 @@ function semServidor() {
     tam: 'm',
     corpo: `<p class="semsv">${
       abertoPorServidor()
-        ? 'Este endereço não tem um servidor de salas respondendo, e sem ele os computadores não se encontram.'
-        : 'Para jogar com amigos, o jogo precisa ser aberto pelo endereço de um servidor do Tacada Real; esta cópia roda sozinha no seu computador.'
-    }</p><p class="mut ct">Quem tem o projeto liga o servidor com <kbd>npm start</kbd>. Contra o computador, tudo funciona aqui mesmo:</p>`,
+        ? `${noApp() ? servidor() : 'Este endereço'} não tem um servidor de salas respondendo, e sem ele os jogadores não se encontram.`
+        : 'Para jogar com amigos, o jogo precisa ser aberto pelo endereço de um servidor do Tacada Real; esta cópia roda sozinha no seu aparelho.'
+    }</p><p class="mut ct">Quem tem o projeto liga o servidor com <kbd>npm start</kbd>. Contra o computador, tudo funciona aqui mesmo${noApp() ? '.</p><label class="set"><span>Endereço do servidor</span><input id="srv" type="text" inputmode="url" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="192.168.0.10:3000" value="' + esc(servidor()) + '"></label>' : ':</p>'}`,
     pe:
       B('contra', 'Duelo', 'pri', 'duelo') +
       B('contra', 'Eliminação', 'bl', 'elim') +
       B('practice', 'Treino', 'wh') +
-      (abertoPorServidor() ? B('online', 'Tentar de novo', 'wh') : ''),
+      (noApp() ? B('srv', 'Conectar', 'gr') : abertoPorServidor() ? B('online', 'Tentar de novo', 'wh') : ''),
   });
 }
+act.srv = () => {
+  try {
+    mudaServidor($('#srv').value);
+  } catch {
+    return toast('Este endereço não parece certo. Exemplo: 192.168.0.10:3000');
+  }
+  if (!servidor()) return toast('Digite o endereço do servidor.');
+  delete window.io;
+  act.online();
+};
 act.contra = m => act.worlds(m);
 function entrada(erro = '') {
   const c = codigoDaUrl();

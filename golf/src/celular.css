@@ -1,0 +1,560 @@
+/* Celular em pé (até 600 px de largura) e deitado (até 480 px de altura). Vem depois de todo o resto. */
+.sem-cheia [data-a='full'] {
+  display: none;
+}
+@media (max-width: 600px), (max-height: 480px) {
+  :root {
+    --sl: env(safe-area-inset-left, 0px);
+    --sr: env(safe-area-inset-right, 0px);
+    --st: env(safe-area-inset-top, 0px);
+    --sb: env(safe-area-inset-bottom, 0px);
+  }
+  h2 {
+    font-size: 22px;
+  }
+  .scrim {
+    padding: calc(9px + var(--st)) calc(9px + var(--sr)) calc(17px + var(--sb)) calc(9px + var(--sl));
+  }
+  .panel {
+    box-shadow:
+      0 0 0 4px var(--mur),
+      0 8px 0 4px var(--saia);
+  }
+  .ph {
+    min-height: 52px;
+    padding: 5px 9px 8px 15px;
+    gap: 8px;
+  }
+  .corpo {
+    padding: 12px 14px 14px;
+  }
+  .pe {
+    padding: 9px 12px 8px;
+    gap: 9px;
+  }
+  .abre,
+  .fin {
+    margin: -12px -14px 10px;
+  }
+  .fin {
+    margin-bottom: -14px;
+  }
+  .pe .b {
+    font-size: 19px;
+    padding-inline: 18px;
+  }
+  /* partida */
+  .hud .rt [data-a='mudo'],
+  .hud .rt [data-a='full'] {
+    display: none;
+  }
+  .hud .rt {
+    right: calc(9px + var(--sr));
+    top: calc(9px + var(--st));
+  }
+  .inf {
+    top: calc(9px + var(--st));
+    left: calc(9px + var(--sl));
+    transform: none;
+    max-width: calc(100% - 132px - var(--sl) - var(--sr));
+  }
+  .inf > div {
+    padding: 4px 11px 8px 12px;
+    min-width: 0;
+  }
+  .inf b {
+    font-size: 17px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .inf .tm {
+    min-width: 62px;
+    flex: none;
+  }
+  .inf .tm b {
+    font-size: 24px;
+  }
+  .pl {
+    --passo: 27px;
+    top: calc(66px + var(--st));
+    left: calc(9px + var(--sl));
+    width: 124px;
+  }
+  .pl > div {
+    height: 24px;
+    font-size: 12px;
+    border-radius: 8px;
+  }
+  .tac {
+    left: calc(9px + var(--sl));
+    bottom: calc(9px + var(--sb));
+    padding: 3px 13px 5px 11px;
+    gap: 9px;
+  }
+  .tac > b {
+    font-size: 34px;
+  }
+  .tac span,
+  .tac em {
+    font-size: 15px;
+  }
+  .say {
+    right: calc(9px + var(--sr));
+    bottom: calc(11px + var(--sb));
+  }
+  .big {
+    font-size: clamp(34px, 11vmin, 60px);
+  }
+  .big small {
+    font-size: 17px;
+    -webkit-text-stroke-width: 4px;
+    margin-inline: 14px;
+  }
+  .toast {
+    top: calc(64px + var(--st));
+    max-width: calc(100% - 24px);
+    width: max-content;
+    font-size: 14px;
+  }
+  /* início */
+  .top {
+    inset: calc(9px + var(--st)) calc(9px + var(--sr)) auto calc(9px + var(--sl));
+    gap: 6px;
+  }
+  .top [data-a='mudo'],
+  .top [data-a='full'] {
+    display: none;
+  }
+  .who {
+    padding: 4px 11px 4px 5px;
+  }
+  .who .bar {
+    width: 62px;
+  }
+  .who b {
+    font-size: 15px;
+    max-width: 88px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .lv {
+    width: 32px;
+    height: 32px;
+    font-size: 19px;
+  }
+  .pill {
+    font-size: 16px;
+    height: 40px;
+    padding: 0 10px 0 7px;
+    gap: 4px;
+  }
+  .pill svg {
+    font-size: 21px;
+  }
+  .nav em {
+    font-size: 11px;
+    padding: 0 6px 1px;
+    top: -8px;
+  }
+  .modos b {
+    font-size: 12px;
+  }
+  .worlds .im {
+    max-height: 96px;
+  }
+  .desl span {
+    font-size: 15px;
+  }
+}
+
+/* ===== em pé ===== */
+@media (max-width: 600px) {
+  .logo {
+    left: 50%;
+    transform: translateX(-50%);
+    top: calc(66px + var(--st));
+    font-size: 40px;
+  }
+  .cartazes {
+    left: calc(12px + var(--sl));
+    right: calc(12px + var(--sr));
+    top: calc(156px + var(--st));
+    width: auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .cartazes button {
+    width: auto;
+    min-width: 0;
+    font-size: 13px;
+    padding: 5px 9px 7px 6px;
+    gap: 6px;
+  }
+  .cartazes svg {
+    font-size: 28px;
+  }
+  .cartazes small {
+    display: none;
+  }
+  .dock {
+    inset: auto calc(10px + var(--sr)) calc(12px + var(--sb)) calc(10px + var(--sl));
+    gap: 13px;
+  }
+  .lado {
+    width: auto;
+    align-self: stretch;
+    gap: 8px;
+  }
+  .slot {
+    height: 60px;
+  }
+  .nav {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .nav button {
+    width: auto;
+    height: 58px;
+    border-radius: 12px;
+  }
+  .nav svg {
+    font-size: 28px;
+  }
+  .nav b {
+    font-size: clamp(8.5px, 2.45vw, 12px);
+    letter-spacing: -0.02em;
+  }
+  .ficha p {
+    min-height: 0;
+    font-size: 14px;
+  }
+  /* janelas: título e fechar em cima, abas embaixo com rolagem de lado */
+  .ph h2 {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .ph .ic {
+    order: 2;
+  }
+  .ph .saldo {
+    order: 1;
+    font-size: 16px;
+    padding: 6px 10px 7px;
+    gap: 9px;
+  }
+  .ph [role='tablist'] {
+    order: 3;
+    flex: 1 0 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+    justify-content: flex-start;
+  }
+  .ph [role='tablist'] > * {
+    flex: 1 0 auto;
+    padding-inline: 11px;
+  }
+  .set {
+    flex-wrap: wrap;
+    padding-block: 9px;
+    gap: 6px 12px;
+  }
+  .set > span {
+    flex: 1 0 100%;
+  }
+  .set input[type='range'],
+  .set input[type='text'] {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+  }
+  .set .seg {
+    flex: 1;
+  }
+  .set .seg button {
+    flex: 1;
+    padding-inline: 6px;
+  }
+  .cart {
+    --alt: 37px;
+    --cols: 22px minmax(0, 1fr) repeat(var(--c), minmax(0, 23px)) 34px;
+  }
+  .cart:not(.longo) {
+    --cols: 24px minmax(0, 1fr) repeat(var(--c), 34px) 42px;
+  }
+  .cab {
+    font-size: 14px;
+  }
+  .longo .cab small,
+  .longo .nm i {
+    display: none;
+  }
+  .longo .cab > span:last-child {
+    font-size: 11px;
+  }
+  .nm {
+    font-size: 13px;
+    gap: 5px;
+    overflow: hidden;
+  }
+  .lin > div > b,
+  .lin strong {
+    font-size: 17px;
+  }
+  .longo .h {
+    font-size: 14px;
+  }
+  .longo .h q {
+    width: 21px;
+    height: 21px;
+  }
+  .fin {
+    display: block;
+    min-height: 0;
+  }
+  .palc {
+    min-height: 220px;
+  }
+  .hint {
+    bottom: calc(76px + var(--sb));
+    font-size: 14px;
+    width: max-content;
+    max-width: calc(100% - 24px);
+  }
+  .vs.seis,
+  .vs {
+    gap: 8px;
+  }
+}
+
+/* ===== deitado ===== */
+@media (max-height: 480px) and (min-width: 601px) {
+  .ph {
+    min-height: 44px;
+    padding-block: 3px 6px;
+  }
+  .corpo {
+    padding-block: 9px;
+  }
+  .abre {
+    margin-top: -9px;
+  }
+  .abre svg {
+    height: 66px;
+  }
+  .pe {
+    padding-block: 6px 5px;
+  }
+  .pe .b {
+    min-height: 40px;
+    font-size: 18px;
+  }
+  .logo {
+    left: calc(14px + var(--sl));
+    top: calc(60px + var(--st));
+    font-size: 32px;
+  }
+  .cartazes {
+    left: calc(12px + var(--sl));
+    top: calc(130px + var(--st));
+    width: 210px;
+    gap: 7px;
+  }
+  .cartazes button {
+    padding: 3px 9px 5px 6px;
+    font-size: 13px;
+  }
+  .cartazes small {
+    display: none;
+  }
+  .cartazes svg {
+    font-size: 26px;
+  }
+  .dock {
+    inset: calc(58px + var(--st)) calc(10px + var(--sr)) calc(12px + var(--sb)) calc(10px + var(--sl));
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .nav {
+    flex-wrap: nowrap;
+    gap: 5px;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .nav button {
+    flex: 1 1 0;
+    max-width: 64px;
+    width: auto;
+    min-width: 0;
+    height: 56px;
+    border-radius: 12px;
+  }
+  .nav svg {
+    font-size: 27px;
+  }
+  .nav b {
+    font-size: 10px;
+    letter-spacing: -0.02em;
+  }
+  .lado {
+    width: min(316px, 42vw);
+    gap: 7px;
+  }
+  .slot {
+    height: 48px;
+  }
+  .slot svg {
+    font-size: 30px;
+    height: 25px;
+  }
+  .slot b,
+  .slots p {
+    font-size: 12px;
+  }
+  .slots p br {
+    display: none;
+  }
+  .modos button {
+    height: 46px;
+  }
+  .modos .a,
+  .modos .a:hover {
+    height: 50px;
+  }
+  .modos svg {
+    font-size: 21px;
+  }
+  .modos b {
+    font-size: 11px;
+  }
+  .ficha {
+    gap: 5px;
+    padding: 6px 9px 9px;
+  }
+  .ficha p {
+    font-size: 12px;
+    min-height: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .onde .im {
+    height: 32px;
+  }
+  .b.xl {
+    min-height: 44px;
+    font-size: 23px;
+  }
+  .worlds {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .worlds .im {
+    height: 74px;
+    min-height: 0;
+    aspect-ratio: auto;
+  }
+  .wd > :not(.im) {
+    margin-inline: 6px;
+  }
+  .wd b {
+    font-size: 14px;
+  }
+  .wd {
+    font-size: 12px;
+  }
+  .prat {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .prat > div > svg {
+    height: 58px;
+  }
+  .cart {
+    --alt: 31px;
+    --cols: 34px minmax(0, 1fr) repeat(var(--c), 46px) 60px;
+    margin-top: 5px;
+  }
+  .cab {
+    padding-bottom: 3px;
+    font-size: 15px;
+  }
+  .cab small {
+    display: inline;
+    font-size: 10px;
+    margin-left: 3px;
+  }
+  .lin > div > b,
+  .lin strong {
+    font-size: 17px;
+  }
+  .nm {
+    font-size: 14px;
+  }
+  .h q {
+    width: 23px;
+    height: 23px;
+    font-size: 14px;
+  }
+  .fin {
+    grid-template-columns: 1.15fr 1fr;
+    min-height: 0;
+    margin-top: -9px;
+    margin-bottom: -9px;
+  }
+  .palc {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    height: 232px;
+    min-height: 0;
+  }
+  .pod .sph {
+    width: 34px;
+    height: 34px;
+  }
+  .pod .p1 .sph {
+    width: 42px;
+    height: 42px;
+  }
+  .pod svg {
+    height: 34px;
+  }
+  .prem svg {
+    font-size: 24px;
+  }
+  .prem > div {
+    padding-block: 3px;
+  }
+  .pl {
+    --passo: 25px;
+    top: calc(62px + var(--st));
+  }
+  .pl > div {
+    height: 22px;
+  }
+  .big {
+    top: 58px;
+    font-size: 46px;
+  }
+  .hint {
+    bottom: calc(12px + var(--sb));
+    font-size: 14px;
+    padding: 6px 14px;
+    max-width: calc(100% - 420px);
+  }
+  .desl {
+    gap: 4px;
+  }
+  .desl li {
+    padding: 4px 12px;
+  }
+  .col,
+  .on2,
+  .cols {
+    grid-template-columns: 1fr 1fr;
+  }
+}

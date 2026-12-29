@@ -24,7 +24,9 @@ const js = (
     define: { __THUMBS__: JSON.stringify(thumbs), __SOM__: JSON.stringify(som) },
   })
 ).outputFiles[0].text.replace(/<\/script/g, '<\\/script');
-const css = (await build({ ...o, entryPoints: ['src/style.css'] })).outputFiles[0].text;
+// celular.css por último: ajusta o que todos os outros definem
+const folha = async f => (await build({ ...o, entryPoints: [f] })).outputFiles[0].text;
+const css = (await folha('src/style.css')) + (await folha('src/celular.css'));
 const html = fs
   .readFileSync('src/index.html', 'utf8')
   .replace('/*CSS*/', () => css)
