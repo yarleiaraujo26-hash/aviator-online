@@ -52,7 +52,7 @@ export const ARTE = {
     `${chao()}<rect x="18" y="12" width="28" height="40" rx="4" fill="#1c86ff" stroke="${INK}" stroke-width="2.400"/>${seta(32, 23, 0, '#7fe0ff', 1.3)}${seta(32, 34, 0, '#7fe0ff', 1.3)}${bola(32, 46, 5)}`,
   ),
   portal: svg(
-    `${chao()}<ellipse cx="17" cy="42" rx="11" ry="14" fill="#2b1b52" stroke="#b06bff" stroke-width="4.500"/><ellipse cx="47" cy="22" rx="11" ry="14" fill="#2b1b52" stroke="#b06bff" stroke-width="4.500"/>${bola(17, 42, 5)}<path d="M28 34q3-7 8-9" stroke="#fff" stroke-width="3" stroke-dasharray=".1 5" stroke-linecap="round" fill="none"/>${bola(47, 22, 5)}`,
+    `${chao()}<ellipse cx="17" cy="42" rx="11" ry="14" fill="#ffb45e" stroke="#c4571b" stroke-width="4.500"/><ellipse cx="47" cy="22" rx="11" ry="14" fill="#5cc8ea" stroke="#1c6f97" stroke-width="4.500"/>${bola(17, 42, 5)}<path d="M28 34q3-7 8-9" stroke="#fff" stroke-width="3" stroke-dasharray=".1 5" stroke-linecap="round" fill="none"/>${bola(47, 22, 5)}`,
   ),
   tubo: svg(
     `${chao()}<ellipse cx="17" cy="45" rx="11" ry="8" fill="#0c1220" stroke="#35c96b" stroke-width="4"/><path d="M36 27V15q0-4 4-4h15q4 0 4 4v12" fill="#35c96b" stroke="${INK}" stroke-width="2.400"/><ellipse cx="47.500" cy="27" rx="11.500" ry="7" fill="#0c1220" stroke="#35c96b" stroke-width="4"/>${via('M17 30q0-14 14-14')}${bola(47, 43, 5)}`,
