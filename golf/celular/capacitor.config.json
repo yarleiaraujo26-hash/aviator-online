@@ -1,0 +1,8 @@
+{
+  "appId": "com.tacadareal.jogo",
+  "appName": "Tacada Real",
+  "webDir": "www",
+  "backgroundColor": "#14233f",
+  "server": { "androidScheme": "http", "cleartext": true },
+  "android": { "allowMixedContent": true }
+}

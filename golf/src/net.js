@@ -20,7 +20,25 @@ const le = a => {
 };
 const aba = () => sessionStorage,
   casa = () => localStorage;
-export const abertoPorServidor = () => /^https?:$/.test(location.protocol);
+// No aplicativo do celular a página não vem de um servidor: o jogador diz o endereço dele
+const CASA = 'tacada-real-servidor';
+export const noApp = () => !!window.Capacitor;
+export const servidor = () => {
+  if (!noApp()) return '';
+  try {
+    return localStorage.getItem(CASA) || '';
+  } catch {
+    return '';
+  }
+};
+export function mudaServidor(t) {
+  t = t.trim();
+  if (!t) return localStorage.removeItem(CASA);
+  const u = new URL(/^https?:\/\//i.test(t) ? t : 'http://' + t);
+  if (!/^https?:/.test(t) && !u.port && /^[\d.]+$/.test(u.hostname)) u.port = 3000;
+  localStorage.setItem(CASA, u.origin);
+}
+export const abertoPorServidor = () => (noApp() ? !!servidor() : /^https?:$/.test(location.protocol));
 const offline = () => new Error('offline');
 
 export class Net {
@@ -44,7 +62,7 @@ export class Net {
       const e = document.createElement('script'),
         falha = () => (clearTimeout(t), e.remove(), no(offline())),
         t = setTimeout(falha, 12000);
-      e.src = '/socket.io/socket.io.js';
+      e.src = servidor() + '/socket.io/socket.io.js';
       e.onload = () => (clearTimeout(t), window.io ? ok() : falha());
       e.onerror = falha;
       document.head.append(e);
@@ -56,7 +74,7 @@ export class Net {
   async connect() {
     if (this.viva) return;
     await Net.script();
-    const s = window.io('/golf', { reconnection: false, timeout: 10000, forceNew: true });
+    const s = window.io(servidor() + '/golf', { reconnection: false, timeout: 10000, forceNew: true });
     for (const k of EVS) s.on(k, d => this.s === s && this.on(k, d));
     await new Promise((ok, no) => {
       const t = setTimeout(() => no(offline()), 11000);

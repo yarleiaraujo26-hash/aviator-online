@@ -112,7 +112,7 @@ export function home() {
     })
     .join(
       '',
-    )}</nav><div class="lado"><div class="slots" role="group" aria-label="Baús">${P.chests.map(slot).join('')}${P.chests.some(Boolean) ? '' : '<p>Vença partidas para<br>ganhar baús</p>'}</div><div class="jogar">${jogar()}</div></div></div></div>`,
+    )}</nav><div class="lado"><div class="slots" role="group" aria-label="Baús">${P.chests.map(slot).join('')}${P.chests.some(Boolean) ? '' : '<p>Vença partidas para <br>ganhar baús</p>'}</div><div class="jogar">${jogar()}</div></div></div></div>`,
   );
   if (!G.demo) G.startDemo();
 }

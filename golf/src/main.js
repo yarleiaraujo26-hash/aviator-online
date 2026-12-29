@@ -114,6 +114,8 @@ function big(t, s = '', ms = 1300, grau) {
   clearTimeout(big.t);
   big.t = setTimeout(() => e.remove(), ms);
 }
+// iPhone não oferece tela cheia a páginas; no aplicativo o jogo já ocupa a tela toda
+if (!document.documentElement.requestFullscreen || window.Capacitor) document.documentElement.classList.add('sem-cheia');
 act.full = () => {
   document.fullscreenElement
     ? document.exitFullscreen()
@@ -722,4 +724,16 @@ window.__g = {
   go() {
     raf = true;
   },
+};
+// Botão Voltar do Android (celular/MainActivity.java): fecha a janela aberta, pausa a partida ou, no início, sai do jogo.
+window.__voltar = () => {
+  const m = document.getElementById('modal');
+  if (m) {
+    const f = m.dataset.fechar;
+    if (f && act[f]) act[f]('');
+    return true;
+  }
+  if (scr !== 'game' || demo) return false;
+  act.pause();
+  return true;
 };
