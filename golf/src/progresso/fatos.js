@@ -54,7 +54,7 @@ export function quadro(m) {
 }
 // Devolve 's' quando a embocada melhorou a marca de tacadas do buraco
 export function evento(m, ev, d) {
-  if (m.mode === 'sorte') return;
+  if (m.mode === 'sorte' || m.noDes) return;
   const me = m.me,
     meu = d?.p === me,
     conta = (...a) => m.solo || soma(...a);

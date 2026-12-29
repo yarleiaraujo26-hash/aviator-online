@@ -23,6 +23,7 @@ import {
   gramado,
   janela,
   layer,
+  metros,
   plural,
   sequencia,
   tempo,
@@ -59,9 +60,9 @@ export function hud(SAY) {
   layer(
     'hud',
     `<div class="hud"><div class="pl" role="list" aria-label="Placar ao vivo"></div>
-  <div class="inf"><div><small>${sorte ? 'Uma chance' : solo ? 'Treino' : `Buraco ${m.i + 1} de ${m.holes.length}`}</small><b>${esc(m.info.name)}</b></div>${solo ? '' : `<div class="tm" aria-label="Tempo restante"><b></b></div><u></u>`}</div>
+  <div class="inf"><div><small>${sorte ? 'Uma chance' : solo ? 'Treino' : m.noDes ? 'Desempate' : `Buraco ${m.i + 1} de ${m.holes.length}`}</small><b>${esc(m.info.name)}</b></div>${solo ? '' : `<div class="tm" aria-label="Tempo restante"><b></b></div><u></u>`}</div>
   <div class="rt">${m.mode === 'treino' ? `<button class="ic" data-a="again" aria-label="Recomeçar" title="Recomeçar (${nomeTecla('refaz')})">${I.redo}</button>` : ''}<button class="ic" data-a="full" aria-label="Tela cheia" title="Tela cheia (${nomeTecla('cheia')})">${I.full}</button><button class="ic" data-a="pause" aria-label="Pausar" title="Pausar (Esc)">${I.pause}</button></div>
-  ${sorte ? '<div class="tac" hidden><b></b><span></span></div>' : `<div class="tac"><b>0</b><div><span>tacadas</span><em>Par ${m.info.par}</em><small></small></div></div>`}${
+  ${sorte ? '<div class="tac" hidden><b></b><span></span></div>' : `<div class="tac"><b>0</b><div><span>tacadas</span><em>${m.noDes ? 'Tacada única' : `Par ${m.info.par}`}</em><small></small></div></div>`}${
     solo
       ? ''
       : `<div class="say"><div class="frs" hidden>${SAY.slice(0, 4)
@@ -115,8 +116,7 @@ export function bars() {
   if (!e || !m) return;
   if (!m.solo) {
     const av = new Map(m.players.map(p => [p, avanco(m, p)]));
-    let l = m.sorted();
-    if (m.rush) l = [...l.filter(p => p.done && !p.gaveUp), ...l.filter(p => !p.done || p.gaveUp).sort((a, b) => av.get(b) - av.get(a))];
+    const l = m.sorted();
     const era = hud.ord,
       subiu = era ? l.filter((p, i) => era.indexOf(p.id) > i) : [];
     l.forEach((p, i) => {
@@ -126,10 +126,10 @@ export function bars() {
       r.style.setProperty('--av', av.get(p));
       r.firstChild.textContent = i + 1;
       r.classList.toggle('fim', p.done && !p.gaveUp);
-      r.classList.toggle('fora', !!p.gaveUp);
+      r.classList.toggle('fora', !!p.gaveUp && !m.noDes);
       r.classList.toggle('caiu', !!p.caiu);
       r.classList.toggle('risco', m.elim && i === l.length - 1 && m.phase === 'play');
-      poe($('b', r), p.gaveUp ? 'fora' : p.done ? (m.rush ? tempo(p.doneT) : p.strokes) + I.check : m.rush ? '' : String(p.strokes));
+      poe($('b', r), m.noDes ? (p.done ? metros(p.gaveUp ? m.longe(p) : 0) : '') : p.gaveUp ? 'fora' : p.strokes + (p.done ? I.check : ''));
       // se quase todos subiram, foi alguém que caiu: destacar todos só distrai
       if (subiu.length < 3 && subiu.includes(p) && m.phase === 'play') {
         r.classList.remove('sobe');
@@ -153,31 +153,31 @@ export function bars() {
   }
   $('span', t).textContent = n === 1 ? 'tacada' : 'tacadas';
   const d = n + 1 - m.info.par,
-    vale =
-      m.me?.done || m.rush
+    vale = m.noDes
+      ? 'Vale parar perto'
+      : m.me?.done
         ? ''
-        : !m.solo && n >= LIMIT - 1
+        : !m.solo && !m.rush && n >= LIMIT - 1
           ? 'Última tacada'
           : n === 0
             ? 'Se entrar: de primeira'
             : `Se entrar: ${nomeDe(d)}`;
   $('small', t).textContent = vale;
-  t.classList.toggle('acima', d > 1 && !m.rush);
+  t.classList.toggle('acima', d > 1 && !m.noDes);
 }
 
 // ----- cartão entre buracos -----
 const casa = (m, h, c) =>
   !c
     ? '<span class="h vz"></span>'
-    : m.rush
-      ? `<span class="h ${c.ok ? '' : 'miss'}">${c.ok ? tempo(c.t) : 'fora'}</span>`
-      : `<span class="h ${!c.ok ? 'miss' : c.s < HOLES[h].par ? (c.s < HOLES[h].par - 1 ? 'u2' : 'u1') : c.s > HOLES[h].par ? 'o1' : ''}"><q>${c.s}</q></span>`;
+    : `<span class="h ${!c.ok ? 'miss' : c.s < HOLES[h].par ? (c.s < HOLES[h].par - 1 ? 'u2' : 'u1') : c.s > HOLES[h].par ? 'o1' : ''}"><q>${c.s}</q></span>`;
 export function placar(last) {
-  const m = G.match,
-    R = m.rush,
+  const m = G.match;
+  if (m.noDes) return placarDes();
+  const R = m.rush,
     rk = m.ranking(),
     E = m.elim, // na Eliminação só conta o buraco que acabou
-    saiu = E && m.fora.at(-1),
+    saiu = E && !m.des && m.fora.at(-1),
     era = p => (E ? 0 : R ? p.pts - p.gain : p.total - p.score),
     agora = p => (E ? p.score : R ? p.pts : p.total),
     antes = m.i && !E ? [...m.players].sort((a, b) => (R ? era(b) - era(a) : era(a) - era(b))) : m.players,
@@ -187,28 +187,32 @@ export function placar(last) {
         : m.me.gaveUp
           ? 'Você não terminou este buraco.'
           : R
-            ? `Você chegou em ${pr(m.me.place)}: mais ${m.me.gain} pontos.`
+            ? `Você fez ${plural(m.me.strokes, 'tacada', 'tacadas')}: mais ${m.me.gain} pontos.`
             : `Você fez ${plural(m.me.score, 'tacada', 'tacadas')}: ${nomeDe(m.me.score - m.info.par)}.`;
-  const fim = !E
-    ? ''
-    : saiu === m.me
-      ? ' Foi o pior resultado: você saiu.'
-      : ` ${esc(saiu.name)} saiu${m.players.length > 2 ? '' : ' e você venceu'}.`;
+  const vai = !!m.des,
+    prox = last ? 'Ver resultado' : vai ? 'Ir para o desempate' : 'Próximo buraco';
+  const fim = vai
+    ? ` <b>Empate!</b> ${m.des.ps.includes(m.me) ? 'Você decide' : 'Eles decidem'} em um buraco especial, com uma tacada só: fica na frente quem parar mais perto do copo.`
+    : !E
+      ? ''
+      : saiu === m.me
+        ? ' Foi o pior resultado: você saiu.'
+        : ` ${esc(saiu.name)} saiu${m.players.length > 2 ? '' : ' e você venceu'}.`;
   const j = janela({
     id: 'placar',
     titulo: `Buraco ${m.i + 1}: ${esc(m.info.name)}`,
     tema: temaDe(m),
     tam: m.holes.length > 5 ? 'l' : 'm',
     fechar: '',
-    corpo: `<p class="mut">${quem}${fim}</p><div class="cart ${m.holes.length > 5 ? 'longo' : ''}" style="--n:${m.players.length};--c:${m.holes.length}"><div class="cab"><span></span><span>Jogador</span>${m.holes.map((h, i) => `<span class="${i === m.i ? 'on' : ''}">${i + 1}<small>${R ? '' : `par ${HOLES[h].par}`}</small></span>`).join('')}<span>${E ? 'Agora' : R ? 'Pontos' : 'Total'}</span></div><div class="lin">${antes
+    corpo: `<p class="mut">${quem}${fim}</p><div class="cart ${m.holes.length > 5 ? 'longo' : ''}" style="--n:${m.players.length};--c:${m.holes.length}"><div class="cab"><span></span><span>Jogador</span>${m.holes.map((h, i) => `<span class="${i === m.i ? 'on' : ''}">${i + 1}<small>par ${HOLES[h].par}</small></span>`).join('')}<span>${E ? 'Agora' : R ? 'Pontos' : 'Total'}</span></div><div class="lin">${antes
       .map(
         (p, i) =>
           `<div class="${p.me ? 'me' : ''}" data-p="${esc(p.id)}" style="--i:${i};--pc:${p.color}"><b>${i + 1}</b><span class="nm"><i></i>${esc(p.name)}<em></em></span>${m.holes.map((h, k) => (k === m.i ? '<span class="h vz"></span>' : casa(m, h, p.card[k]))).join('')}<strong>${era(p)}</strong></div>`,
       )
       .join('')}</div></div>`,
     pe: G.net
-      ? `<p class="esperaR" role="status"></p>${B('segue', last ? 'Ver resultado' : 'Próximo buraco', 'pri')}`
-      : `${G.temRever() ? B('rever', 'Rever', 'wh') : ''}<button class="b pri cont" data-a="${last ? 'final' : 'next'}" data-v="" data-foco><span>${last ? 'Ver resultado' : 'Próximo buraco'}</span></button>`,
+      ? `<p class="esperaR" role="status"></p>${B('segue', prox, 'pri')}`
+      : `${G.temRever() ? B('rever', 'Rever', 'wh') : ''}<button class="b pri cont" data-a="${last ? 'final' : 'next'}" data-v="" data-foco><span>${prox}</span></button>`,
   });
   const el = p => $(`.lin [data-p="${CSS.escape(String(p.id))}"]`, j),
     passos = antes.map((p, i) => [
@@ -254,6 +258,36 @@ export function placar(last) {
   const c = $('.cont', j);
   if (c && !calmo()) c.classList.add('corre');
 }
+// Desempate: uma linha por jogador, da bola mais perto à mais longe, e o lugar que cada um ganhou
+function placarDes() {
+  const m = G.match,
+    rk = m.ranking(),
+    l = [...m.players].sort((a, b) => a.des - b.des || rk.indexOf(a) - rk.indexOf(b)),
+    max = Math.max(1, ...l.map(p => p.des)),
+    j = janela({
+      id: 'placar',
+      titulo: `Desempate: ${esc(m.info.name)}`,
+      tema: temaDe(m),
+      tam: 'm',
+      fechar: '',
+      corpo: `<p class="mut">${l.includes(m.me) ? `Você ${m.me.des ? `parou a ${metros(m.me.des)} do copo` : 'embocou de primeira'} e ficou em ${pr(rk.indexOf(m.me) + 1)}.` : 'Mais perto do copo fica na frente.'}</p><ol class="desl">${l
+        .map(
+          p =>
+            `<li class="esp ${p.me ? 'me' : ''}" style="--pc:${p.color}"><b>${rk.indexOf(p) + 1}º</b><span>${esc(p.name)}<u style="width:${Math.max(3, (p.des / max) * 100)}%"></u></span><strong>${p.des ? metros(p.des) : 'Embocou!'}</strong></li>`,
+        )
+        .join('')}</ol>`,
+      pe: G.net
+        ? `<p class="esperaR" role="status"></p>${B('segue', 'Ver resultado', 'pri')}`
+        : `<button class="b pri cont" data-a="final" data-v="" data-foco><span>Ver resultado</span></button>`,
+    });
+  sequencia(
+    $$('.desl li', j)
+      .reverse()
+      .map(e => [320, pulou => (e.classList.remove('esp'), pulou || A.play('revela'))]),
+  );
+  const c = $('.cont', j);
+  if (c && !calmo()) c.classList.add('corre');
+}
 act.next = () => {
   drop('modal');
   G.match.start(G.match.i + 1);
@@ -278,7 +312,9 @@ act.final = () => {
 };
 function telaFinal({ m, rk, pos, n, win, co, xp, ch, cheio, antes, dep, sobe, extras }) {
   const { ctx, net } = G,
-    pts = p => (m.elim ? m.rotulo(p) : m.rush ? plural(p.pts, 'ponto', 'pontos') : plural(p.total, 'tacada', 'tacadas')),
+    pts = p =>
+      (m.elim ? m.rotulo(p) : m.rush ? plural(p.pts, 'ponto', 'pontos') : plural(p.total, 'tacada', 'tacadas')) +
+      (p.des === undefined || m.elim ? '' : ` e ${p.des ? metros(p.des) : 'copo'}`),
     nw = THEMES.findIndex(t => t.level > dep.l - sobe && t.level <= dep.l),
     ordem = n > 2 ? [1, 0, 2] : [0, 1],
     premios = [];

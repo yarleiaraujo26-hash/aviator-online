@@ -2,7 +2,22 @@
 // O servidor manda no resto: quem está na sala, sorteio, relógio comum, contagem de tacadas e placar.
 // As regras vêm de golf/src/regras.js (golf-regras.js é gerado por golf/build.mjs), as mesmas do jogo local.
 const crypto = require('crypto');
-const { PARES, LIMIT, APITO, FIM, tempos, classifica, encerra, decidido, escolher } = require('./golf-regras.js');
+const {
+  PARES,
+  DESEMPATES,
+  BURACOS,
+  LIMIT,
+  APITO,
+  FIM,
+  T_DES,
+  tempos,
+  classifica,
+  empatados,
+  encerra,
+  encerraDes,
+  decidido,
+  escolher,
+} = require('./golf-regras.js');
 const QTD = PARES.map(l => l.length),
   PAR = PARES.flat(),
   VAGAS = 6,
@@ -90,9 +105,9 @@ module.exports = function golf(io, { tempos: tt, limites } = {}) {
   function ajusta(s, d) {
     if (MODOS.includes(d?.mode)) s.mode = d.mode;
     if (Number.isInteger(d?.theme) && d.theme >= -1 && d.theme < QTD.length) s.theme = d.theme;
-    if ([3, 5, 10].includes(d?.n)) s.n = d.n;
+    if ([3, 5, 7, 10].includes(d?.n)) s.n = d.n;
     if (d?.bots === '' || Object.hasOwn(NIVEL, d?.bots ?? '-')) s.bots = d.bots;
-    while (s.n > buracosDe(s)) s.n = s.n === 10 ? 5 : 3;
+    while (s.n > buracosDe(s)) s.n = { 10: 7, 7: 5 }[s.n] || 3;
   }
   function entra(s, k, d) {
     const cores = [...s.p.values(), ...s.j].map(p => p.cor),
@@ -189,6 +204,8 @@ module.exports = function golf(io, { tempos: tt, limites } = {}) {
         pts: 0,
         falta: 0,
         fora: 0,
+        des: undefined,
+        prim: undefined,
         saiu: false,
         pronto: false,
         rev: false,
@@ -203,18 +220,22 @@ module.exports = function golf(io, { tempos: tt, limites } = {}) {
     s.partida = ++s.np;
     s.i = -1;
     s.motor = null;
+    s.des = s.prox = null;
     s.fim1 = null;
     buraco(s);
     avisa(s);
     return '';
   }
-  const vivos = s => s.j.filter(p => !p.fora);
+  // quem joga o buraco atual
+  const vivos = s => s.j.filter(p => !p.fora && (!s.des || s.des.ps.includes(p.id)));
   const tempoDe = s => Math.max(0, (Date.now() - s.t0) / 1000);
   function buraco(s) {
     s.i++;
     s.fase = 'jogo';
-    s.par = PAR[s.holes[s.i]];
-    const [cheio, teto] = tempos(s.mode, s.par);
+    s.des = s.prox;
+    s.prox = null;
+    s.par = s.des ? 1 : PAR[s.holes[s.i]];
+    const [cheio, teto] = s.des ? [T_DES, T_DES] : tempos(s.mode, s.par);
     s.t0 = Date.now() + T.intro;
     s.tempo = cheio;
     s.teto = teto;
@@ -234,7 +255,9 @@ module.exports = function golf(io, { tempos: tt, limites } = {}) {
           tiro: 0,
           parado: true,
           segue: false,
+          prim: undefined,
         });
+      else p.segue = false;
     motor(s, true);
     for (const p of s.j) p.k?.emit('hole', foto(s, p));
   }
@@ -255,6 +278,7 @@ module.exports = function golf(io, { tempos: tt, limites } = {}) {
     time: p.time,
     pts: p.pts,
     falta: p.falta,
+    des: p.des,
     strokes: p.strokes,
     done: p.done,
     gaveUp: p.gaveUp,
@@ -266,6 +290,7 @@ module.exports = function golf(io, { tempos: tt, limites } = {}) {
     mode: s.mode,
     holes: s.holes,
     i: s.i,
+    des: s.des,
     fase: s.fase,
     t0: s.t0,
     fim: s.fim,
@@ -300,7 +325,7 @@ module.exports = function golf(io, { tempos: tt, limites } = {}) {
       if (t >= s.fecha) fechar(s);
       return;
     }
-    if (s.mode === 'elim' && decidido(v, p => p.parado)) return fechar(s);
+    if (s.mode === 'elim' && !s.des && decidido(v, p => p.parado)) return fechar(s);
     if (t > s.fim + APITO * 1000 + T.atraso) return fechar(s);
     if (t > s.fim + T.atraso && ab.every(p => p.parado || (!p.bot && !p.k))) return fechar(s);
     const gente = ab.filter(p => !p.bot);
@@ -331,15 +356,28 @@ module.exports = function golf(io, { tempos: tt, limites } = {}) {
     s.fase = 'placar';
     const v = vivos(s);
     for (const p of v) if (!p.done) Object.assign(p, { done: true, gaveUp: true, doneT: tempoDe(s) });
-    encerra(v, { mode: s.mode, par: s.par, i: s.i }, p => (p.est ? p.est[E_FALTA] : 999));
+    const era = s.des,
+      longe = p => (p.est ? p.est[E_FALTA] : 999);
+    let sai = [];
+    if (era) encerraDes(v, { mode: s.mode, i: s.i }, longe);
+    else sai = encerra(v, { mode: s.mode, par: s.par, i: s.i }, longe);
     const ativos = vivos(s).filter(p => !p.saiu);
     // sem gente na disputa não há por que assistir aos robôs até o fim
-    s.ultimo = s.i >= s.holes.length - 1 || ativos.length < 2 || ativos.every(p => p.bot);
+    const emp = !era && (s.mode === 'elim' ? !sai.length : s.i >= s.holes.length - 1) ? empatados(s.mode, s.j).map(p => p.id) : [];
+    s.prox = emp.length
+      ? {
+          hole: DESEMPATES[Math.floor(Math.random() * DESEMPATES.length)],
+          ps: emp,
+        }
+      : null;
+    s.ultimo = !s.prox && (!!era || s.i >= s.holes.length - 1 || ativos.length < 2 || ativos.every(p => p.bot));
     s.ate = Date.now() + T.placar;
     s.fim1 = {
       partida: s.partida,
       i: s.i,
       last: s.ultimo,
+      vai: s.prox,
+      des: !!era,
       ate: s.ate,
       ordem: classifica(s.mode, s.j).map(p => p.id),
       ps: s.j.map(p => ({
@@ -348,6 +386,7 @@ module.exports = function golf(io, { tempos: tt, limites } = {}) {
         place: p.place,
         score: p.score,
         gain: p.gain,
+        prim: p.prim,
       })),
     };
     naPartida(s, 'close', s.fim1);
@@ -458,7 +497,7 @@ module.exports = function golf(io, { tempos: tt, limites } = {}) {
           code: novoCodigo(),
           mode: 'classic',
           theme: -1,
-          n: 3,
+          n: BURACOS,
           bots: '',
           p: new Map(),
           j: [],
@@ -583,7 +622,7 @@ module.exports = function golf(io, { tempos: tt, limites } = {}) {
     const minha = (s, p, id) => {
       if (s.fase !== 'jogo') return null;
       const q = id === undefined || id === p.id ? p : s.motor === p.id && s.j.find(x => x.bot && x.id === id);
-      return q && s.j.includes(q) && !q.fora && !q.saiu ? q : null;
+      return q && vivos(s).includes(q) && !q.saiu ? q : null;
     };
     // Maior instante aceitável: o relógio do servidor mais a folga da estimativa do cliente
     const agora = (s, q) => (s.resolvendo && q.bot ? (s.fim - s.t0) / 1000 + APITO + 1 : (Date.now() - s.t0) / 1000 + 1.5);
@@ -610,6 +649,7 @@ module.exports = function golf(io, { tempos: tt, limites } = {}) {
           q.est = e;
           const era = q.parado;
           q.parado = !!(e[E_REST] & 1) && e[0] >= q.tiro;
+          if (q.parado && q.strokes === 1) q.prim ??= e[E_FALTA];
           if (q.parado !== era || e[E_REST] & 1 || e[E_REST + 1]) certo = true;
           fora.push([q.id, ...e.slice(0, E_PUB)]);
         }
@@ -628,7 +668,7 @@ module.exports = function golf(io, { tempos: tt, limites } = {}) {
           !q.done &&
           d.i === s.i &&
           d.n === q.strokes + 1 &&
-          (s.mode === 'rush' || q.strokes < LIMIT) &&
+          (s.des ? !q.strokes : s.mode === 'rush' || q.strokes < LIMIT) &&
           typeof t === 'number' &&
           t >= (q.strokes ? q.tiro + 0.2 : 0) &&
           t <= agora(s, q) &&
@@ -651,6 +691,7 @@ module.exports = function golf(io, { tempos: tt, limites } = {}) {
         caiu = !d.gaveUp;
       if (typeof t !== 'number' || !(t >= q.tiro + (caiu ? 0.05 : 0)) || t > agora(s, q) || (caiu && !q.strokes)) return corrige(q);
       Object.assign(q, { done: true, gaveUp: !caiu, doneT: t });
+      if (caiu && q.strokes === 1) q.prim = 0;
       if (caiu && !s.primeiro) {
         s.primeiro = true;
         const f = Date.now() + s.teto * 1000;
@@ -684,3 +725,4 @@ module.exports = function golf(io, { tempos: tt, limites } = {}) {
   return { salas, fim: () => clearInterval(relogio) };
 };
 module.exports.QTD = QTD;
+module.exports.DESEMPATES = DESEMPATES;

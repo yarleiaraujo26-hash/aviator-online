@@ -5,6 +5,7 @@ import canion from './mundos/canion.js';
 import gelo from './mundos/gelo.js';
 import selva from './mundos/selva.js';
 import vento from './mundos/vento.js';
+import desempate from './mundos/desempate.js';
 
 export const THEMES = [
   { id: 'bosque', name: 'Bosque Verde', level: 1, fee: 100 },
@@ -15,12 +16,16 @@ export const THEMES = [
 ];
 
 export const HOLES = [...bosque, ...canion, ...gelo, ...selva, ...vento];
+// Buracos especiais de uma tacada, só para desempate. Ficam fora da lista do treino e das estrelas; o número começa em 900.
+export const DESEMPATES = desempate;
+export const DES0 = 900;
+export const info = i => (i >= DES0 ? DESEMPATES[i - DES0] : HOLES[i]);
 export const holesOf = ti => HOLES.map((h, i) => i).filter(i => HOLES[i].theme === THEMES[ti].id);
 
 // Pista montada com antecedência, num momento de folga, para a troca de buraco não travar. Vale uma vez: jogar altera a pista.
 let pronta;
 export function adianta(i) {
-  if (HOLES[i] && pronta?.index !== i) pronta = buildHole(i);
+  if (info(i) && pronta?.index !== i) pronta = buildHole(i);
 }
 export function buildHole(i) {
   if (pronta?.index === i) {
@@ -29,9 +34,9 @@ export function buildHole(i) {
     return c;
   }
   const c = new Course();
-  HOLES[i].build(c);
+  info(i).build(c);
   c.finish();
-  c.theme = HOLES[i].theme;
+  c.theme = info(i).theme;
   c.index = i;
   return c;
 }

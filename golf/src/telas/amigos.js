@@ -2,7 +2,7 @@
 import { P } from '../meta.js';
 import * as M from '../meta.js';
 import { THEMES } from '../holes.js';
-import { COLORS } from '../match.js';
+import { COLORS, BURACOS } from '../match.js';
 import { MatchRede } from '../partida-rede.js';
 import { Net, abertoPorServidor, pulso } from '../net.js';
 import { persona } from '../rivais.js';
@@ -112,7 +112,7 @@ async function vai(ev, d) {
     indo = false;
   }
 }
-act.mk = () => vai('create', (P.sala ||= { mode: 'classic', theme: -1, n: 3, bots: '' }));
+act.mk = () => vai('create', (P.sala ||= { mode: 'classic', theme: -1, n: BURACOS, bots: '' }));
 act.join = async () => {
   const c = $('#cod').value.trim().toUpperCase();
   if (!/^[A-Z0-9]{4}$/.test(c)) return erra('O código tem 4 letras ou números.');
@@ -167,7 +167,7 @@ const BOTS = [
 ];
 const EXPL = {
   classic: 'Menos tacadas vence.',
-  rush: 'Quem emboca antes pontua mais.',
+  rush: 'Relógio curto. Menos tacadas, mais pontos.',
   duelo: 'Um contra um.',
   elim: 'A cada buraco o pior sai. São tantos buracos quantos jogadores, menos um.',
 };
@@ -233,7 +233,7 @@ function sala() {
             : seg(
                 'Buracos',
                 'n',
-                [3, 5, 10].map(n => [n, n, n > max]),
+                [3, 5, 7, 10].map(n => [n, n, n > max]),
               )) +
           seg('Completar com o computador', 'bots', BOTS)
         : `<dl><dt>Modo</dt><dd>${MODE[room.mode]}</dd><dt>Mundo</dt><dd>${room.theme < 0 ? 'Todos' : THEMES[room.theme].name}</dd>${room.mode === 'elim' ? '' : `<dt>Buracos</dt><dd>${room.n}</dd>`}<dt>Computador</dt><dd>${room.bots ? BOTS.find(b => b[0] === room.bots)[1] : 'Não joga'}</dd></dl>`

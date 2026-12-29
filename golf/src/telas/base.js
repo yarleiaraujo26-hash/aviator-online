@@ -17,6 +17,7 @@ export const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)}
   fmt = n => Math.round(n).toLocaleString('pt-BR'),
   coin = n => `<span class="amt">${I.coin}${fmt(n)}</span>`,
   gem = n => `<span class="amt">${I.gem}${fmt(n)}</span>`,
+  metros = d => d.toFixed(d < 10 ? 2 : 1).replace('.', ',') + ' m',
   tempo = t => t.toFixed(1).replace('.', ',') + 's',
   plural = (n, um, mais) => `${n} ${n === 1 ? um : mais}`;
 export { calmo };
