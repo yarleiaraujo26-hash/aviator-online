@@ -1,10 +1,10 @@
-// Regras da partida: Clássico (menos tacadas), Corrida (chegar primeiro), Duelo, Eliminação, Treino e salas online.
+// Regras da partida: Clássico, Corrida, Duelo, Eliminação, desempate, Treino e salas online.
 import { World, newBall, shoot, respawn, DT } from './physics.js';
-import { buildHole, HOLES } from './holes.js';
+import { buildHole, info, DESEMPATES, DES0 } from './holes.js';
 import { planejar, remaining } from './bot.js';
 import { persona, pondera } from './rivais.js';
-import { LIMIT, APITO, FIM, tempos, nota, classifica, encerra, decidido } from './regras.js';
-export { LIMIT, RUSH_PTS, RELOGIO } from './regras.js';
+import { LIMIT, APITO, FIM, T_DES, tempos, nota, classifica, empatados, encerra, encerraDes, decidido } from './regras.js';
+export { LIMIT, RUSH_PTS, RELOGIO, BURACOS } from './regras.js';
 export const COLORS = ['#2f8bff', '#f0463c', '#1fae63', '#a24dff', '#ff8a1f', '#e0479e'];
 const ESPERA = [2, 6]; // depois que o jogador termina: quando a partida acelera e quando ela se resolve de uma vez
 export const COIN = 5; // moedas ganhas por moeda da pista
@@ -25,7 +25,10 @@ export class Match {
       p.time = 0;
       p.pts = 0;
       p.falta = 0;
+      p.des = p.prim = undefined;
     });
+    this.todos = [...this.players];
+    this.des = null; // no desempate: { hole, ps }
     this.passos = 64; // teto de passos de física por quadro
     this.fora = []; // eliminados, na ordem em que saíram
     this.me = this.players.find(p => p.me);
@@ -34,11 +37,15 @@ export class Match {
     this.solo = this.mode === 'treino' || this.mode === 'sorte';
   }
   start(i = 0, wait = 0) {
-    if (this.elim) this.players = this.players.filter(p => !p.fora);
+    if (!i) this.des = null;
+    // depois do último buraco só vem o desempate, com quem empatou
+    this.noDes = !!this.des;
+    if (this.noDes) this.players = this.todos.filter(p => this.des.ps.includes(p));
+    else if (this.elim) this.players = this.players.filter(p => !p.fora);
     this.i = i;
-    const id = this.holes[i];
+    const id = this.idDe(i);
     this.course = this.custom || buildHole(id);
-    this.info = this.custom ? this.custom.info : HOLES[id];
+    this.info = this.custom ? this.custom.info : info(id);
     this.world = new World(this.course);
     this.sim = new World(this.course);
     this.T = 0;
@@ -46,7 +53,7 @@ export class Match {
     this.phase = 'intro';
     this.intro = 3.4 + wait;
     this.first = false;
-    [this.left, this.teto] = this.solo ? [Infinity, Infinity] : tempos(this.mode, this.info.par);
+    [this.left, this.teto] = this.solo ? [Infinity, Infinity] : this.noDes ? [T_DES, T_DES] : tempos(this.mode, this.info.par);
     this.tempo = this.left;
     this.apito = false;
     this.espera = 0;
@@ -67,11 +74,21 @@ export class Match {
       p.raiva = 0;
       p.net = null;
       p.place = 0;
+      p.prim = undefined;
     }
     this.finished = 0;
     for (const p of this.players) if (p.bot && !p.remote) this.pensa(p, 0.35);
     this.course.viewer = this.me; // de quem é o estado (moedas, portas) mostrado na tela
     this.on('hole', { i, info: this.info });
+  }
+  idDe(i) {
+    return this.des ? this.des.hole : this.holes[i];
+  }
+  // Distância em linha reta até a beira do copo: é o que o jogador vê, e vale no desempate
+  longe(p) {
+    const c = this.course.cup,
+      b = p.ball.p;
+    return Math.hypot(b[0] - c[0], b[1] - c[1] - 0.16, b[2] - c[2]);
   }
   skipIntro() {
     if (this.phase === 'intro' && !this.net) this.intro = Math.min(this.intro, 0.01);
@@ -91,17 +108,25 @@ export class Match {
   // classificação ao vivo do buraco: quem embocou, quem ainda joga, quem desistiu
   sorted() {
     const g = p => (p.done ? (p.gaveUp ? 2 : 0) : 1),
-      d = new Map(this.players.map(p => [p, p.done && !p.gaveUp ? 0 : remaining(this.course, p.ball.p)]));
+      d = new Map(this.players.map(p => [p, p.done && !p.gaveUp ? 0 : this.noDes ? this.longe(p) : remaining(this.course, p.ball.p)]));
     return [...this.players].sort(
-      (a, b) => g(a) - g(b) || (this.rush || g(a) === 2 ? 0 : a.strokes - b.strokes) || a.doneT - b.doneT || d.get(a) - d.get(b),
+      (a, b) =>
+        g(a) - g(b) || (this.noDes ? g(b) - g(a) : g(a) === 2 ? 0 : a.strokes - b.strokes) || d.get(a) - d.get(b) || a.doneT - b.doneT,
     );
   }
   ranking() {
-    return classifica(this.mode, [...this.players, ...this.fora.filter(p => !this.players.includes(p))]);
+    return classifica(this.mode, this.todos);
   }
   // Texto curto do resultado de um jogador
   rotulo(p) {
-    if (this.elim) return p.fora ? `saiu no buraco ${p.fora}` : this.players.length > 2 ? 'segue no jogo' : 'campeão';
+    if (this.elim)
+      return p.fora && p.des !== undefined
+        ? 'perdeu no desempate'
+        : p.fora
+          ? `saiu no buraco ${p.fora}`
+          : this.players.length > 2
+            ? 'segue no jogo'
+            : 'campeão';
     return this.rush ? `${p.pts} pontos` : `${p.total} tacadas`;
   }
   finish(p, gaveUp = false) {
@@ -110,7 +135,9 @@ export class Match {
     p.gaveUp = gaveUp;
     p.doneT = this.T;
     if (!gaveUp) {
-      p.place = ++this.finished;
+      if (p.strokes === 1) p.prim = 0;
+      this.finished++;
+      p.place = 1 + this.players.filter(q => q.done && !q.gaveUp && q !== p && q.strokes < p.strokes).length;
       if (!this.first && !this.solo) {
         this.first = true;
         if (this.left > this.teto) {
@@ -120,7 +147,7 @@ export class Match {
       }
     }
     this.on('done', { p, gaveUp });
-    if (gaveUp || p.strokes > this.info.par) return;
+    if (gaveUp || this.noDes || p.strokes > this.info.par) return;
     if (p.me) this.falar(this.players.filter(q => q.bot)[Math.floor(this.rnd() * 5)], 'elogio', 2);
     else this.falar(p, 'bom');
   }
@@ -131,7 +158,17 @@ export class Match {
     if (this.phase !== 'play') return;
     this.phase = 'end';
     for (const p of this.players) if (!p.done) this.finish(p, true);
-    this.fora.push(...encerra(this.players, { mode: this.mode, par: this.info.par, i: this.i }, p => remaining(this.course, p.ball.p)));
+    if (this.noDes) {
+      this.fora.push(...encerraDes(this.players, { mode: this.mode, i: this.i }, p => this.longe(p)));
+      return this.on('close', { last: true, des: true });
+    }
+    const sai = encerra(this.players, { mode: this.mode, par: this.info.par, i: this.i }, p => remaining(this.course, p.ball.p));
+    this.fora.push(...sai);
+    const ps = (this.elim ? !sai.length : this.i >= this.holes.length - 1) ? empatados(this.mode, this.todos) : [];
+    if (ps.length) {
+      this.des = { hole: DES0 + Math.floor(this.rnd() * DESEMPATES.length), ps };
+      return this.on('close', { last: false, vai: true });
+    }
     const last = this.i >= this.holes.length - 1 || (this.elim && (!!this.me?.fora || this.players.length <= 2));
     this.on('close', { last });
   }
@@ -190,7 +227,7 @@ export class Match {
         this.on('apito');
       }
       if ((this.endT += dt) > APITO || this.players.every(p => p.done || (p.ball.rest && !p.ball.oob))) this.close();
-    } else if (this.elim && this.decidido()) this.close();
+    } else if (this.elim && !this.noDes && this.decidido()) this.close();
   }
   step() {
     if (this.phase !== 'play') return;
@@ -221,6 +258,8 @@ export class Match {
     }
   }
   over(p) {
+    if (p.strokes === 1) p.prim ??= remaining(this.course, p.ball.p);
+    if (this.noDes && p.strokes) return this.finish(p, true);
     if (!p.done && !this.solo && !this.rush && p.strokes >= LIMIT) this.finish(p, true);
     else p.wait = this.rush ? 0.25 : 0.6;
     if (p.bot && p.strokes > this.info.par) {
@@ -233,7 +272,7 @@ export class Match {
     const c = this.course,
       dist = Math.hypot(p.ball.p[0] - c.cup[0], p.ball.p[2] - c.cup[2]);
     p.t0 = this.T + folga + pondera(p, { rush: this.rush, dist, rnd: this.rnd });
-    p.ctl = { rush: this.rush };
+    p.ctl = { rush: this.rush, unica: this.noDes };
     p.job = planejar(c, this.sim, p, p.t0, this.T, this.rnd, p.ctl);
     this.queue.push(p);
   }

@@ -96,7 +96,7 @@ export class Cena {
     this.trans.cor = hex(this.s.look.g1);
     this.anima.buraco(m);
     this.grav.novo();
-    const id = m.holes[m.i],
+    const id = m.idDe(m.i),
       visto = this.ultimo === id && m.solo;
     this.ultimo = demo ? null : id;
     if (demo || m.mode === 'sorte') return;

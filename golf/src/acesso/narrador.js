@@ -46,7 +46,9 @@ export function evento(m, ev, d, yaw) {
   if (!me) return;
   if (ev === 'hole') {
     fora = batida = 0;
-    fala(`${m.solo ? '' : `Buraco ${m.i + 1} de ${m.holes.length}: `}${m.info.name}, par ${m.info.par}.`);
+    fala(
+      `${m.solo ? '' : m.noDes ? 'Desempate, uma tacada só: ' : `Buraco ${m.i + 1} de ${m.holes.length}: `}${m.info.name}, par ${m.info.par}.`,
+    );
   }
   if (ev === 'go') {
     const [q, a] = ateCopo(m);

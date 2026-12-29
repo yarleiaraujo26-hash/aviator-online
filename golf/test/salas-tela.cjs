@@ -46,6 +46,8 @@ const modo = process.argv[2] || 'classic',
     await A.click(`[data-v="mode:${modo}"]`);
     await A.click('[data-v="theme:0"]');
     if (modo !== 'duelo') await A.click('[data-v="bots:facil"]');
+    // 3 buracos bastam: o padrão de 7 só repetiria o mesmo caminho
+    if (modo !== 'elim') await A.click('[data-v="n:3"]');
     // Beto entra pelo link
     await B.goto(`${url}?sala=${code}`);
     await B.waitForSelector('#cod');
@@ -60,11 +62,11 @@ const modo = process.argv[2] || 'classic',
     const estado = p =>
       p.evaluate(() => {
         const m = __g.match;
-        if (!m?.todos) return null;
+        if (!m?.foto) return null;
         const o = m.todos.find(q => !q.me && !q.bot);
         return {
           i: m.i,
-          h: m.holes[m.i],
+          h: m.idDe(m.i),
           fase: m.phase,
           pode: m.canShoot() && !document.getElementById('modal'),
           T: m.T,
@@ -79,8 +81,8 @@ const modo = process.argv[2] || 'classic',
           final: document.getElementById('modal')?.dataset.tela === 'final',
         };
       });
-    await A.waitForFunction(() => __g.match?.todos && __g.match.phase === 'play');
-    await B.waitForFunction(() => __g.match?.todos && __g.match.phase === 'play');
+    await A.waitForFunction(() => __g.match?.foto && __g.match.phase === 'play');
+    await B.waitForFunction(() => __g.match?.foto && __g.match.phase === 'play');
     // relógio comum: lido nas duas páginas ao mesmo tempo
     const le = p => p.evaluate(() => (__g.match.net.agora() - __g.match.t0) / 1000 - Date.now() / 1000),
       [ta, tb] = await Promise.all([le(A), le(B)]);
@@ -113,7 +115,7 @@ const modo = process.argv[2] || 'classic',
       if (!recarregou && eb?.n >= 1 && !eb.feito && eb.fase === 'play') {
         recarregou = true;
         await B.reload();
-        await B.waitForFunction(() => __g?.match?.todos, null, { timeout: 25000 });
+        await B.waitForFunction(() => __g?.match?.foto, null, { timeout: 25000 });
         const d = await estado(B);
         console.log('recarregou: tacadas', eb.n, '->', d.n, 'buraco', eb.i, '->', d.i);
         if (d.i === eb.i) assert(d.n >= eb.n);

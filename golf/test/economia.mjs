@@ -121,7 +121,7 @@ function visita(f, n, r) {
     if (duo) pos = chance(f.duo) ? 1 : 2;
     else for (let x = Math.random() * 100; pos < 6 && x >= f.pos[pos - 1]; pos++) x -= f.pos[pos - 1];
     P.coins -= fee;
-    for (const h of [...holesOf(ti)].sort(() => Math.random() - 0.5).slice(0, 3)) {
+    for (const h of [...holesOf(ti)].sort(() => Math.random() - 0.5).slice(0, 7)) {
       const i = HOLES[h],
         s = chance(f.ace) ? 1 : chance(f.abaixo) ? Math.max(1, i.par - 1) : i.par + entre(0, 2);
       M.soma('sink');

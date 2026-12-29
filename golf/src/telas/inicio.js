@@ -2,7 +2,7 @@
 import { P } from '../meta.js';
 import * as M from '../meta.js';
 import { HOLES, THEMES, holesOf } from '../holes.js';
-import { RUSH_PTS, LIMIT } from '../match.js';
+import { RUSH_PTS, LIMIT, BURACOS } from '../match.js';
 
 import { I, chestSvg, marcaSvg } from '../icons.js';
 import { botaoMudo } from '../acesso/prefs.js';
@@ -37,9 +37,9 @@ export const MODE = {
   sorte: 'Tacada da sorte',
 };
 const MODOS = [
-  ['classic', I.iClassico, '3 buracos, 6 jogadores. Menos tacadas vence.'],
-  ['rush', I.iCorrida, 'Todos ao mesmo tempo. Quem emboca antes pontua mais.'],
-  ['duelo', I.iDuelo, 'Um contra um, 3 buracos. O vencedor leva quase tudo.'],
+  ['classic', I.iClassico, `${BURACOS} buracos, 6 jogadores. Menos tacadas vence.`],
+  ['rush', I.iCorrida, `${BURACOS} buracos, relógio curto. Menos tacadas, mais pontos.`],
+  ['duelo', I.iDuelo, `Um contra um, ${BURACOS} buracos. O vencedor leva quase tudo.`],
   ['elim', I.iElim, 'Seis jogadores. A cada buraco o pior sai, até sobrar um.'],
 ];
 const COVER = ['O moinho', 'Salto do cânion', 'Looping polar', 'Passagem secreta', 'Espiral do farol'].map(n =>
@@ -110,7 +110,7 @@ export function home() {
     })
     .join(
       '',
-    )}</nav><div class="lado"><div class="slots" role="group" aria-label="Baús">${P.chests.map(slot).join('')}${P.chests.some(Boolean) ? '' : '<p>Vença partidas para<br>ganhar baús</p>'}</div><div class="jogar">${jogar()}</div></div></div></div>`,
+    )}</nav><div class="lado"><div class="slots" role="group" aria-label="Baús">${P.chests.map(slot).join('')}${P.chests.some(Boolean) ? '' : '<p>Vença partidas para <br>ganhar baús</p>'}</div><div class="jogar">${jogar()}</div></div></div></div>`,
   );
   if (!G.demo) G.startDemo();
 }
@@ -156,7 +156,7 @@ act.worlds = m => {
       }</button>`;
     }).join(
       '',
-    )}</div><p class="mut nota">${m === 'rush' ? `Pontos por ordem de chegada em cada buraco: ${RUSH_PTS.join(', ')}.` : m === 'elim' ? 'Até 5 buracos. Sai quem não termina ou usa mais tacadas; no empate, sai quem demorou mais.' : `Até ${LIMIT} tacadas por buraco, 3 buracos. O tempo decide o empate.`} Você tem ${coin(P.coins)}</p>`,
+    )}</div><p class="mut nota">${m === 'rush' ? `${BURACOS} buracos. Em cada um, menos tacadas valem mais pontos: ${RUSH_PTS.join(', ')}.` : m === 'elim' ? 'Até 5 buracos. Sai quem não termina ou usa mais tacadas; no empate, sai quem deixou a primeira tacada mais longe do copo.' : `${BURACOS} buracos, até ${LIMIT} tacadas em cada. Empate se decide em um buraco especial, de uma tacada só.`} Você tem ${coin(P.coins)}</p>`,
   });
 };
 
