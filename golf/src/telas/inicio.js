@@ -26,11 +26,19 @@ import {
   temTela,
 } from './base.js';
 
-export const MODE = { classic: 'Clássico', rush: 'Corrida', duelo: 'Duelo', treino: 'Treino', sorte: 'Tacada da sorte' };
+export const MODE = {
+  classic: 'Clássico',
+  rush: 'Corrida',
+  duelo: 'Duelo',
+  elim: 'Eliminação',
+  treino: 'Treino',
+  sorte: 'Tacada da sorte',
+};
 const MODOS = [
   ['classic', I.iClassico, '3 buracos, 6 jogadores. Menos tacadas vence.'],
   ['rush', I.iCorrida, 'Todos ao mesmo tempo. Quem emboca antes pontua mais.'],
   ['duelo', I.iDuelo, 'Um contra um. O vencedor leva tudo.'],
+  ['elim', I.iElim, 'Seis jogadores. A cada buraco o pior sai, até sobrar um.'],
 ];
 const COVER = ['O moinho', 'Salto do cânion', 'Looping polar', 'Passagem secreta', 'Espiral do farol'].map(n =>
   HOLES.findIndex(h => h.name === n),
@@ -149,7 +157,7 @@ act.worlds = m => {
       }</button>`;
     }).join(
       '',
-    )}</div><p class="mut nota">${m === 'rush' ? `Pontos por ordem de chegada em cada buraco: ${RUSH_PTS.join(', ')}.` : `Até ${LIMIT} tacadas por buraco, 3 buracos. O tempo decide o empate.`} Você tem ${coin(P.coins)}</p>`,
+    )}</div><p class="mut nota">${m === 'rush' ? `Pontos por ordem de chegada em cada buraco: ${RUSH_PTS.join(', ')}.` : m === 'elim' ? 'Até 5 buracos. Sai quem não termina ou usa mais tacadas; no empate, sai quem demorou mais.' : `Até ${LIMIT} tacadas por buraco, 3 buracos. O tempo decide o empate.`} Você tem ${coin(P.coins)}</p>`,
   });
 };
 

@@ -16,7 +16,7 @@ const roda = (x, z, r, n = 32) => arco(x, z, r, 0, 360, n).slice(0, n);
 const ilha = (c, x, z, r, n = 32, o) => c.poly(roda(x, z, r, n).reverse(), 0, { open: [...Array(n).keys()].map(i => [i]), ...o });
 // Curva com a seção em U da calha: a bola sobe pela parede de fora em vez de bater na mureta
 const curvaU = (p, graus, R, dy, U) => {
-  const n = Math.ceil((Math.abs(graus) * RAD * (R + p.w)) / 0.3),
+  const n = Math.ceil((Math.abs(graus) * RAD * (R + p.w)) / 0.42),
     d = (graus * RAD) / n,
     y0 = p.p[1];
   for (let i = 1; i <= n; i++) {
@@ -24,6 +24,18 @@ const curvaU = (p, graus, R, dy, U) => {
     p._adv(2 * R * Math.sin(Math.abs(d) / 2));
     p.h += d / 2;
     p.p[1] = y0 + (dy * i) / n;
+    p._push({ ...p._flat(), h: U });
+  }
+  return p;
+};
+// Trecho reto da calha. Mais econômico que .go com relevo: a descida é suave e aceita passos de meio bloco
+const retaU = (p, L, dy, U) => {
+  const n = Math.ceil(L / 0.55),
+    y0 = p.p[1];
+  for (let i = 1; i <= n; i++) {
+    const u = i / n;
+    p._adv(L / n);
+    p.p[1] = y0 + dy * u * u * (3 - 2 * u);
     p._push({ ...p._flat(), h: U });
   }
   return p;
@@ -87,29 +99,25 @@ export default [
       .round(3)
       .cup();
   }),
+  // Volta no gelo em torno do lago aberto. As ilhas de grama dão onde parar no meio da volta e perto do copo
   H('Lago congelado', 3, c => {
     c.tee(0, 0, 6.4);
-    const p = c.path(0, 0, 8, 0, 2.4).cap().go(3);
-    p.end();
-    const hole = [];
-    for (let i = 0; i < 24; i++) {
-      const a = (i / 24) * Math.PI * 2;
-      hole.push([Math.cos(a) * 1.9, Math.sin(a) * 1.9]);
-    }
-    const pts = [
-      [-1.2, 5],
-      [1.2, 5],
-    ];
-    for (let i = 0; i <= 36; i++) {
-      const a = Math.atan2(5, 1.2) - (i / 36) * (2 * Math.PI - 2 * (Math.PI / 2 - Math.atan2(5, 1.2)));
-      const R = Math.hypot(5, 1.2);
-      if (i > 0 && i < 36) pts.push([Math.cos(a) * R, Math.sin(a) * R]);
-    }
-    c.poly(pts, 0, { surf: 'ice', holes: [hole], holeWalls: false, open: [[0]] });
-    c.way([2.6, 0, 3.4], [3.6, 0, 0], [2.4, 0, -2.6]).hole(0, 0, -3.6);
-    c.hammer(3.5, 0, 2.4, 0.55, 2.6, 0, 0).hammer(-3.5, 0, 2.4, 0.55, 2.6, 0, 0, 0.5);
-    c.decor.push({ type: 'pond', x: 0, z: 0, r: 1.8 });
-    c.coin(2.3, 0, 0).coin(-2.3, 0, 0).coin(0, 0, 2.3); // rente à água
+    c.path(0, 0, 8, 0, 2.4).cap().go(3).end();
+    const R = Math.hypot(5, 1.2),
+      g = Math.atan2(1.2, 5) / RAD;
+    c.poly([[-1.2, 5], [1.2, 5], ...arco(0, 0, R, 180 - g, -180 + g, 36, false)], 0, {
+      surf: 'ice',
+      holes: [roda(0, 0, 1.5, 24), roda(0, -3.6, 1.2), roda(3.45, 0.3, 1.2), roda(-3.45, 0.3, 1.2)],
+      holeWalls: false,
+      open: [[0]],
+    });
+    ilha(c, 0, -3.6, 1.2);
+    ilha(c, 3.45, 0.3, 1.2);
+    ilha(c, -3.45, 0.3, 1.2);
+    c.way([2.4, 0, 3.2], [3.45, 0, 0.3], [2.6, 0, -2.4]).hole(0, 0, -3.6);
+    c.hammer(2.6, -2.3, 2.4, 0.5, 3, 0, -45).hammer(-2.6, -2.3, 2.4, 0.5, 3, 0, 45, 0.5);
+    c.decor.push({ type: 'pond', x: 0, z: 0, r: 1.45 });
+    c.coin(1.85, 0, 0).coin(-1.85, 0, 0).coin(0, 0, 1.9); // rente à água
   }),
   // Um impulso só para os dois loopings: quem entra torto perde velocidade e não completa o segundo
   H('Duplo looping', 3, c => {
@@ -130,9 +138,9 @@ export default [
       .curve(70, 3)
       .surf('grass')
       .go(1)
-      .arena(3.3, null, { bowl: { r: 2.2, d: -0.5 } });
+      .arena(3.3, null, { bowl: { r: 2.4, d: -0.35, flat: 0.8 } });
     // o copo fica no alto do montinho de neve
-    c.hole(p.center[0], 0.5, p.center[2]);
+    c.hole(p.center[0], 0.35, p.center[2]);
     c.boost(0, -4.7, 0, 0, 13, 0.75, 1);
   }),
   // Força exata: a placa de gelo não freia, só a casa de grama freia. Fundo aberto pune quem exagera.
@@ -142,11 +150,11 @@ export default [
     const pts = [[-1.5, -3], [1.5, -3], [2.9, -4.4], [2.9, -12], ...arco(0, -12, 2.9, 90, -90, 20, false), [-2.9, -12], [-2.9, -4.4]];
     c.poly(pts, 0, {
       surf: 'ice',
-      holes: [roda(0, -12, 1.5)],
+      holes: [roda(0, -12, 1.7)],
       holeWalls: false,
-      open: [[0], ...[...Array(10).keys()].map(i => [i + 8])],
+      open: [[0], ...[...Array(8).keys()].map(i => [i + 9])],
     });
-    ilha(c, 0, -12, 1.5);
+    ilha(c, 0, -12, 1.7);
     const pedras = [
       [0, -8],
       [1.75, -9.4],
@@ -159,8 +167,8 @@ export default [
     marco(c, 'pedras', 0, 0, { lista: pedras });
     marco(c, 'lago', 0, -15.5, { r: 5.5 });
     const alvo = [
-      [1.42, 0x2f6fd0],
-      [1.05, 0xdfe9ff],
+      [1.55, 0x2f6fd0],
+      [1.12, 0xdfe9ff],
       [0.68, 0xe0524c],
     ];
     c.decor.push({ type: 'target', x: 0, y: 0, z: -12, rings: alvo });
@@ -193,20 +201,20 @@ export default [
     c.path(0, 0, 0, 0, 2.6)
       .cap()
       .go(3)
-      .arena(2.4, 0, { open: [[-90, 2.4]] })
+      .arena(2.4, 0, { wOut: 3, open: [[-90, 2.4]] })
       .end();
-    const q = c.path(0, 0, -7.03, 0, 2.6);
+    const q = c.path(0, 0, -6.89, 0, 3);
     q.noguide = true;
     q.surf('ice').walls(false).go(7).surf('grass').walls(true).go(1).end();
-    c.thin(0, -10.6, 1.3, 3.2, 0, 0, 3.2);
-    c.path(-2.08, 0, -5.0, -90, 2.4).go(1.2).curve(90, 2.2).go(5, { hump: 0.5 }).go(1).curve(90, 2.2).go(1.2).end();
-    c.arena(0, -17.4, 2.7, {
+    c.thin(0, -10.45, 1.5, 3, 0, 0, 2.6);
+    c.path(-2.08, 0, -5.017, -90, 2.4).go(1.2).curve(90, 2.2).go(5.4, { hump: 0.5 }).go(2.318).curve(90, 2.2).go(0.86).end();
+    c.arena(0, -17.135, 2.7, {
       open: [
-        [180, 2.6],
+        [180, 3],
         [-90, 2.4],
       ],
     });
-    c.hole(1.7, 0, -17.4);
+    c.hole(1.6, 0, -17.3);
     marco(c, 'lago', 0.4, -10.8, { r: 7 });
     marco(c, 'placa', 2.1, -7.2);
     marco(c, 'placa', 2.1, -14.2, { giro: 0.4 });
@@ -221,29 +229,28 @@ export default [
       .surf('ice')
       .go(7, { dy: -2.4 })
       .surf('grass')
-      .arena(2.6, 0, { open: [[90, 2.4]] })
+      .arena(3, 0, { open: [[60, 2.4]] })
       .end();
-    const q = c.path(0, 0, -13.88, 0, 2.8);
+    const q = c.path(0, 0, -14.806, 0, 2.8);
     q.noguide = true;
-    q.surf('ice').go(7, { dy: 2.6 }).surf('grass').go(0.6).end();
-    c.path(2.31, 0, -11.69, 90, 2.4).go(1).curve(-90, 2).lift(2.6, 2.6, { period: 6 }).go(5.3).curve(-90, 2.2).go(0.69).end();
-    c.arena(0, -23.79, 2.7, {
-      y: 2.6,
+    q.surf('ice').go(7, { dy: 2.4 }).surf('grass').go(0.6).end();
+    c.path(2.381, 0, -13.528, 60, 2.4).go(1.085).curve(-60, 2.2).lift(2.6, 2.4, { period: 5 }).go(4.14).curve(-90, 2).end();
+    c.arena(0, -24.715, 2.7, {
+      y: 2.4,
       open: [
         [180, 2.8],
         [90, 2.4],
-        [0, 4],
+        [0, 2.4],
       ],
     });
-    c.hole(-1.6, 2.6, -22.8);
-    marco(c, 'cabo', 9.4, 0);
-    marco(c, 'estacao', 8, -13);
-    c.coin(-1, 2.5, -19.8).coin(1, 2.5, -19.8).coin(1.4, 2.6, -25.2);
+    c.hole(-1.6, 2.4, -23.8);
+    marco(c, 'cabo', 8.6, 0);
+    marco(c, 'estacao', 7.3, -15.4);
+    c.coin(-1, 2.25, -20.8).coin(1, 2.25, -20.8).coin(1.4, 2.4, -26.2);
   }),
   // Grande final: a calha passa por baixo da largada, faz dois loopings e salta para o estádio
-  H('Descida de bobsled', 4, c => {
-    const U = v => 1.1 * v * v,
-      reta = (L, dy) => [L, { dy, h: (u, v) => U(v) }];
+  H('Descida de bobsled', 3, c => {
+    const U = v => 1.1 * v * v;
     c.tee(0, 8, -1);
     const p = c
       .path(0, 8, 0, 0, 2.6)
@@ -251,12 +258,12 @@ export default [
       .go(2.5)
       .width(2, 1)
       .surf('ice')
-      .go(2.4, { h: (u, v) => U(v) * u * u * (3 - 2 * u) })
-      .go(...reta(4, -1.2));
+      .go(2.4, { h: (u, v) => U(v) * u * u * (3 - 2 * u) });
+    retaU(p, 4, -1.2, U);
     moedasU(c, curvaU(p, 50, 4.4, -0.28, U), -1, U);
-    curvaU(p, 40, 4.4, -0.22, U).go(...reta(2, -0.2));
+    retaU(curvaU(p, 40, 4.4, -0.22, U), 2, -0.2, U);
     moedasU(c, curvaU(p, 80, 4.4, -0.4, U), -1, U);
-    curvaU(p, 100, 4.4, -0.5, U).go(...reta(11, -1));
+    retaU(curvaU(p, 100, 4.4, -0.5, U), 11, -1, U);
     curvaU(p, 90, 4.4, -0.4, U)
       .go(2.4, { dy: -0.3, h: (u, v) => U(v) * (1 - u * u * (3 - 2 * u)) })
       .surf('grass')

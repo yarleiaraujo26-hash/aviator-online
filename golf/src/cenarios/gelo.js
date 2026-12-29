@@ -36,7 +36,7 @@ const [A, B, D] = [0x2f7f80, 0x3f9690, 0x266d72],
   FESTA = [0xffc65a, 0xff7a6b, 0x7fe3ff, 0xffe9b0];
 
 export function montar(ctx) {
-  const { cone, tronco, junta, pinta, bola, caixa, cilindro } = ctx.geo,
+  const { tronco, junta, pinta, bola, caixa, cilindro } = ctx.geo,
     { q, r, course, dist, altura } = ctx,
     T = ctx.THREE,
     C = new T.Color(),
@@ -76,8 +76,15 @@ export function montar(ctx) {
       const t = (x - gx) * fx + (z - gz) * fz;
       return t < 1 && t > -8 && Math.abs((x - gx) * fz - (z - gz) * fx) < folga;
     });
+  // Distância até a borda não basta: no meio de uma praça larga ela também é grande
+  const fora = (x, z, folga) =>
+    [0, 1, 2, 3, 4, 5, 6, 7, 8].every(i => {
+      const a = i * 0.785,
+        k = i ? folga : 0;
+      return !ctx.stage.chaoSob(x + Math.cos(a) * k, 90, z + Math.sin(a) * k, 200);
+    });
   // Lugar livre mais perto de um ponto, a pelo menos `raio + min` da pista
-  const acha = (ax, az, raio, min = 2.2, max = 13) => {
+  const acha = (ax, az, raio, min = 2.2, max = 13, larga = 0) => {
     let m = null;
     for (let k = 0; k < 260; k++) {
       const a = r() * 6.283,
@@ -85,10 +92,10 @@ export function montar(ctx) {
         x = ax + Math.cos(a) * d,
         z = az + Math.sin(a) * d,
         e = dist(x, z);
-      if (e < raio + min || e > raio + max || atras(x, z, raio + 2.4)) continue;
+      if (e < raio + min || e > raio + max || atras(x, z, raio + 2.4) || Math.hypot(x - ini[0], z - ini[2]) < larga) continue;
       if (course.decor.some(o => o.r && Math.hypot(o.x - x, o.z - z) < o.r + raio)) continue;
       const nota = d + Math.max(0, e - raio - min) * 0.4;
-      if (!m || nota < m.nota) m = { x, z, nota };
+      if ((!m || nota < m.nota) && fora(x, z, raio + min)) m = { x, z, nota };
     }
     if (m) reserva(m.x, m.z, raio);
     return m;
@@ -179,7 +186,7 @@ export function montar(ctx) {
         acende(caixa(0.04, 0.45, 0.6, -0.87, 0.95, s, LUZ), d.x, y, d.z);
         acende(caixa(0.5, 0.45, 0.04, s, 0.95, 1.02, LUZ), d.x, y, d.z);
       }
-      halos.push([d.x - 1, y + 1, d.z, 1.7, 0xffb45a]);
+      halos.push([d.x - 1, y + 1, d.z, 1.4, 0xffb45a]);
     },
     // Arquibancada com torcida, virada para o copo
     torcida(d) {
@@ -268,9 +275,9 @@ export function montar(ctx) {
   for (let i = 0; i < [3, 6, 7][q]; i++) {
     // a maior parte perto do copo e do meio da pista, para a vila aparecer durante a jogada
     const f = [1.05, 0.55, 1.2, 0.8, 0.3, 1.3, 0.7][i],
-      m = acha(ini[0] + dir[0] * f, ini[2] + dir[1] * f, 1.9, 2.6, 9);
+      m = acha(ini[0] + dir[0] * f, ini[2] + dir[1] * f, 1.9, 2.8, 9, 11);
     if (!m) continue;
-    const giro = vira(m.x, m.z, i % 2 ? meio : cup) + (r() - 0.5) * 0.5,
+    const giro = vira(m.x, m.z, ini) + (r() - 0.5) * 0.7,
       k = 1 + r() * 0.3,
       y = altura(m.x, m.z) - 0.1;
     poe(CASAS[i % 3], m.x, y, m.z, giro, k);
@@ -279,8 +286,8 @@ export function montar(ctx) {
       j = no(m.x, m.z, giro, k, 0, 0.8, 1.05),
       p = no(m.x, m.z, giro, k, 0, 0, 1.9);
     fumaca.push([c.x, c.y, c.z]);
-    halos.push([j.x, j.y, j.z, 1.7, 0xffb45a]);
-    poca.push([p.x, p.z, 2.4, 0xffa850]);
+    halos.push([j.x, j.y, j.z, 1.4, 0xffb45a]);
+    poca.push([p.x, p.z, 2.4, 0xffb978]);
   }
 
   // ---------- pista de patinação com pinguins ----------
@@ -295,7 +302,7 @@ export function montar(ctx) {
     }
     for (let i = 0; i < 4; i++)
       pinguins.push({ x: rink.x, y, z: rink.z, k: 0.95, tipo: 'patina', f: i * 1.571 + r() * 0.5, R: i % 2 ? 1.05 : 1.75 });
-    poca.push([rink.x, rink.z, 3.2, 0x8f86ff]);
+    poca.push([rink.x, rink.z, 3.2, 0x8f9cff]);
   }
 
   // ---------- bonecos de neve ----------
@@ -314,7 +321,7 @@ export function montar(ctx) {
   ]);
   for (let i = 0; i < [2, 4, 5][q]; i++) {
     const g = course.guide[Math.floor(((i + 0.6) / 5) * course.guide.length)],
-      m = acha(g[0], g[2], 0.6, 0.7, 3);
+      m = acha(g[0], g[2], 0.6, 0.7, 3, 5);
     if (m) poe(boneco, m.x, altura(m.x, m.z) - 0.05, m.z, vira(m.x, m.z, g), 0.8 + r() * 0.35);
   }
 
@@ -344,11 +351,11 @@ export function montar(ctx) {
   );
   for (let i = 0; i < [4, 8, 10][q]; i++) {
     const g = course.guide[Math.floor(r() * course.guide.length)],
-      m = acha(g[0], g[2], 0.5, 0.6, 5);
+      m = acha(g[0], g[2], 0.5, 0.6, 5, 5);
     if (!m) continue;
     const k = 0.7 + r() * 0.8;
     acende(cristal, m.x, altura(m.x, m.z) - 0.08, m.z, r() * 6, k);
-    poca.push([m.x, m.z, 1.5 * k, 0x3f9dff]);
+    poca.push([m.x, m.z, 1.5 * k, 0x6fb4ff]);
   }
 
   // ---------- luzes na beira da pista ----------
@@ -365,7 +372,7 @@ export function montar(ctx) {
     }
   }
   if (corda.length) {
-    const o = new T.InstancedMesh(new T.IcosahedronGeometry(0.052, 0), ctx.mat.luz(0xffffff), corda.length);
+    const o = new T.InstancedMesh(new T.OctahedronGeometry(0.056, 0), ctx.mat.luz(0xffffff), corda.length);
     corda.forEach((p, i) => {
       o.setMatrixAt(i, M.makeTranslation(...p));
       o.setColorAt(i, C.set(FESTA[i % 4]));
@@ -388,26 +395,28 @@ export function montar(ctx) {
         z = p.p[2] + p.o[2] * 0.95;
       s += Math.hypot(p.p[0] - a.p[0], p.p[2] - a.p[2]);
       if (s < 5.5 || p.u[1] < 0.9 || p.p[1] - ctx.yChao > 2) continue;
-      if (dist(x, z) < 0.8 || !ctx.livre(x, z, 0.5) || atras(x, z, 0.9)) continue;
+      if (dist(x, z) < 0.8 || !ctx.livre(x, z, 0.5) || atras(x, z, 0.9) || !fora(x, z, 0.5)) continue;
       s = 0;
       const y = altura(x, z);
       poe(poste, x, y, z);
       acende(lampada, x, y, z);
-      halos.push([x, y + 1.42, z, 0.85, 0xffb760]);
-      poca.push([x, z, 1.9, 0xffa850]);
+      halos.push([x, y + 1.42, z, 0.6, 0xffb760]);
+      poca.push([x, z, 1.9, 0xffb978]);
     }
   }
 
   // ---------- floresta ----------
-  const pinheiro = junta([
-    tronco(0.16, 0.8, 0x5d3a34),
-    cone(1.15, 1.6, 1.4, D),
-    cone(0.92, 1.4, 2.2, A),
-    cone(0.62, 1.2, 3, B),
-    cone(0.66, 0.7, 2.62, NEVE),
-    cone(0.42, 0.75, 3.3, NEVE),
-    cone(0.9, 0.55, 1.95, NEVE),
-  ]);
+  // cones sem fundo: ninguém vê, e são a maior parte dos triângulos do cenário
+  const saia = (raio, h, y, cor) => pinta(new T.ConeGeometry(raio, h, 7, 1, true).translate(0, y, 0), cor),
+    pinheiro = junta([
+      tronco(0.16, 0.8, 0x5d3a34),
+      saia(1.15, 1.6, 1.4, D),
+      saia(0.92, 1.4, 2.2, A),
+      saia(0.62, 1.2, 3, B),
+      saia(0.66, 0.7, 2.62, NEVE),
+      saia(0.42, 0.75, 3.3, NEVE),
+      saia(0.9, 0.55, 1.95, NEVE),
+    ]);
   ctx.instancia(
     pinheiro,
     ctx.sorteia(125, { min: 4.6, escala: [0.8, 1.7] }).filter(p => dist(p.x, p.z) > 12 || !atras(p.x, p.z, 2)),
@@ -421,7 +430,7 @@ export function montar(ctx) {
   brilhos(ctx, poca, true);
   if (q) brilhos(ctx, halos, false);
   if (fumaca.length) chamine(ctx, fumaca);
-  ctx.ar({ n: 380, tam: [0.02, 0.05], vel: [0.25, -0.95, 0.1], ondula: 0.5, opaco: 0.95 });
+  ctx.ar({ n: 380, tam: [0.012, 0.032], vel: [0.25, -0.95, 0.1], ondula: 0.5, opaco: 0.8 });
 }
 
 // ---------- texturas (guardadas entre buracos) ----------
@@ -552,7 +561,7 @@ function brilhos(ctx, lista, chao) {
     cartoes(T, { a: [a, 4], c: [c, 3] }),
     {
       side: T.DoubleSide,
-      blending: T.AdditiveBlending,
+      blending: chao ? T.NormalBlending : T.AdditiveBlending, // na neve clara, somar estoura para branco
       polygonOffset: chao,
       polygonOffsetFactor: -4,
       polygonOffsetUnits: -4,
@@ -563,7 +572,7 @@ function brilhos(ctx, lista, chao) {
             ? 'vec4 q=viewMatrix*vec4(a.xyz+vec3(position.x,0.,position.y)*a.w,1.);'
             : 'vec4 q=viewMatrix*vec4(a.xyz,1.);q.xy+=position.xy*a.w;q.z+=.25;'
         }gl_Position=projectionMatrix*q;}`,
-      fragmentShader: `varying vec2 u;varying vec3 k;void main(){float r=max(0.,1.-length(u));gl_FragColor=vec4(k*r*r*${chao ? '.42' : '.5'},1.);${FIM}}`,
+      fragmentShader: `varying vec2 u;varying vec3 k;void main(){float r=max(0.,1.-length(u));gl_FragColor=${chao ? 'vec4(k*1.15,r*(2.-r)*.5)' : 'vec4(k*r*r*.4,1.)'};${FIM}}`,
     },
     chao ? 1 : 3,
   );
@@ -664,7 +673,7 @@ function teleferico(ctx, poe, matriz, marcos) {
 function bando(ctx, lista, matriz) {
   const T = ctx.THREE,
     { junta, pinta, caixa } = ctx.geo,
-    corpo = (R, sx, sy, sz, y, z, cor) => pinta(new T.SphereGeometry(R, 8, 6).scale(sx, sy, sz).translate(0, y, z), cor),
+    corpo = (R, sx, sy, sz, y, z, cor) => pinta(new T.SphereGeometry(R, 7, 5).scale(sx, sy, sz).translate(0, y, z), cor),
     g = junta([
       corpo(0.3, 0.95, 1.3, 0.85, 0.42, 0, 0x2c3560),
       corpo(0.26, 0.85, 1.25, 0.7, 0.4, 0.1, NEVE),
