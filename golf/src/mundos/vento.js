@@ -75,11 +75,11 @@ export default [
     c.path(0, 0, 0, 0, 3)
       .cap()
       .go(4)
-      .arena(4.2, null, { bowl: { r: 3.8, d: -0.95, flat: 1.75 }, h: 0.5 });
+      .arena(4.2, null, { bowl: { r: 3.8, d: -1.05, flat: 1.6 }, h: 0.5 });
     const [x, y, z] = c.guide.pop();
     c.hole(x, y, z);
     // coroa de pedras atrás do copo: segura no alto quem chega forte demais
-    for (const g of [-76, -46, -15, 15, 46, 76])
+    for (const g of [-70, -35, 0, 35, 70])
       c.cyl(x + 1.62 * Math.sin(rad(g)), y - 0.08, z - 1.62 * Math.cos(rad(g)), 0.34, 0.5 + 0.12 * Math.cos(rad(g * 3)));
     c.coin(x - 1.5, 0, z - 3.4)
       .coin(x, 0, z - 3.72)
