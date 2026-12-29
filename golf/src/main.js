@@ -706,6 +706,8 @@ function tick(dt) {
 let raf = true,
   cpu = 0; // segundos que o último quadro custou ao processador
 function loop(t) {
+  // pedido antes de tudo: um erro em um quadro não pode congelar o jogo
+  requestAnimationFrame(loop);
   const dt = Math.min(0.1, (t - prevT) / 1000 || 0);
   prevT = t;
   if (raf) {
@@ -715,7 +717,6 @@ function loop(t) {
     tick(stage.segura && !net ? 1e-4 : dt);
     cpu = (performance.now() - a) / 1000;
   }
-  requestAnimationFrame(loop);
 }
 Promise.all([document.fonts?.load('20px Lilita'), document.fonts?.load('800 20px Nunito')]).finally(() => (home(), abreLink()));
 stage.aoPintar = () => document.getElementById('abre')?.remove();

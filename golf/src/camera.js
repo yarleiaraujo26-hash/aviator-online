@@ -122,7 +122,7 @@ export class Camera {
       hs = Math.hypot(vs.x, vs.z),
       lead = hs > 0.01 ? Math.min(0.3, 2.6 / hs) : 0;
     // enquanto a bola está no tubo a câmera já vai para a saída
-    const a = q.tele ? q.tele.q.to : q.p,
+    const a = q.tele?.q.to || q.p, // bola de outro jogador na sala: a rede não diz qual é o tubo
       u0 = this.course.bounds,
       // bola que voou para fora: a câmera fica na pista em vez de ir atrás dela no mato
       gx = lim(a[0] + vs.x * lead, u0.x0 - 1.5, u0.x1 + 1.5),
