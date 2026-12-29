@@ -28,7 +28,15 @@ s = re.sub(r'versionName "[^"]*"', 'versionName "1.%s"' % v, s)
 open(g, 'w').write(s)
 P
 [ -f "$CHAVE" ] || keytool -genkeypair -keystore "$CHAVE" -storepass "$SENHA" -keypass "$SENHA" -alias tacada -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Tacada Real"
-(cd android && chmod +x gradlew && ${GRADLE:-./gradlew} --no-daemon -q assembleRelease)
+# ESPELHO=1: baixa as bibliotecas pelo espelho do Google quando o Maven Central recusa por excesso de pedidos
+cat > android/espelho.gradle <<'G'
+if (System.getenv('ESPELHO')) {
+  def troca = { r -> r.all { if (it.hasProperty('url') && it.url.toString().contains('repo.maven.apache.org')) it.url = 'https://maven-central.storage-download.googleapis.com/maven2/' } }
+  settingsEvaluated { s -> troca(s.pluginManagement.repositories) }
+  allprojects { p -> troca(p.buildscript.repositories); troca(p.repositories) }
+}
+G
+(cd android && chmod +x gradlew && ${GRADLE:-./gradlew} --no-daemon -q --init-script espelho.gradle assembleRelease)
 B="$ANDROID_HOME/build-tools/36.0.0"
 "$B/zipalign" -f -p 4 android/app/build/outputs/apk/release/app-release-unsigned.apk tacada-real.apk
 "$B/apksigner" sign --ks "$CHAVE" --ks-pass "pass:$SENHA" --ks-key-alias tacada tacada-real.apk
