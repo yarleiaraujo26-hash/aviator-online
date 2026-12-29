@@ -1,7 +1,8 @@
 // Mede o custo de cada buraco nos 3 níveis gráficos e acusa o que passa do orçamento de src/cenarios/LEIA.md.
-// Uso: node tools/custo.cjs [buracos] [--nivel=0,1,2] [--json=saida.json] [--fotos=pasta] [--html=arquivo] [--tudo] [--detalhe] [--memoria]
+// Uso: node tools/custo.cjs [buracos] [--nivel=0,1,2] [--json=saida.json] [--fotos=pasta] [--html=arquivo] [--tudo] [--detalhe] [--cenas] [--memoria]
 //   buracos: "12", "0-9,31" ou o id de um mundo. --tudo lista também o que está dentro do orçamento.
 //   --detalhe lista cada chamada do olhar com mais chamadas.
+//   --cenas mede sobrevoo, comemoração, replay e pódio (5 buracos, ou os que forem dados), com 10% de tolerância.
 //   --memoria troca o buraco 30 vezes e joga 10 partidas curtas, e mostra o que cresceu.
 // Chamadas e triângulos são o pior de 4 olhares de jogo (saída, 1/3, 2/3 e copo) e somam o mapa de sombra.
 // A vista de cima (tecla C) mostra o buraco inteiro e sai em coluna própria, com 10% de tolerância.
@@ -146,6 +147,110 @@ async function filho({ lista, niveis, fotos, html, detalhe }) {
   process.send({ out, erros }, () => process.exit(0));
 }
 
+// roda na página: sobrevoo, embocada de primeira com comemoração e replay, e pódio de 3, contando cada quadro
+async function cenas({ i, fotos }) {
+  const g = window.__g,
+    st = g.stage,
+    r = st.r,
+    gl = r.getContext(),
+    out = { i, nome: g.HOLES[i].name },
+    nomes = ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'clear'];
+  for (const n of nomes) gl[n] = () => {};
+  g.cena.solta();
+  g.act.train(i);
+  const m = g.match,
+    cn = g.cena;
+  out.fotos = {};
+  const roda = (nome, max, vivo) => {
+    const o = (out[nome] = { ch: 0, tri: 0, quadros: 0, pico: 0 });
+    let pior;
+    for (let k = 0; k < max && vivo(); k++) {
+      const a = performance.now();
+      g.tick(1 / 30);
+      o.pico = Math.max(o.pico, k ? performance.now() - a : 0);
+      o.quadros++;
+      if (r.info.render.calls > o.ch) {
+        o.ch = r.info.render.calls;
+        pior = k;
+      }
+      o.tri = Math.max(o.tri, r.info.render.triangles);
+      if (fotos && k === (fotos[nome] ?? 40)) {
+        for (const n of nomes) delete gl[n];
+        st.pos ? st.pos.desenha(r, st.scene, st.cam) : r.render(st.scene, st.cam);
+        out.fotos[nome] = r.domElement.toDataURL('image/jpeg', 0.85);
+        for (const n of nomes) gl[n] = () => {};
+      }
+    }
+    o.pior = pior;
+  };
+  r.info.autoReset = false;
+  // a transição desenha a cena velha uma vez a mais, num quadro só: fica fora da conta
+  const quadro = st.frame;
+  st.frame = function (...a) {
+    r.info.reset();
+    return quadro.apply(st, a);
+  };
+  roda('sobrevoo', 300, () => m.phase === 'intro');
+  // bola a um metro do copo, rolando para ele
+  const b = m.me.ball,
+    c = m.course.cup,
+    G = m.course.guide.at(-2),
+    d = Math.hypot(G[0] - c[0], G[2] - c[2]) || 1;
+  b.p[0] = c[0] + ((G[0] - c[0]) / d) * 1;
+  b.p[1] = c[1] + 0.17;
+  b.p[2] = c[2] + ((G[2] - c[2]) / d) * 1;
+  for (let k = 0; k < 20; k++) g.tick(1 / 60);
+  m.hit(m.me, Math.atan2(c[0] - b.p[0], -(c[2] - b.p[2])), 0.22);
+  for (let k = 0; k < 150 && !cn.anima.festa; k++) g.tick(1 / 60);
+  roda('comemoracao', 200, () => cn.anima.festa);
+  for (let k = 0; k < 20 && !cn.replay.on; k++) g.tick(1 / 60);
+  roda('replay', 400, () => cn.replay.on);
+  // pódio com três bolas
+  for (const n of ['r1', 'r2']) {
+    st.addBall(n, 'classica', true, 'Rival', '#f0463c');
+    m.players.push({ ...m.me, me: false, id: n, name: 'Rival', color: '#f0463c' });
+  }
+  cn.podio.comeca(m, () => {});
+  roda('podio', 130, () => cn.podio.cena);
+  cn.podio.zera();
+  delete st.frame;
+  r.info.autoReset = true;
+  for (const n of nomes) delete gl[n];
+  return out;
+}
+async function medeCenas(html, fotos, so) {
+  const { abrir } = require('./jogo.cjs'),
+    j = await abrir({ ...(html ? { html: path.resolve(html) } : {}), largura: fotos ? 960 : 320, altura: fotos ? 540 : 180 });
+  if (fotos) fs.mkdirSync(fotos, { recursive: true });
+  let ruins = 0;
+  for (const q of [0, 1, 2]) {
+    console.log(`\n${NOME[q]}: até ${LIM.ch[q]} chamadas e ${LIM.tri[q] / 1e3} mil triângulos (chamadas, triângulos, pico de CPU em ms)`);
+    await j.p.evaluate(q => {
+      __g.P.set.auto = 0;
+      __g.stage.setQuality(q);
+      __g.stage.ritmo = () => {};
+    }, q);
+    for (const i of so || [2, 12, 23, 31, 45]) {
+      const o = await j.p.evaluate(cenas, { i, fotos: fotos && {} });
+      for (const [k, d] of Object.entries(o.fotos)) fs.writeFileSync(`${fotos}/${i}-${q}-${k}.jpg`, Buffer.from(d.split(',')[1], 'base64'));
+      console.log(
+        '  ' +
+          o.nome.slice(0, 20).padEnd(20) +
+          ['sobrevoo', 'comemoracao', 'replay', 'podio']
+            .map(k => {
+              const c = o[k],
+                mal = c.ch > LIM.ch[q] * 1.1 || c.tri > LIM.tri[q] * 1.1 || !c.quadros;
+              ruins += mal;
+              return `${k} ${c.ch} ${(c.tri / 1e3).toFixed(0)}k ${c.pico.toFixed(0)}${mal ? '!' : ''}`.padEnd(27);
+            })
+            .join(''),
+      );
+    }
+  }
+  await j.fim();
+  process.exit(ruins || j.erros.length ? 1 : 0);
+}
+
 async function memoria(html) {
   const { abrir } = require('./jogo.cjs'),
     j = await abrir({ ...(html ? { html: path.resolve(html) } : {}), largura: 480, altura: 270 }),
@@ -275,4 +380,13 @@ async function pai() {
 }
 if (arg('filho')) process.once('message', m => filho(m).catch(e => (console.error(e), process.exit(1))));
 else if (arg('memoria')) memoria(arg('html'));
+else if (arg('cenas'))
+  medeCenas(
+    arg('html'),
+    arg('fotos') && path.resolve(arg('fotos')),
+    process.argv
+      .find(x => /^\d+(,\d+)*$/.test(x))
+      ?.split(',')
+      .map(Number),
+  );
 else pai();

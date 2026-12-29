@@ -62,7 +62,7 @@ class Ossos extends THREE.Skeleton {
   }
 }
 
-function lotes(W, sombra) {
+function lotes(W, sombra, onde = W) {
   const G = new Map(),
     ossos = [W];
   W.updateMatrixWorld(true);
@@ -164,7 +164,7 @@ function lotes(W, sombra) {
     s.receiveShadow = o.receiveShadow;
     s.frustumCulled = false;
     if (!i) g.addEventListener('dispose', () => E.dispose());
-    W.add(s);
+    onde.add(s);
   });
 }
 
@@ -372,6 +372,7 @@ export class Enxuga {
     W.traverse(o => o.material?.isMeshBasicMaterial && (o.material.forceSinglePass = true));
     lotes(W, q > 0);
     separa(W);
+    this.W = W;
     this.sombra = q > 0;
     this.podas = [];
     W.traverse(o => {
@@ -385,6 +386,10 @@ export class Enxuga {
     this.p = new THREE.Vector3(1e9, 0, 0);
     this.d = new THREE.Vector3();
     this.f = 0;
+  }
+  // junta as malhas de um grupo criado depois do buraco (pódio), já posto na cena
+  junta(g) {
+    lotes(g, this.sombra, this.W);
   }
   // tudo de volta à lista, para quem precisa ler o cenário inteiro (espaco.js); o quadro seguinte poda de novo
   inteiro() {

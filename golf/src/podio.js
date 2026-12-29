@@ -45,8 +45,10 @@ export class Podio {
         k = 1 + 0.16 * Math.sin(a.getX(i) * 5 + y * 4) * Math.cos(a.getZ(i) * 4);
       if (y < 1.2) a.setXYZ(i, a.getX(i) * k, y, a.getZ(i) * k);
     }
-    rocha.computeVertexNormals();
-    poe(rocha, std(L.skirt, { flatShading: true }), 0, -1.42, 0);
+    // facetada pela normal, e não pelo material: assim entra no mesmo lote do resto
+    const facetas = rocha.toNonIndexed();
+    facetas.computeVertexNormals();
+    poe(facetas, std(L.skirt), 0, -1.42, 0);
     this.l = rk.map((p, i) => {
       const [x, h, c, c2] = D[i],
         q = new THREE.Group();
@@ -68,6 +70,7 @@ export class Podio {
       return { p, h, q, b, t0: calmo() ? 0 : [1.15, 0.65, 0.2][i] - (rk.length === 2 ? 0.4 : 0), foi: false };
     });
     s.world.add(g);
+    s.enxuga?.junta(g);
     for (const e of s.balls.values()) {
       e.o.visible = false;
       if (e.tag) e.tag.visible = false;
