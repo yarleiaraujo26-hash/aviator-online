@@ -20,7 +20,6 @@ import {
   esc,
   extrasFinal,
   fmt,
-  gramado,
   janela,
   layer,
   plural,
@@ -31,7 +30,7 @@ import { MODE, feeOf } from './inicio.js';
 import { nomeTecla, tecla } from '../acesso/teclas.js';
 
 const pr = n => n + 'º',
-  temaDe = m => (m.info.theme ? m.info.theme : m.course.theme);
+  temaDe = m => m.info.theme || m.course.theme;
 
 // ----- adversários -----
 export function versus(players, cores, ti, mode) {

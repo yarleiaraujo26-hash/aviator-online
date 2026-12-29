@@ -417,8 +417,7 @@ export default [
       .width(2.6, 0.8)
       .curve(90, 2.2)
       .go(1.2);
-    const y = 2 * sobe,
-      G = [p.p[0] + Math.sqrt(2.7 ** 2 - 1.3 ** 2), p.p[2]],
+    const G = [p.p[0] + Math.sqrt(2.7 ** 2 - 1.3 ** 2), p.p[2]],
       M = c.mouth(0, zM, R, rumo, 1.3),
       alvo = Math.atan2(M[0] - G[0], G[1] - M[1]) / RAD;
     p.arena(2.7, null, { open: [[alvo, 1.5]] }).cup(0.7, -0.6);

@@ -76,7 +76,7 @@
 }
 /* comemoração em degraus: o texto cresce e doura conforme a jogada */
 #big[data-grau] .big > div {
-  animation: festa 0.5s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+  animation: festeja 0.5s cubic-bezier(0.2, 1.5, 0.4, 1) both;
 }
 #big[data-grau='2'] .big {
   color: #d8ffe2;
@@ -86,7 +86,7 @@
   color: #ffe06a;
   font-size: clamp(56px, 8.6vw, 124px);
 }
-@keyframes festa {
+@keyframes festeja {
   from {
     transform: scale(0.3) rotate(-7deg);
     opacity: 0;

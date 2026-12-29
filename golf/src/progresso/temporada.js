@@ -1,5 +1,5 @@
 // Trilha de temporada, gratuita. Uma por mês do calendário local; o tema se repete a cada seis meses.
-import { P, da, save, tem, VISUAIS } from '../meta.js';
+import { P, da, save, VISUAIS } from '../meta.js';
 
 export const TEMAS = [
   { nome: 'Jardim em Flor', c: ['#ffd9e8', '#ff8fbd', '#c23a76'] },
@@ -119,7 +119,6 @@ export function receberTudo() {
     }
   return out;
 }
-export const jaTem = r => r.visual && tem(...r.visual);
 export const vira = () => {
   const d = new Date();
   return '1º de ' + new Date(d.getFullYear(), d.getMonth() + 1, 1).toLocaleDateString('pt-BR', { month: 'long' });

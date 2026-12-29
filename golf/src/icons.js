@@ -15,22 +15,12 @@ export const I = {
   ball: s(
     '<circle cx="12" cy="12" r="9.5" fill="currentColor"/><g fill="var(--hole,#fff)" opacity=".75"><circle cx="9" cy="8" r="1.2"/><circle cx="13.5" cy="7" r="1.2"/><circle cx="7.5" cy="12" r="1.2"/><circle cx="12" cy="11.5" r="1.2"/><circle cx="16.5" cy="11" r="1.2"/><circle cx="10.5" cy="16" r="1.2"/><circle cx="15" cy="15.5" r="1.2"/></g>',
   ),
-  shop: s(
-    '<path d="M3 9l1.5-6h15L21 9a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z" fill="currentColor"/><path d="M5 13v8h14v-8" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M10 21v-5h4v5" fill="currentColor"/>',
-  ),
-  list: s(
-    '<rect x="4" y="3" width="16" height="19" rx="3" fill="currentColor"/><path d="M7.5 9l1.5 1.5L12 7.5M7.5 15.5L9 17l3-3M14 9.5h3M14 16h3" stroke="var(--hole,#fff)" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
-  ),
   target: s(
     '<circle cx="12" cy="12" r="10" fill="currentColor"/><circle cx="12" cy="12" r="6.5" fill="var(--hole,#fff)"/><circle cx="12" cy="12" r="3.3" fill="currentColor"/>',
-  ),
-  globe: s(
-    '<circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M2.5 12h19M12 2.5c-6 5.5-6 13.5 0 19 6-5.5 6-13.5 0-19z" fill="none" stroke="currentColor" stroke-width="2"/>',
   ),
   flag: s(
     '<path d="M6 22V3" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M7 3l12 4.5L7 12z" fill="currentColor"/>',
   ),
-  bolt: s('<path d="M14 1L4 14h6l-2 9 11-14h-7z" fill="currentColor"/>'),
   vs: s(
     '<path d="M3 5l4 13L11 5M20.5 7c-1-2-6-2.5-6 .7 0 3.5 6.3 2.3 6.3 6.2 0 4-6 3.8-7.3 1" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>',
   ),
@@ -39,11 +29,7 @@ export const I = {
   ),
   x: s('<path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/>'),
   pause: s('<path d="M7 4v16M17 4v16" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/>'),
-  clock: s(
-    '<circle cx="12" cy="13" r="9" fill="currentColor"/><path d="M12 8v5l3.5 2" stroke="var(--hole,#fff)" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M9 1.5h6" stroke="currentColor" stroke-width="2.6"/>',
-  ),
   chat: s('<path d="M3 4h18v13H11l-5 5v-5H3z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>'),
-  back: s('<path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>'),
   check: s(
     '<path d="M4 13l5.5 5.5L20 6.5" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>',
   ),
@@ -53,18 +39,12 @@ export const I = {
   full: s(
     '<path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
   ),
-  arrow: s(
-    '<path d="M12 21V4M5 11l7-7 7 7" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>',
-  ),
   crown: s(
     '<path d="M3 19.5 1.6 7.2l6 4.2L12 3.4l4.4 8 6-4.2L21 19.5z" fill="#ffc928" stroke="#14233f" stroke-width="1.6" stroke-linejoin="round"/><path d="M4 16.6h16" stroke="#d98f06" stroke-width="2"/>',
   ),
   star: s('<path d="M12 1.8l3 6.6 7.2.8-5.4 4.8 1.6 7.1L12 17.4l-6.4 3.7 1.6-7.1L1.8 9.2 9 8.4z" fill="currentColor"/>'),
   up: s('<path d="M12 5l8 11H4z" fill="currentColor"/>'),
   down: s('<path d="M12 19L4 8h16z" fill="currentColor"/>'),
-  pencil: s(
-    '<path d="M4 20l1.2-5L16 4.2a2 2 0 0 1 2.8 0l1 1a2 2 0 0 1 0 2.8L9 18.8z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>',
-  ),
   // ilustrações coloridas, para usar grandes
   iColecao: s(
     '<path d="M36 5 21 34" stroke="#14233f" stroke-width="4" stroke-linecap="round"/><path d="M36 5l-5.4 10.4" stroke="#f0463c" stroke-width="6.4" stroke-linecap="round"/><path d="M6 32h17l2.4 3-1.6 8H11q-5 0-5-5.4z" fill="#2f8bff"/><path d="M6 32h17l2.4 3H6z" fill="#8cc4ff"/><circle cx="36" cy="37" r="7.4" fill="#fff" stroke="#14233f" stroke-width="2"/><g fill="#c3cfde"><circle cx="34" cy="35" r="1.1"/><circle cx="38" cy="35" r="1.1"/><circle cx="36" cy="38.4" r="1.1"/></g>',
@@ -122,8 +102,6 @@ export const I = {
 
 // Cada taco tem a sua cabeça; id desconhecido usa a de bloco. Desenhadas de lado, com o cabo saindo por cima.
 const CAB = {
-  bloco: (a, b) =>
-    `<path d="M10 84h46l8 6-4 22H22q-12 0-12-13z" fill="${a}"/><path d="M10 84h46l8 6H10z" fill="#fff" opacity=".35"/><path d="M20 101h28" stroke="${b}" stroke-width="6" stroke-linecap="round"/>`,
   raiz: (a, b) =>
     `<rect x="8" y="82" width="56" height="30" rx="7" fill="${a}"/><path d="M8 89q0-7 7-7h42q7 0 7 7z" fill="#fff" opacity=".22"/><path d="M8 96q14-6 28 0t28-1M8 104q16-5 30 0t26-1" stroke="#0003" stroke-width="2.4" fill="none"/><rect x="50" y="82" width="8" height="30" fill="${b}"/>`,
   pedalada: (a, b) =>

@@ -871,7 +871,7 @@ export class Stage {
       return r;
     };
     const inside = (x, z) => {
-      for (const [i, [px, pz]] of fp.entries()) if (Math.abs(px - x) < 0.8 && Math.abs(pz - z) < 0.8) return true;
+      for (const [px, pz] of fp) if (Math.abs(px - x) < 0.8 && Math.abs(pz - z) < 0.8) return true;
       return false;
     };
     const hill = (x, z, d) => {

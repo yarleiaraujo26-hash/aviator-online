@@ -39,7 +39,6 @@
   --g2: #79c343;
   --mur: #a8482f;
   --saia: #6b3a22;
-  --terra: #4f9a3d;
   --xadrez: conic-gradient(var(--g1) 25%, var(--g2) 0 50%, var(--g1) 0 75%, var(--g2) 0) 0 0/64px 64px;
 }
 * {

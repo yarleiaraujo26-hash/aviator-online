@@ -1,5 +1,4 @@
 // Peças comuns de interface: janela, abas, linha, barra, cartão, registro de telas, foco e teclado. Guia em LEIA.md.
-import { P } from '../meta.js';
 import * as A from '../audio.js';
 import { LOOK, ballTexture } from '../render.js';
 import { HOLES } from '../holes.js';
@@ -8,7 +7,7 @@ import { calmo } from '../acesso/calmo.js';
 import { fala } from '../acesso/leitor.js';
 
 const T = __THUMBS__;
-// Ponte com main.js, que preenche G com match, net, room, ctx, scr, demo, run, meP, startDemo...
+// Ponte com main.js, que preenche G com match, net, ctx, scr, demo, run, meP, startDemo...
 export const G = {};
 export const ui = document.getElementById('ui'),
   $ = (q, r = ui) => r.querySelector(q),
@@ -88,7 +87,7 @@ export const hex = n => '#' + n.toString(16).padStart(6, '0');
 // Cores do gramado de um mundo, para o topo da janela combinar com a pista.
 export const gramado = tema => {
   const l = LOOK[tema];
-  return l ? `--g1:${hex(l.g1)};--g2:${hex(l.g2)};--mur:${hex(l.wall)};--saia:${hex(l.skirt)};--terra:${hex(l.land)}` : '';
+  return l ? `--g1:${hex(l.g1)};--g2:${hex(l.g2)};--mur:${hex(l.wall)};--saia:${hex(l.skirt)}` : '';
 };
 export const im = i => (T[i] ? `background-image:url(${T[i]})` : `background:${hex(LOOK[HOLES[i].theme].g1)}`);
 const bolas = {};

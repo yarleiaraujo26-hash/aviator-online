@@ -8,7 +8,6 @@ import { soSombra } from '../visual/enxuga.js';
 import { ruido, canvasTex } from '../visual/texturas.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
-  UP = V(0, 1, 0),
   M = new THREE.Matrix4(),
   Q = new THREE.Quaternion(),
   E = new THREE.Euler(),

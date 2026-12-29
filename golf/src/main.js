@@ -1,7 +1,7 @@
-import { Stage, LOOK, BALLS, TRAILS, ballTexture } from './render.js';
+import { Stage, BALLS, TRAILS } from './render.js';
 import { Match, COLORS, COIN } from './match.js';
 import { HOLES, THEMES, holesOf, adianta } from './holes.js';
-import { escolher, adapta, persona } from './rivais.js';
+import { escolher, persona } from './rivais.js';
 import { Course, BALL_R } from './course.js';
 import { Controle } from './controle.js';
 import { Cena } from './cena.js';
@@ -10,8 +10,8 @@ import * as M from './meta.js';
 import { P } from './meta.js';
 import * as A from './audio.js';
 import * as Som from './som/ligacao.js';
-import { G, $, act, ui, B, bola, layer, drop, modal, toast, esc, coin, plural, tempo } from './telas/base.js';
-import { MODE, feeOf, home } from './telas/inicio.js';
+import { G, $, act, ui, B, layer, drop, modal, toast, esc, coin, plural, tempo } from './telas/base.js';
+import { feeOf, home } from './telas/inicio.js';
 import { hud, bars, placar, versus, nomeDe } from './telas/partida.js';
 import { loot } from './telas/premios.js';
 import * as Fatos from './progresso/fatos.js';
@@ -627,8 +627,7 @@ function tick(dt) {
     stage.frame(dt, 0);
     return;
   }
-  const m = match,
-    me = m.me;
+  const m = match;
   if (!paused()) m.update(dt);
   if (match !== m) return;
   if (!demo) Fatos.quadro(m);
