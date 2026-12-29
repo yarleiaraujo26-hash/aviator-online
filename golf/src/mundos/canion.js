@@ -127,7 +127,7 @@ export default [
     c.decor.push({ type: 'aro', x: 2.7, y: 0, z: -8.7, r: 0.75, cor: 0xff9d2e });
     c.way([0, -0.5, -4.6], [-2.6, -1.6, -14.6], [-1.4, -1.6, -16.6]).hole(2.4, -1.6, -18.2);
   }),
-  H('Elevador de carga', 4, c => {
+  H('Elevador de carga', 5, c => {
     c.tee(-1.8, 0, -1);
     c.path(-1.8, 0, 0, 0, 2.4).cap().go(3).end();
     c.rect(-3.4, -7.6, 3.4, -3, 0, {

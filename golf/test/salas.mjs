@@ -144,11 +144,8 @@ const testes = {
       ant = a.j.holes;
       for (let i = 0; i < 3; i++) {
         await a.vale();
-        const f = todos([a, b], 'close'),
-          rel = b.espera('relogio');
+        const f = todos([a, b], 'close');
         await a.joga(1);
-        const fim = (await rel).fim;
-        assert(fim < b.j.fim && fim - Date.now() > 40000, 'o teto depois do primeiro não valeu');
         await b.joga(3);
         const [x, y] = await f;
         assert.deepEqual(x, y);
@@ -172,7 +169,11 @@ const testes = {
         vivos = c.slice(0, 6 - i);
       // o último da lista sempre usa mais tacadas; com todos parados a sala fecha assim que ele não alcança ninguém
       await Promise.all(vivos.map((x, k) => (k === vivos.length - 1 ? 0 : x.joga(1))));
-      vivos.at(-1).manda('pos', [[vivos.at(-1).eu, ...est(vivos.at(-1).T)]]);
+      // ainda dá para empatar sem ter batido: só fecha depois que a primeira dele para fora do copo
+      const u = vivos.at(-1);
+      u.bate();
+      await dorme(60);
+      u.manda('pos', [[u.eu, ...est(u.T)]]);
       const r = (await f)[0];
       assert.equal(r.ps.find(p => p.id === vivos.at(-1).eu).fora, i + 1);
       assert.equal(r.last, i === 4);
@@ -185,7 +186,7 @@ const testes = {
       c.map(x => x.eu),
     );
   },
-  async 'Corrida: pontos pela ordem do tempo, quem não termina fica em zero'(S) {
+  async 'Corrida: pontos por menos tacadas, mesmo chegando depois; quem não termina fica em zero'(S) {
     const c = await mesa(S, 3, { mode: 'rush', n: 3 });
     await comeca(c);
     await c[0].vale();
@@ -195,7 +196,52 @@ const testes = {
     await c[0].joga(1);
     await c[2].joga(1, { desiste: true });
     const g = Object.fromEntries((await f).ps.map(p => [p.id, p.gain]));
-    assert.deepEqual([g[c[1].eu], g[c[0].eu], g[c[2].eu]], [10, 7, 0]);
+    assert.deepEqual([g[c[1].eu], g[c[0].eu], g[c[2].eu]], [7, 10, 0]);
+  },
+  async 'empate vai ao desempate, uma tacada cada, e vence a bola mais perto'(S) {
+    const c = await mesa(S, 3, { mode: 'classic', n: 3 }),
+      [a, b, x] = c;
+    await comeca(c);
+    for (let i = 0; i < 3; i++) {
+      await a.vale();
+      const f = todos(c, 'close');
+      await Promise.all([a.joga(2), b.joga(2), x.joga(3)]);
+      const [r] = await f;
+      assert.equal(r.last, false);
+      assert.deepEqual(r.vai?.ps?.slice().sort(), i === 2 ? [a.eu, b.eu].sort() : undefined);
+      const h = todos(c, 'hole');
+      c.forEach(q => q.manda('segue'));
+      await h;
+    }
+    assert(golf.DESEMPATES.includes(a.j.des.hole));
+    await a.vale();
+    const perto = d => {
+        const e = est(1);
+        e[14] = d;
+        return e;
+      },
+      f = todos(c, 'close');
+    for (const [q, d] of [
+      [a, 5],
+      [b, 1.5],
+    ]) {
+      const T0 = q.T;
+      q.bate(q.eu, T0);
+      const no = q.espera('corrige');
+      q.bate(q.eu, T0 + 0.3);
+      await no;
+      const e = perto(d);
+      e[0] = q.T + 0.35;
+      q.manda('pos', [[q.eu, ...e]]);
+      q.manda('done', { id: q.eu, i: q.j.i, strokes: 1, t: q.T + 0.4, gaveUp: true });
+    }
+    // quem não empatou só assiste
+    const no = x.espera('corrige', undefined, 300).catch(() => 'calado');
+    x.bate();
+    assert.equal(await no, 'calado');
+    const [r] = await f;
+    assert.equal(r.last, true);
+    assert.deepEqual(r.ordem, [b.eu, a.eu, x.eu]);
   },
   async 'sala cheia, código errado, Duelo com 2 e regras de entrada'(S) {
     const c = await mesa(S, 6),
@@ -446,7 +492,7 @@ const testes = {
     assert.equal(typeof (await b.pede('hora')), 'number');
     const x = await S.cliente('<b>\u202eNome comprido demais');
     await x.cria({ mode: 'hasOwnProperty', theme: 99, n: -1, bots: 'constructor', skin: '"><img' });
-    assert.deepEqual([x.sala.mode, x.sala.theme, x.sala.n, x.sala.bots], ['classic', -1, 3, '']);
+    assert.deepEqual([x.sala.mode, x.sala.theme, x.sala.n, x.sala.bots], ['classic', -1, 7, '']);
     assert.equal(x.sala.players[0].name, 'bNome comprido');
     assert.equal(x.sala.players[0].skin, 'classica');
     x.manda('cfg', { bots: ['facil'] });

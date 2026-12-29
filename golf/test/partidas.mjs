@@ -5,7 +5,7 @@
 // node partidas.mjs --serie mediano   um jogador só, com a dificuldade mudando a cada partida
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { availableParallelism } from 'node:os';
-import { Match, LIMIT } from '../src/match.js';
+import { Match, LIMIT, BURACOS } from '../src/match.js';
 import { HOLES, THEMES, holesOf } from '../src/holes.js';
 import { remaining } from '../src/bot.js';
 import { PERSONAS, BASE, escolher, embaralha, adapta, DIF0 } from '../src/rivais.js';
@@ -24,7 +24,7 @@ const mulberry = a => () => {
 export function joga({ mode, ti, nivel, dif, seed, holes }) {
   const rnd = mulberry(seed),
     n = mode === 'duelo' ? 1 : 5,
-    hs = holes || embaralha(holesOf(ti), rnd).slice(0, mode === 'elim' ? 5 : 3),
+    hs = holes || embaralha(holesOf(ti), rnd).slice(0, mode === 'elim' ? 5 : BURACOS),
     log = [],
     buracos = [];
   let pos;
@@ -44,7 +44,7 @@ export function joga({ mode, ti, nivel, dif, seed, holes }) {
     });
   let esperaMax = 0,
     dur = 0;
-  for (let i = 0; i < hs.length; i++) {
+  for (let i = 0; i < hs.length || m.des; i++) {
     m.start(i);
     m.skipIntro();
     let t = 0,
@@ -71,6 +71,10 @@ export function joga({ mode, ti, nivel, dif, seed, holes }) {
     }
     if (erro) break;
     dur += t;
+    if (m.noDes) {
+      if (m.players.some(p => p.strokes > 1 || !(p.des >= 0))) erro = 'desempate com mais de uma tacada ou sem distância';
+      break;
+    }
     if (fimEu !== null) esperaMax = Math.max(esperaMax, t - fimEu);
     for (const p of [...m.players]) {
       const c = p.card.at(-1);
@@ -80,7 +84,7 @@ export function joga({ mode, ti, nivel, dif, seed, holes }) {
     const ok = m.players.filter(p => !p.gaveUp).map(p => p.score);
     if (m.players.some(p => p.gaveUp && ok.some(s => s >= p.score))) erro = 'quem não terminou ficou na frente de quem terminou';
     if (m.players.some(p => p.strokes > LIMIT) && mode !== 'rush') erro = 'passou do limite de tacadas';
-    if (mode === 'elim' && m.fora.length !== i + 1) erro = 'a eliminação não tirou exatamente um';
+    if (mode === 'elim' && !m.des && m.fora.length !== i + 1) erro = 'a eliminação não tirou exatamente um';
     if (buracos.at(-1)) break;
   }
   const rk = m.ranking();
@@ -95,6 +99,7 @@ export function joga({ mode, ti, nivel, dif, seed, holes }) {
     dur,
     esperaMax,
     empate: mode !== 'elim' && rk[0][chave] === rk[1][chave],
+    des: !!m.des,
     rk: rk.map(p => p.persona || 'eu'),
   };
 }
@@ -139,19 +144,19 @@ function sorteia(banco, mode, nivel, nPart) {
     d = 0;
   for (let g = 0; g < nPart + 80; g++) {
     const ti = g % THEMES.length,
-      hs = embaralha(holesOf(ti), rnd).slice(0, mode === 'elim' ? 5 : 3),
+      hs = embaralha(holesOf(ti), rnd).slice(0, mode === 'elim' ? 5 : BURACOS),
       pts = [10, 7, 5, 3, 2, 1];
     let js = [{ persona: 'eu', skill: nivel }, ...escolher(mode === 'duelo' ? 1 : 5, { dif, mode, ti, rnd })],
       lugar = 0;
     const n = js.length;
-    js.forEach(j => (j.s = j.t = j.p = 0));
+    js.forEach(j => ((j.s = j.t = j.p = 0), (j.sorte = rnd())));
     for (const h of hs) {
       const lin = js.map(j => ({ j, x: uma(h, j.persona, j.skill) })).filter(l => l.x);
       if (lin.length < js.length) return null;
       if (mode === 'rush') {
-        lin.sort((a, b) => b.x.ok - a.x.ok || a.x.t - b.x.t).forEach((l, i) => (l.j.p += l.x.ok ? pts[i] : 0));
+        lin.forEach(l => (l.j.p += l.x.ok ? pts[lin.filter(q => q.x.ok && q.x.s < l.x.s).length] : 0));
       } else if (mode === 'elim') {
-        lin.sort((a, b) => a.x.s - b.x.s || a.x.t - b.x.t);
+        lin.sort((a, b) => a.x.s - b.x.s || rnd() - 0.5);
         const f = lin.at(-1).j;
         js = js.filter(j => j !== f);
         if (f.persona === 'eu') {
@@ -165,7 +170,8 @@ function sorteia(banco, mode, nivel, nPart) {
       });
     }
     if (mode === 'elim') lugar ||= 1;
-    else lugar = js.sort((a, b) => b.p - a.p || a.s - b.s || a.t - b.t).findIndex(j => j.persona === 'eu') + 1;
+    else
+      lugar = js.sort((a, b) => b.p - a.p || (mode === 'rush' ? 0 : a.s - b.s) || a.sorte - b.sorte).findIndex(j => j.persona === 'eu') + 1;
     dif = adapta(dif, mode, lugar, n);
     if (g < 80) continue;
     c++;
@@ -221,6 +227,7 @@ function relatorio(rs, seg) {
         primeira: pc(med(x, y => y.ok && y.n === 1)),
         'não termina': mode === 'elim' ? 'n/a' : pc(med(x, y => !y.ok)),
         'empate no topo': mode === 'elim' ? 'n/a' : pc(med(l, r => r.empate)),
+        desempate: pc(med(l, r => r.des)),
         'espera máxima': f1(Math.max(...l.map(r => r.esperaMax))),
       };
     });

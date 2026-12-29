@@ -132,7 +132,7 @@ export function* planejar(c, world, p, t0, t, rnd = Math.random, o = {}) {
     k = p.k || 1,
     from = copia(p.ball.p);
   // com peças móveis espera pela hora certa; a paciência é de cada um
-  if (c.bodies.some(b => b.move || b.on)) o.janela = (o.rush ? 1.6 : 5) * g.calma;
+  if (c.bodies.some(b => b.move || b.on)) o.janela = (o.rush ? 3 : 5) * g.calma;
   if (p.ball.onMover) {
     // a plataforma leva a bola enquanto ele pensa: anota por onde ela vai passar
     const b = Object.assign(newBall(from), { v: [...p.ball.v], n: [...p.ball.n], onMover: true }),
@@ -153,9 +153,21 @@ export function* planejar(c, world, p, t0, t, rnd = Math.random, o = {}) {
     dist = Math.hypot(c.cup[0] - from[0], c.cup[2] - from[2]),
     er = erros(p, dist);
   o.ousa = g.ousa > 0;
-  if (dist > 6) o.pw = g.pw;
-  const res = yield* think(c, world, from, k, t0, surf, Math.round(8 + p.skill * 16), rnd, o),
-    vale = (b, d) => (b.holed ? 0 : b.oob || !b.rest ? falta(res.rem0) + g.medo : falta(d)),
+  if (dist > 6 && !o.unica) o.pw = g.pw;
+  const res = yield* think(c, world, from, k, t0, surf, Math.round(8 + p.skill * 16) + (o.unica ? 14 : 0), rnd, o),
+    // tacada única do desempate: interessa parar perto, e cair fora é só mais uma distância ruim
+    vale = (b, d) =>
+      o.unica
+        ? b.holed
+          ? 0
+          : b.oob || !b.rest
+            ? 16
+            : Math.min(16, d)
+        : b.holed
+          ? 0
+          : b.oob || !b.rest
+            ? falta(res.rem0) + g.medo
+            : falta(d),
     cand = [];
   for (const r of res) {
     if (!cand.some(q => Math.abs(q.a - r.a) < 0.02 && Math.abs(q.w - r.w) < 0.05)) cand.push(r);

@@ -138,6 +138,7 @@ export class MatchRede extends Match {
     }
     this.players = this.todos.filter(p => !p.fora);
     this.fora = this.todos.filter(p => p.fora).sort((a, b) => a.fora - b.fora);
+    this.des = f.des ? { hole: f.des.hole, ps: f.des.ps.map(id => this.acha(id)) } : null;
     this.resolvendo = f.resolvendo;
     this.avisou = false;
     super.start(f.i);
@@ -152,8 +153,8 @@ export class MatchRede extends Match {
     this.left = (f.fim - Math.max(ag, f.t0)) / 1000;
     this.intro = (f.t0 - ag) / 1000;
     let T = Math.max(0, -this.intro);
-    if (this.me.fora) {
-      // eliminado: fica assistindo
+    if (this.me.fora || !this.players.includes(this.me)) {
+      // eliminado ou fora do desempate: fica assistindo
       this.me.ball = newBall(this.course.start);
       Object.assign(this.me, { done: true, gaveUp: true, doneT: -9, strokes: 0, coins: 0 });
     }
@@ -198,7 +199,7 @@ export class MatchRede extends Match {
       EVS.indexOf(ev[0]),
       r3(ev[1]),
       b.p.sw || 0,
-      r3(remaining(this.course, b.p)),
+      r3(this.noDes ? this.longe(p) : remaining(this.course, b.p)),
       ...b.safe.slice(0, 3).map(r3),
       b.got.reduce((s, i) => (i < 30 ? s | (1 << i) : s), 0),
     ];
@@ -432,7 +433,7 @@ export class MatchRede extends Match {
     for (const r of d.ps) {
       const p = this.acha(r.id);
       if (p.fora) continue;
-      for (const k of 'strokes done gaveUp doneT card total time pts falta place score gain saiu'.split(' ')) p[k] = r[k];
+      for (const k of 'strokes done gaveUp doneT card total time pts falta place score gain saiu des prim'.split(' ')) p[k] = r[k];
       if (r.fora) {
         p.fora = r.fora;
         novos.push(p);
@@ -442,7 +443,8 @@ export class MatchRede extends Match {
     this.acabou = d.last;
     this.ordem = d.ordem;
     this.ate = d.ate;
-    this.tela('close', { last: d.last });
+    if (d.vai) this.des = { hole: d.vai.hole, ps: d.vai.ps.map(id => this.acha(id)) };
+    this.tela('close', { last: d.last, vai: !!d.vai, des: this.noDes });
     return true;
   }
   ranking() {

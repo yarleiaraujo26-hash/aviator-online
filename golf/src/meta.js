@@ -327,7 +327,10 @@ export function premia({ pos, n, modo, ti = 0, free = false, online = false }) {
       if (!giveChest(r.ch)) r.cheio = Math.round(CHESTS[r.ch].coins[0] / 2);
     }
   }
-  r.xp = ((n === 2 ? [40, 20] : [50, 38, 30, 24, 20, 18])[pos - 1] ?? 18) + (online ? 0 : ti * 6);
+  // partida de 7 buracos dura mais que o dobro da Eliminação para quem sai cedo: a experiência acompanha
+  r.xp = Math.round(
+    (((n === 2 ? [40, 20] : [50, 38, 30, 24, 20, 18])[pos - 1] ?? 18) + (online ? 0 : ti * 6)) * (modo === 'elim' ? 1 : 1.5),
+  );
   P.coins += r.co + r.cheio;
   P.xp += r.xp;
   P.st.m++;

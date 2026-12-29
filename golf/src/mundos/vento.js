@@ -217,7 +217,7 @@ export default [
   }),
   // O arquipélago inteiro: salto com vento a favor, ponte giratória, balão e a passarela até o alto do farol.
   // Quem acerta a hora do canhão sobe direto.
-  H('Luz do farol', 4, c => {
+  H('Luz do farol', 5, c => {
     c.tee(0, 0, -1);
     const p = c.path(0, 0, 0, 0, 2.8).cap().go(3).go(2, { kick: 0.5 }).gap(2.6, -0.6);
     sopra(c, -2, -8, 2, -4.8, [0, 0, -2.4], { y0: -1, y1: 5 });

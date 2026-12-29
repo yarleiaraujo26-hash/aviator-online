@@ -3,7 +3,7 @@
 import { build } from 'esbuild';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { HOLES, THEMES, holesOf } from './src/holes.js';
+import { DES0, DESEMPATES, HOLES, THEMES, holesOf } from './src/holes.js';
 const aqui = fileURLToPath(new URL('.', import.meta.url));
 export const ARQ = fileURLToPath(new URL('../golf-regras.js', import.meta.url));
 export async function gera() {
@@ -15,7 +15,9 @@ export async function gera() {
     stdin: {
       contents: `export * from './src/regras.js';export { escolher } from './src/rivais.js';
 /** Par de cada buraco, uma linha por mundo */
-export const PARES = [\n${pares.map((l, i) => `[${l}]/*! ${THEMES[i].id} */`).join(',\n')}\n];`,
+export const PARES = [\n${pares.map((l, i) => `[${l}]/*! ${THEMES[i].id} */`).join(',\n')}\n];
+/** Buracos de desempate, por número */
+export const DESEMPATES = [${DESEMPATES.map((h, i) => DES0 + i)}];`,
       resolveDir: aqui,
     },
     bundle: true,

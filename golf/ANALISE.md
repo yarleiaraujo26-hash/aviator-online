@@ -25,12 +25,14 @@ Os guias são de 2018, então o jogo atual pode ter mudado.
 
 Buracos por partida, duração do relógio, limite de tacadas, pontos da Corrida, tempo dos baús, números dos tacos e todas as constantes de física. Valores atuais:
 
-- 3 buracos por partida. Clássico: 100 s e 10 tacadas; quando alguém emboca, restam no máximo 45 s. Corrida: 75 s, caindo para 35 s.
-- Corrida: 10, 7, 5, 3, 2 e 1 pontos.
+- 7 buracos por partida; a Eliminação tem um a menos que os jogadores. Limite de 10 tacadas por buraco. Relógio: 100 s no Clássico e no Duelo, 90 s na Eliminação, 60 s na Corrida, que cai para 40 s quando o primeiro emboca.
+- Vence quem usa menos tacadas. O tempo só limita o buraco, nunca decide a colocação.
+- Empate no 1º, 2º ou 3º lugar: buraco especial (`mundos/desempate.js`), uma tacada e 40 s; fica na frente quem parar mais perto do copo.
+- Corrida: 10, 7, 5, 3, 2 e 1 pontos por buraco, pela ordem de tacadas. Mesmas tacadas, mesmos pontos.
 - Quem não termina o buraco recebe suas tacadas + 2, no mínimo par + 3 e sempre uma a mais que o pior que terminou.
 - Buraco de par 4 tem 20 s a mais. Com o relógio zerado ninguém bate, mas a bola que está rolando ainda vale.
 - Depois que o jogador termina, os adversários aceleram em 2 s e o resto se resolve em 6 s (ou com Espaço), com a mesma física.
-- Eliminação: a cada buraco sai quem não terminou (o mais longe do copo) ou quem usou mais tacadas; no empate, quem demorou mais.
+- Eliminação: a cada buraco sai quem não terminou (o mais longe do copo) ou quem usou mais tacadas; no empate, quem deixou a primeira tacada mais longe do copo.
 - Adversários: `src/rivais.js` tem as 8 personalidades e a dificuldade adaptativa. `node test/partidas.mjs` joga centenas de partidas e mostra pares, tempos e taxa de vitória.
 - Baús: 2 min, 15 min, 1 h e 3 h.
 
@@ -60,7 +62,7 @@ Tudo fica em `src/`. A física e as regras rodam também em Node, sem navegador:
 
 - `node test/partidas.mjs` joga partidas inteiras entre robôs e mostra tacadas por buraco, tempo, desistência e taxa de vitória.
 - Par: média de tacadas do robô de força média menos 0,2, arredondada. Na dúvida, o par fica no valor mais generoso.
-- Elevador alto precisa de pelo menos 2 s parado em cada ponta; com menos que isso a bola desce de novo antes de dar para mirar.
+- Meça antes e depois, no Clássico e na Corrida, com robô médio e fraco: deixar o elevador do Teleférico mais lento ajudou na Corrida e piorou o Clássico.
 - `node test/economia.mjs` simula semanas de jogo de seis perfis e mostra o ritmo de níveis, moedas e baús.
 
 ## 5. O que ainda falta em relação ao original

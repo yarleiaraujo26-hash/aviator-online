@@ -21,14 +21,19 @@ var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: tru
 var stdin_exports = {};
 __export(stdin_exports, {
   APITO: () => APITO,
+  BURACOS: () => BURACOS,
+  DESEMPATES: () => DESEMPATES,
   FIM: () => FIM,
   LIMIT: () => LIMIT,
   PARES: () => PARES,
   RELOGIO: () => RELOGIO,
   RUSH_PTS: () => RUSH_PTS,
+  T_DES: () => T_DES,
   classifica: () => classifica,
   decidido: () => decidido,
+  empatados: () => empatados,
   encerra: () => encerra,
+  encerraDes: () => encerraDes,
   escolher: () => escolher,
   nota: () => nota,
   pior: () => pior,
@@ -39,7 +44,9 @@ module.exports = __toCommonJS(stdin_exports);
 // src/regras.js
 var LIMIT = 10;
 var RUSH_PTS = [10, 7, 5, 3, 2, 1];
-var RELOGIO = { classic: [100, 45], duelo: [100, 45], rush: [75, 35], elim: [80, 35] };
+var BURACOS = 7;
+var RELOGIO = { classic: [100, 100], duelo: [100, 100], rush: [60, 40], elim: [90, 90] };
+var T_DES = 40;
 var APITO = 8;
 var FIM = 1.6;
 var tempos = (mode, par) => (RELOGIO[mode] || RELOGIO.classic).map((s) => s + 20 * Math.max(0, par - 3));
@@ -48,19 +55,40 @@ function nota(p, ps, par) {
   const pior2 = Math.max(0, ...ps.filter((q) => q.done && !q.gaveUp).map((q) => q.strokes));
   return Math.max(p.strokes + 2, par + 3, pior2 + 1);
 }
+var valor = (mode, p) => mode === "rush" ? -p.pts : p.total;
+var retro = (a, b) => {
+  for (let i = 1; i <= Math.min(a.card.length, b.card.length); i++) {
+    const d = a.card.at(-i).s - b.card.at(-i).s;
+    if (d) return d;
+  }
+  return 0;
+};
+var noDes = (a, b) => a.des === void 0 || b.des === void 0 ? 0 : a.des - b.des;
 function pior(a, b) {
-  const u = (p) => p.card.at(-1) || { s: 0, ok: true, t: 0, falta: 0 }, x = u(a), y = u(b);
-  return (b.fora || 99) - (a.fora || 99) || y.ok - x.ok || (x.ok ? x.s - y.s || x.t - y.t : x.falta - y.falta);
+  const u = (p) => p.card.at(-1) || { s: 0, ok: true, falta: 0 }, x = u(a), y = u(b);
+  return (b.fora || 99) - (a.fora || 99) || y.ok - x.ok || (x.ok ? x.s - y.s : x.falta - y.falta) || noDes(a, b) || (a.prim ?? 999) - (b.prim ?? 999);
 }
 function classifica(mode, ps) {
   if (mode === "elim") return [...ps].sort(pior);
-  return [...ps].sort(
-    (a, b) => !!a.saiu - !!b.saiu || (mode === "rush" ? b.pts - a.pts : a.total - b.total) || a.time - b.time || a.falta - b.falta
-  );
+  return [...ps].sort((a, b) => !!a.saiu - !!b.saiu || valor(mode, a) - valor(mode, b) || noDes(a, b) || retro(a, b) || a.falta - b.falta);
+}
+function empatados(mode, ps) {
+  const l = classifica(mode, ps).filter((p) => !p.saiu);
+  if (mode === "elim") {
+    const v = l.filter((p) => !p.fora), [a, b] = v.map((p) => p.card.at(-1));
+    return v.length === 2 && a.ok && b.ok && a.s === b.s && v.some((p) => !p.bot) ? v : [];
+  }
+  const o = [];
+  for (let i = 0; i < Math.min(3, l.length); ) {
+    const g = l.filter((p) => valor(mode, p) === valor(mode, l[i]));
+    if (g.length > 1 && g.some((p) => !p.bot)) o.push(...g);
+    i += g.length;
+  }
+  return o;
 }
 function encerra(ps, { mode, par, i }, longe) {
   const rush = mode === "rush";
-  ps.filter((p) => !p.gaveUp).sort((a, b) => a.doneT - b.doneT).forEach((p, k) => p.place = k + 1);
+  for (const p of ps) p.place = p.gaveUp ? 0 : 1 + ps.filter((q) => !q.gaveUp && q.strokes < p.strokes).length;
   for (const p of ps) {
     const falta = p.gaveUp ? longe(p) : 0;
     p.score = nota(p, ps, par);
@@ -72,15 +100,25 @@ function encerra(ps, { mode, par, i }, longe) {
     p.pts += p.gain;
   }
   if (mode !== "elim") return [];
-  const foi = ps.filter((p) => p.saiu), sai = foi.length ? foi : [[...ps].sort(pior).at(-1)];
+  const foi = ps.filter((p) => p.saiu), sai = foi.length ? foi : empatados(mode, ps).length ? [] : [[...ps].sort(pior).at(-1)];
   for (const p of sai) p.fora = i + 1;
   return sai;
+}
+function encerraDes(ps, { mode, i }, longe) {
+  for (const p of ps) {
+    p.des = p.gaveUp ? longe(p) : 0;
+    p.score = p.gain = 0;
+  }
+  if (mode !== "elim") return [];
+  const pp = [...ps].sort((a, b) => !!a.saiu - !!b.saiu || pior(a, b)).at(-1);
+  pp.fora = i + 1;
+  return [pp];
 }
 function decidido(ps, parado) {
   const f = ps.filter((p2) => !p2.done);
   if (f.length !== 1 || ps.some((p2) => p2.gaveUp)) return false;
   const p = f[0];
-  return p.strokes + (parado(p) ? 1 : 0) >= Math.max(...ps.filter((q) => q !== p).map((q) => q.strokes));
+  return p.strokes + (parado(p) ? 1 : 0) > Math.max(...ps.filter((q) => q !== p).map((q) => q.strokes));
 }
 
 // src/rivais.js
@@ -279,23 +317,29 @@ var DUELO = 0.1;
 // <stdin>
 var PARES = [
   [2, 2, 3, 2, 3, 3, 3, 3, 4, 5],
-  [3, 4, 3, 3, 3, 3, 4, 4, 4, 4],
+  [3, 4, 3, 3, 3, 3, 5, 4, 4, 4],
   [2, 2, 2, 3, 3, 3, 3, 3, 4, 3],
   [3, 3, 3, 3, 3, 3, 3, 3, 4, 5],
-  [2, 2, 4, 3, 3, 3, 3, 3, 4, 4]
+  [2, 2, 4, 3, 3, 3, 3, 3, 4, 5]
   /*! vento */
 ];
+var DESEMPATES = [900, 901, 902, 903, 904];
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
   APITO,
+  BURACOS,
+  DESEMPATES,
   FIM,
   LIMIT,
   PARES,
   RELOGIO,
   RUSH_PTS,
+  T_DES,
   classifica,
   decidido,
+  empatados,
   encerra,
+  encerraDes,
   escolher,
   nota,
   pior,

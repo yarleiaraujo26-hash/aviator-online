@@ -1,5 +1,5 @@
 import { Stage, BALLS, TRAILS } from './render.js';
-import { Match, COLORS, COIN } from './match.js';
+import { Match, COLORS, COIN, BURACOS } from './match.js';
 import { HOLES, THEMES, holesOf, adianta } from './holes.js';
 import { escolher, persona } from './rivais.js';
 import { Course, BALL_R } from './course.js';
@@ -10,7 +10,7 @@ import * as M from './meta.js';
 import { P } from './meta.js';
 import * as A from './audio.js';
 import * as Som from './som/ligacao.js';
-import { G, $, act, ui, B, layer, drop, modal, toast, esc, coin, plural, tempo } from './telas/base.js';
+import { G, $, act, ui, B, metros, layer, drop, modal, toast, esc, coin, plural, tempo } from './telas/base.js';
 import { feeOf, home } from './telas/inicio.js';
 import { hud, bars, placar, versus, nomeDe, PLACAR } from './telas/partida.js';
 import { loot } from './telas/premios.js';
@@ -131,7 +131,7 @@ function begin(mode, ti) {
   M.save();
   const n = mode === 'duelo' ? 1 : 5,
     players = [meP(), ...escolher(n, { dif: P.dif, mode, ti })];
-  const holes = Tutorial.buracos(shuffle(holesOf(ti)), ti).slice(0, mode === 'elim' ? n : 3);
+  const holes = Tutorial.buracos(shuffle(holesOf(ti)), ti).slice(0, mode === 'elim' ? n : BURACOS);
   ctx = { mode, ti, fee, free: !fee };
   scr = 'vs';
   drop('screen');
@@ -214,7 +214,7 @@ function on(ev, d) {
   }
   Acesso.evento(ev, d);
   if (ev === 'count' && !match.solo) {
-    big(d, `${esc(match.info.name)}, par ${match.info.par}`, 800);
+    big(d, match.noDes ? 'Desempate: uma tacada, vale quem parar mais perto' : `${esc(match.info.name)}, par ${match.info.par}`, 800);
     A.play('beep', d);
   }
   if (ev === 'go') {
@@ -233,7 +233,8 @@ function on(ev, d) {
   if (ev === 'done') {
     bars();
     if (d.p === me) {
-      if (d.gaveUp) {
+      if (match.noDes && d.gaveUp) big(`${metros(match.longe(me))} do copo`, 'Quem parar mais perto fica na frente', 2200);
+      else if (d.gaveUp) {
         if (match.phase === 'play') big('Limite de tacadas', '', 1500);
       } else celebrate(me);
       if (!net && !match.solo && match.phase === 'play' && match.players.some(p => !p.done)) {
@@ -359,7 +360,7 @@ function celebrate(p) {
   }
   if (match.mode === 'sorte') return;
   const t = ace ? 'De primeira!' : d <= -2 ? 'Eagle!' : d === -1 ? 'Birdie!' : d === 0 ? 'Par!' : d === 1 ? 'Bogey' : 'Embocou';
-  const s = [cena.grau === 4 && 'pelo atalho', match.rush ? `${p.place}º a chegar` : n > 1 && `${n} tacadas`].filter(Boolean).join(', ');
+  const s = [cena.grau === 4 && 'pelo atalho', n > 1 && `${n} tacadas`].filter(Boolean).join(', ');
   big(t, s, 1900, cena.grau);
 }
 const clock = s => (s === Infinity ? '' : `${Math.floor(Math.max(0, s) / 60)}:${String(Math.ceil(Math.max(0, s)) % 60).padStart(2, '0')}`);
@@ -430,7 +431,7 @@ act.again = () => {
 
 function closeHole(last) {
   const m = match;
-  if (!last) folga(() => adianta(m.holes[m.i + 1]));
+  if (!last) folga(() => adianta(m.idDe(m.i + 1)));
   if (!m.me.gaveUp && m.me.place === 1) A.play('coin');
   drop('hint');
   setTimeout(

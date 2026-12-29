@@ -2501,3 +2501,55 @@ table {
     transition: none !important;
   }
 }
+
+/* desempate: a barra mostra a distância até o copo */
+.desl {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 7px;
+}
+.desl li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: #eef3ea;
+  transition:
+    opacity 0.25s,
+    transform 0.25s;
+}
+.desl li.esp {
+  opacity: 0;
+  transform: translateY(8px);
+}
+.desl li.me {
+  background: #fff3c4;
+}
+.desl b {
+  font:
+    400 20px/1 Lilita,
+    sans-serif;
+  min-width: 32px;
+}
+.desl span {
+  flex: 1;
+  font-weight: 800;
+  min-width: 0;
+}
+.desl u {
+  display: block;
+  height: 8px;
+  margin-top: 4px;
+  border-radius: 5px;
+  background: var(--pc);
+  max-width: 100%;
+}
+.desl strong {
+  font:
+    400 19px/1 Lilita,
+    sans-serif;
+  white-space: nowrap;
+}

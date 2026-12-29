@@ -8,7 +8,7 @@ export const PASSOS = [
   {
     id: 'partida',
     nome: 'Jogue a primeira partida',
-    sub: () => 'Clássico no Bosque Verde, 3 buracos. Vale até perdendo.',
+    sub: () => 'Clássico no Bosque Verde, 7 buracos. Vale até perdendo.',
     ok: () => P.st.m >= 1,
     vai: ['play', 'classic:0'],
     r: { bau: 'madeira', cartas: { raiz: 2 }, xp: 20 },
@@ -24,7 +24,7 @@ export const PASSOS = [
   {
     id: 'corrida',
     nome: 'Jogue uma Corrida',
-    sub: () => 'Todos batem ao mesmo tempo. Quem emboca antes pontua mais.',
+    sub: () => 'Relógio curto. Menos tacadas, mais pontos.',
     ok: () => (P.modos.rush?.m || 0) >= 1,
     vai: ['play', 'rush:0'],
     r: { coins: 150, visual: ['ball', 'sol'] },
