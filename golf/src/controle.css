@@ -1,0 +1,142 @@
+/* Mira, vista de cima, espectador e seta para o buraco (controle.js) */
+#pw .pw {
+  transform: translateY(-50%);
+}
+.pw.max {
+  outline: 3px solid var(--red);
+}
+.pw.max b {
+  color: #ffb3ad;
+}
+.mtx {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  background: #14233feb;
+  color: #fff;
+  border-radius: 12px;
+  padding: 8px 16px;
+  font-size: 15px;
+  white-space: nowrap;
+}
+#ui:has(#pw) #hint,
+#ui:has(#esp) #hint {
+  visibility: hidden;
+}
+.mtx kbd {
+  margin-left: 6px;
+}
+.mtx .sol,
+.mtx.nula .aj {
+  display: none;
+}
+.mtx.nula {
+  background: var(--sun);
+  color: #4a2c00;
+  font-size: 19px;
+}
+.mtx.nula .sol {
+  display: inline;
+}
+.ic.on {
+  --d: var(--sun2);
+  background: var(--sun);
+}
+.assiste {
+  position: absolute;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--navy);
+  color: #fff;
+  border-radius: 16px;
+  padding: 6px;
+  border-bottom: 5px solid var(--cor);
+}
+.assiste span {
+  display: grid;
+  text-align: center;
+  width: 150px;
+}
+.assiste small {
+  font-size: 13px;
+  opacity: 0.85;
+}
+.assiste b {
+  font: 400 20px/1.15 Lilita;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.assiste button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+  color: #fff;
+  background: #ffffff24;
+  border-radius: 11px;
+}
+.assiste button:hover {
+  background: #ffffff40;
+}
+.assiste button:disabled {
+  opacity: 0.35;
+}
+#seta {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+#seta > div {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.ponta svg {
+  width: 44px;
+  height: 44px;
+  margin: -22px;
+  fill: var(--red);
+  stroke: #fff;
+  stroke-width: 3.5;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 2px 3px #15264a80);
+}
+.dist {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  background: var(--navy);
+  color: #fff;
+  border-radius: 10px;
+  padding: 3px 9px;
+  font-size: 14px;
+}
+.dist b {
+  font: 400 17px Lilita;
+  white-space: nowrap;
+}
+@media (min-width: 1700px) and (min-height: 900px) {
+  #esp {
+    zoom: 1.25;
+  }
+  .mtx {
+    font-size: 19px;
+  }
+}
+.assiste .pula {
+  display: flex;
+  align-items: center;
+  width: auto;
+  padding: 0 12px;
+  font-size: 15px;
+}
+.assiste .pula kbd {
+  margin-left: 4px;
+}

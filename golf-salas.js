@@ -1,7 +1,7 @@
 // Salas online do Tacada Real. Cada jogador simula a própria bola; o servidor
 // cuida de quem está na sala, sorteio dos buracos, relógio e placar.
 // Quantidade de buracos por mundo, na mesma ordem de golf/src/holes.js (npm test confere).
-const QTD = [5, 5, 5, 5, 5],
+const QTD = [10, 10, 5, 10, 5],
   CORES = 6;
 const num = (v, a, b) => {
   v = Number(v);
