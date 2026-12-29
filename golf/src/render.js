@@ -757,6 +757,7 @@ export class Stage {
         }
     }
     for (const w of c.winds) {
+      if (w.peca) continue; // desenhado pelo cenário do mundo
       const n = 26,
         m = new THREE.InstancedMesh(
           new THREE.BoxGeometry(0.7, 0.02, 0.02),
@@ -855,17 +856,21 @@ export class Stage {
       ];
       for (const [x, z] of add) if (inside(x, z)) posts.push([x, 0, z]);
     }
-    const pm = this._std(L.skirt, { flatShading: true });
+    const colunas = []; // uma malha só
     for (const q of posts) {
       if (this.course.teles.some(t => Math.hypot(t.from[0] - q[0], t.from[2] - q[2]) < 0.6)) continue;
       if (c.pecas.some(d => d.type === 'muro' && Math.hypot(d.x - q[0], d.z - q[2]) < Math.abs(d.off) + 0.3)) continue;
       const h = q[1] - 0.5 - base;
       if (h < 0.3) continue;
-      const o = new THREE.Mesh(new THREE.CylinderGeometry(sea ? 0.75 : 0.2, sea ? 0.35 : 0.26, h, 8), pm);
-      o.position.set(q[0], base + h / 2, q[2]);
+      colunas.push(tmpM.clone().makeScale(1, h, 1).setPosition(q[0], base + h / 2, q[2]));
+      pes.push({ x: q[0], z: q[2], r: 0.7 });
+    }
+    if (colunas.length) {
+      const g = new THREE.CylinderGeometry(sea ? 0.75 : 0.2, sea ? 0.35 : 0.26, 1, 8),
+        o = new THREE.InstancedMesh(g, this._std(L.skirt, { flatShading: true }), colunas.length);
+      colunas.forEach((m, i) => o.setMatrixAt(i, m));
       o.castShadow = true;
       W.add(o);
-      pes.push({ x: q[0], z: q[2], r: 0.7 });
     }
     // para a câmera: altura do terreno (null sobre o mar)
     this.chao = sea ? null : (x, z) => altura(x, z);
