@@ -13,6 +13,7 @@ const FACEIS = [0, 1, 3], // primeira partida no Bosque: buracos sem peça que m
   DURA = 7, // segundos que uma lição fica na tela
   VISTA = 1.8; // menos que isso não dá para ler: a lição volta outra vez
 let ctl,
+  emCena,
   prev,
   s = null, // estado do buraco
   cartao = null, // { id, t, e, alvo, dica }
@@ -29,8 +30,10 @@ function aprende(...ids) {
 // O rodapé da mira (Shift, Esc) só serve a quem desligou as lições e ainda não usou os dois comandos
 const rodape = () => ui.classList.toggle('sem-aj', !P.tut || !!P.set.dicas || (sabe('fino') && sabe('cancelar')));
 
-export function inicia(controle) {
+// cenaOn(): a cena está no comando da tela (sobrevoo, comemoração ou replay)?
+export function inicia(controle, cenaOn = () => false) {
   ctl = controle;
+  emCena = cenaOn;
   prev = new Previsao();
   rodape();
   aoTrocarMeio(() => {
@@ -130,7 +133,7 @@ export function quadro(dt) {
     return;
   }
   observa(m);
-  const livre = ctl.pode();
+  const livre = ctl.pode() && !emCena();
   if (!P.tut) return guia(m, dt, livre);
   if (m.mode === 'sorte') return;
   const calma = livre && !ctl.ocupado && !ctl.giro;
@@ -273,8 +276,12 @@ function curva(c, i, p) {
   return Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) > 0.87;
 }
 function dicaDoBuraco(m) {
-  const me = m.me;
+  const me = m.me,
+    b = me.ball.p,
+    c = m.course.cup;
   if (m.net || (me.strokes <= m.info.par && s.fora < 2) || (s.dicaEm && me.strokes - s.dicaEm < 2)) return false;
+  // pertinho do copo não há o que descobrir
+  if (Math.hypot(c[0] - b[0], c[2] - b[2]) < 3 && Math.abs(c[1] - b[1]) < 0.6) return false;
   s.busca ||= procura(m.course, me, m.T);
   const t0 = performance.now();
   let r;
@@ -284,8 +291,10 @@ function dicaDoBuraco(m) {
   s.busca = null;
   s.dicaEm = me.strokes;
   if (!r.value) return false;
-  s.dica = r.value;
-  mostra('dica', { p: r.value.p, r: 0.42 }, r.value);
+  const d = (s.dica = r.value);
+  // alvo atrás do placar ou fora da tela: marca um ponto mais perto, na mesma direção
+  if (!naTela(d.p, 90)) Object.assign(d, { p: d.perto, tabela: false });
+  mostra('dica', { p: d.p, r: 0.42 }, d);
   return true;
 }
 function mostra(id, alvo, dica) {
@@ -327,9 +336,9 @@ function marcaForca(w) {
 }
 
 // ---------- lugar do texto: perto da bola, sem cobrir bola, puxada, caminho, buraco nem placar ----------
-const naTela = p => {
+const naTela = (p, topo = 0) => {
   const o = ctl.stage.project(p);
-  return o.ok && o.x > 0 && o.x < innerWidth && o.y > 0 && o.y < innerHeight;
+  return o.ok && o.x > 0 && o.x < innerWidth && o.y > topo && o.y < innerHeight;
 };
 const raioPx = (p, r) => {
   const c = ctl.stage.cam,

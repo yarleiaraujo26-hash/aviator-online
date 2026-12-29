@@ -651,7 +651,7 @@ const cena = new Cena(stage, cv, {
   },
 });
 G.temRever = () => cena.temRever;
-Tutorial.inicia(ctl);
+Tutorial.inicia(ctl, () => cena.voo.on || cena.replay.on || !!cena.anima.festa || !!cena.quer);
 
 // ===== laço principal =====
 let prevT = performance.now();
