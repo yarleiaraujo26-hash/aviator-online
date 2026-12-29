@@ -32,8 +32,10 @@ export const clubFx = (id, lv) => {
 };
 export const needCards = lv => [0, 2, 4, 8, 14, 22, 32, 45, 60, 80][lv] ?? 1e9;
 export const upCost = lv => [0, 100, 250, 500, 900, 1500, 2400, 3600, 5200, 7500][lv] ?? 1e9;
+// preco: em moedas na loja, sempre acima do que o baú devolve em moedas
 export const CHESTS = {
   madeira: {
+    preco: 400,
     n: 'Baú de madeira',
     min: 2,
     coins: [60, 140],
@@ -44,6 +46,7 @@ export const CHESTS = {
     skin: 0.04,
   },
   prata: {
+    preco: 1000,
     n: 'Baú de prata',
     min: 15,
     coins: [150, 320],
@@ -54,6 +57,7 @@ export const CHESTS = {
     skin: 0.1,
   },
   ouro: {
+    preco: 2800,
     n: 'Baú de ouro',
     min: 60,
     coins: [400, 800],
@@ -64,6 +68,7 @@ export const CHESTS = {
     skin: 0.25,
   },
   lenda: {
+    preco: 8000,
     n: 'Baú lendário',
     min: 180,
     coins: [1200, 2200],
@@ -118,6 +123,7 @@ const fresh = () => ({
   marcas: {}, // melhor marca por buraco, chave mundo/nome (progresso/marcas.js)
   conq: {}, // degraus já recebidos por conquista
   temp: {}, // por temporada: { e: estrelas, got: degraus recebidos } (progresso/temporada.js)
+  pago: 1, // último nível que já deu prêmio
   passos: [], // primeiros passos já recebidos (progresso/passos.js)
   daily: null,
   hourly: 0,
@@ -137,6 +143,19 @@ function arruma(s) {
   for (const k of ['modos', 'fatos', 'marcas', 'conq', 'temp']) r[k] = obj(r[k]);
   for (const k of ['coins', 'gems', 'xp', 'hourly']) r[k] = num(r[k], f[k]);
   for (const k in f.st) r.st[k] = num(r.st[k], 0);
+  for (const k of ['fatos', 'conq']) for (const i in r[k]) r[k][i] = num(r[k][i], 0);
+  for (const i in r.modos) r.modos[i] = { m: num(obj(r.modos[i]).m, 0), w: num(obj(r.modos[i]).w, 0) };
+  for (const i in r.marcas) if (!(r.marcas[i]?.s > 0 && r.marcas[i].t >= 0)) delete r.marcas[i];
+  for (const i in r.temp)
+    if (/^\d+$/.test(i)) {
+      if (Array.isArray(r.temp[i]?.got)) r.temp[i].e = num(r.temp[i].e, 0);
+      else delete r.temp[i];
+    }
+  if (r.ult && !THEMES[r.ult.ti]) r.ult = { m: 'classic', ti: 0 };
+  // o último mundo passou do nível 9 para o 10: quem já o tinha aberto continua com ele
+  const nv = level(r.xp);
+  if (s.pago === undefined && nv.l === 9) r.xp += nv.need - nv.x;
+  r.pago = num(s.pago, level(r.xp).l);
   for (const k of ['guarda', 'passos']) if (!Array.isArray(r[k])) r[k] = [];
   r.name = String(r.name || f.name).slice(0, 14);
   const cl = obj(r.clubs);
@@ -251,7 +270,7 @@ export const useLucky = () => {
   save();
 };
 // Parte da entrada que volta por colocação: todo lugar leva algo, então perder nunca zera o bolso.
-const VOLTA = { 2: [1.9, 0.25], 6: [2, 1.5, 1.2, 0.6, 0.4, 0.25] };
+const VOLTA = { 2: [1.8, 0.25], 6: [2, 1.4, 1, 0.6, 0.4, 0.25] };
 export const prize = (fee, place, n) => Math.round(fee * ((VOLTA[n] || VOLTA[6])[place - 1] ?? 0.25));
 export const taxa = i => (i === 0 && P.coins < THEMES[0].fee ? 0 : THEMES[i].fee);
 export function giveChest(type) {
@@ -290,8 +309,10 @@ export function premia({ pos, n, modo, ti = 0, free = false, online = false }) {
     track('win');
   } else P.st.streak = 0;
   r.dep = level();
-  r.sobe = r.dep.l - antes.l;
+  // a experiência também vem de tacos e passos: paga todos os níveis desde a última partida
+  r.sobe = r.dep.l - P.pago;
   if (r.sobe > 0) {
+    P.pago = r.dep.l;
     P.gems += 5 * r.sobe;
     P.coins += 150 * r.sobe;
     r.visuais = daNiveis();

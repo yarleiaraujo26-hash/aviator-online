@@ -55,6 +55,8 @@ export function loot() {
     ]),
   );
 }
+const chances = c =>
+  `<span class="chs">${c.odds.map((o, i) => (o ? `<span class="rar" style="--rc:${M.RAR[i].c}" title="${M.RAR[i].n}">${o}%</span>` : '')).join('')}</span>`;
 // fecha a tela de prêmio e volta para onde ela foi aberta (G.ctx.volta = id da tela)
 act.guardar = () => (G.scr === 'game' ? act.quit() : G.ctx?.volta ? abrirTela(G.ctx.volta) : act.close());
 const abreBau = (type, volta) => {
@@ -75,7 +77,7 @@ act.chest = i => {
     id: 'bau',
     titulo: C.n,
     tam: 's',
-    corpo: `<div class="abre qt">${bau(c.type)}</div><ul class="tem"><li>${coin(C.coins[0])} a ${coin(C.coins[1])}</li><li>${I.club}${C.cards} cartas de tacos</li><li>${I.crown}${C.odds[3]}% de chance de lendário por carta</li></ul><p class="mut ct">${c.at ? `Abre sozinho em ${left(c.at - Date.now())}. Pode fechar o jogo enquanto espera.` : `Está na fila: leva ${dura(C.min)} e começa sozinho quando o baú da frente ficar pronto.`}</p>`,
+    corpo: `<div class="abre qt">${bau(c.type)}</div><ul class="tem"><li>${coin(C.coins[0])} a ${coin(C.coins[1])}</li><li>${I.club}${C.cards} cartas de tacos</li><li>Em cada carta:${chances(C)}</li></ul><p class="mut ct">${c.at ? `Abre sozinho em ${left(c.at - Date.now())}. Pode fechar o jogo enquanto espera.` : `Está na fila: leva ${dura(C.min)} e começa sozinho quando o baú da frente ficar pronto.`}</p>`,
     pe: B('close', 'Esperar', 'pri') + B('rushC', `Abrir já ${gem(g)}`, 'gm', i, P.gems < g),
   });
 };
@@ -100,7 +102,7 @@ act.shop = () => {
   <div class="prat">${Object.entries(M.CHESTS)
     .map(
       ([k, c]) =>
-        `<div>${bau(k)}<h3>${c.n}</h3><small>${fmt(c.coins[0])} a ${fmt(c.coins[1])} moedas</small><small>${c.cards} cartas de tacos</small>${B('buyC', gem(GEMAS[k]), 'gm', k + ':' + GEMAS[k], P.gems < GEMAS[k])}</div>`,
+        `<div>${bau(k)}<h3>${c.n}</h3><small>${fmt(c.coins[0])} a ${fmt(c.coins[1])} moedas</small><small>${c.cards} cartas de tacos</small><small class="cz4">${chances(c)}</small><span class="dois">${B('buyC', gem(GEMAS[k]), 'gm', k, P.gems < GEMAS[k])}${B('buyM', coin(M.CHESTS[k].preco), 'wh', k, P.coins < M.CHESTS[k].preco)}</span></div>`,
     )
     .join(
       '',
@@ -124,11 +126,16 @@ act.swap = () => {
   A.play('coin');
   act.shop();
 };
-act.buyC = v => {
-  const k = v.split(':')[0];
+act.buyM = k => {
+  const n = M.CHESTS[k]?.preco;
+  if (!n || P.coins < n) return;
+  P.coins -= n;
+  abreBau(k, 'loja');
+};
+act.buyC = k => {
   if (P.gems < GEMAS[k]) return;
   P.gems -= GEMAS[k];
-  abreBau(k);
+  abreBau(k, 'loja');
 };
 
 // ----- desafios -----

@@ -1,17 +1,34 @@
 // Observa a partida e conta os fatos que viram conquista, marca e desafio. Não mexe em bola nem em regra.
 import { soma, maior, track, P } from '../meta.js';
-import { remaining } from '../bot.js';
 import { anota } from './marcas.js';
 
 const novo = () => ({ muros: 0, fora: 0, tira: null, alto: 0 });
 let r = novo(),
   g = {}; // fatos da partida inteira
 
+// Metros de rota até o copo a partir do trecho mais próximo da linha-guia. A conta do bot não serve: ela soma
+// multa por estar longe da linha.
+function falta(c, p) {
+  let r = 0,
+    d = 1e9;
+  for (let i = 0; i < c.guide.length - 1; i++) {
+    const a = c.guide[i],
+      v = c.guide[i + 1].map((x, k) => x - a[k]),
+      L = v[0] ** 2 + v[1] ** 2 + v[2] ** 2 || 1,
+      t = Math.max(0, Math.min(1, v.reduce((q, x, k) => q + x * (p[k] - a[k]), 0) / L)),
+      e = Math.hypot(p[0] - a[0] - v[0] * t, (p[1] - a[1] - v[1] * t) * 2, p[2] - a[2] - v[2] * t);
+    if (e < d) {
+      d = e;
+      r = c.rem[i + 1] + Math.sqrt(L) * (1 - t);
+    }
+  }
+  return r;
+}
 // Atalho: a tacada venceu bem mais rota do que a bola andou. Sobra 45% e 3 blocos para curva por dentro não contar.
 function atalho(m, b) {
   const t = r.tira;
   r.tira = null;
-  if (!t?.vale || remaining(m.course, b.p) > t.rem - 3) return;
+  if (!t?.vale || falta(m.course, b.p) > t.rem - 6 || Math.hypot(...t.de.map((x, i) => x - b.p[i])) < 5) return;
   if (!m.solo) soma('atalho');
   g.atalho = true;
 }
@@ -31,7 +48,7 @@ export function quadro(m) {
   t.anda += Math.hypot(p[0] - t.p[0], p[1] - t.p[1], p[2] - t.p[2]);
   t.p = [...p];
   if (!t.vale && b.ground && !b.tele) {
-    const ganho = t.rem - remaining(m.course, p);
+    const ganho = t.rem - falta(m.course, p);
     t.vale = ganho > t.anda * 1.45 + 3;
   }
 }
@@ -47,7 +64,7 @@ export function evento(m, ev, d) {
   }
   if (ev === 'shot' && meu) {
     r.muros = 0;
-    r.tira = { p: [...me.ball.p], anda: 0, rem: remaining(m.course, me.ball.p), vale: false };
+    r.tira = { de: [...me.ball.p], p: [...me.ball.p], anda: 0, rem: falta(m.course, me.ball.p), vale: false };
   }
   if (ev === 'coin' && meu && !m.solo) {
     soma('moeda');

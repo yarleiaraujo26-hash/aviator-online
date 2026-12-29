@@ -274,7 +274,7 @@ act.final = () => {
 function telaFinal({ m, rk, pos, n, win, co, xp, ch, cheio, antes, dep, sobe, extras }) {
   const { ctx, net } = G,
     pts = p => (m.elim ? m.rotulo(p) : m.rush ? plural(p.pts, 'ponto', 'pontos') : plural(p.total, 'tacada', 'tacadas')),
-    nw = THEMES.findIndex(t => t.level > antes.l && t.level <= dep.l),
+    nw = THEMES.findIndex(t => t.level > dep.l - sobe && t.level <= dep.l),
     ordem = n > 2 ? [1, 0, 2] : [0, 1],
     premios = [];
   if (co) premios.push(`<div>${I.coin}<span><b data-n="${co}">+${fmt(co)}</b><small>moedas</small></span></div>`);

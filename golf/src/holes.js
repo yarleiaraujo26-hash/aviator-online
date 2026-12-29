@@ -11,7 +11,7 @@ export const THEMES = [
   { id: 'canion', name: 'Cânion Vermelho', level: 2, fee: 250 },
   { id: 'gelo', name: 'Vale Gelado', level: 4, fee: 500 },
   { id: 'selva', name: 'Ruínas da Selva', level: 6, fee: 1000 },
-  { id: 'vento', name: 'Penhasco dos Ventos', level: 9, fee: 2500 },
+  { id: 'vento', name: 'Penhasco dos Ventos', level: 10, fee: 2500 },
 ];
 
 export const HOLES = [...bosque, ...canion, ...gelo, ...selva, ...vento];

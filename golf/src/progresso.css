@@ -590,6 +590,35 @@
   font-size: 20px;
 }
 
+.chs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 9px;
+  color: var(--ink);
+}
+.chs .rar {
+  gap: 4px;
+}
+.chs .rar::before {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.dois {
+  display: grid;
+  gap: 2px;
+}
+.prat .dois .b {
+  margin-top: 7px;
+  min-width: 124px;
+}
+
+@media (min-width: 1700px) and (min-height: 900px) {
+  #aviso {
+    zoom: 1.25;
+  }
+}
 @media (max-width: 1180px), (max-height: 680px) {
   .tabs button {
     padding-inline: 12px;

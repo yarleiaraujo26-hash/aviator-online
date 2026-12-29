@@ -9,7 +9,7 @@ export const TEMAS = [
   { nome: 'Mata Encantada', c: ['#dff7c0', '#6cbf52', '#1f6b3c'] },
   { nome: 'Doce Confeitaria', c: ['#ffe9f3', '#ff9fc6', '#8c4bc4'] },
 ];
-export const POR_DEGRAU = 10, // estrelas
+export const POR_DEGRAU = 15, // estrelas
   GANHO = { 2: [4, 2], 6: [5, 4, 3, 2, 2, 2] },
   DESAFIO = 5;
 const TRILHA = [
