@@ -19,12 +19,37 @@ function moldes() {
   }
   return G;
 }
+// O three esquece um ShaderMaterial quando o último é solto e o compila de novo no mundo seguinte. Um guardião por shader, que
+// nunca é solto, segura o programa.
+const guardioes = new Map();
+function guarda(r, cam, scene) {
+  const novos = new Map();
+  scene.traverse(o => {
+    const m = o.material;
+    if (!m?.isShaderMaterial) return;
+    const k = [m.vertexShader, m.fragmentShader, JSON.stringify(m.defines), m.side, !!o.isInstancedMesh, !!o.instanceColor].join();
+    if (!guardioes.has(k)) novos.set(k, o);
+  });
+  for (const [k, o] of novos) {
+    const m = o.material,
+      u = m.uniforms;
+    m.uniforms = {};
+    const g = m.clone();
+    m.uniforms = g.uniforms = u;
+    o.material = g;
+    r.compile(o, cam, scene);
+    o.material = m;
+    g.uniforms = {};
+    guardioes.set(k, g);
+  }
+}
 export function aquece(e) {
   const { r, scene, cam } = e,
     minha = e.mine?.o.material,
     nevoa = scene.fog;
   r.setRenderTarget(e.pos ? e.pos.cena : null);
   r.compile(scene, cam);
+  guarda(r, cam, scene);
   // a mira torna a bola transparente (mira.js): as duas versões ficam prontas
   if (minha && !minha.transparent)
     for (const t of [true, false]) {
