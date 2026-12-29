@@ -379,7 +379,7 @@ export class Controle {
       mirando: this.ocupado,
       pw: (this.aim || this.carga)?.pw,
       fim,
-      livre: !!this.giro,
+      livre: !!this.giro || b.oob,
     });
 
     this._desenhaMira(m, me, c);

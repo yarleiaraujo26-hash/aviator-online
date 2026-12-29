@@ -46,12 +46,14 @@ export class Camera {
     this.uBola = { value: V(0, 0, -0.01) };
     this.uCorte = { value: 0 };
     this.uMargem = { value: 0.28 };
+    this.uPerto = { value: 1 };
     this.uCima = { value: V(0, 1, 0) };
     this.cob = 0;
     this.v = V();
     this.bola = null;
-    // câmera dirigida (sobrevoo, comemoração, replay, pódio): k mistura com a do jogo; bola: a que não pode ficar tapada
-    this.filme = { k: 0, p: V(), a: V(), bola: null };
+    // câmera dirigida (sobrevoo, comemoração, replay, pódio): k mistura com a do jogo; bola: a que não pode
+    // ficar tapada; perto: de que distância da lente as coisas se desfazem (1 = como no jogo)
+    this.filme = { k: 0, p: V(), a: V(), bola: null, perto: 1 };
     this.olha = V();
     this.foco = V(); // centro do que se vê, usado pela sombra
     this.calmo = calmo();
@@ -264,6 +266,7 @@ export class Camera {
     cam.position.set(px, py, pz);
     this.olha.set(x + Math.sin(w.yaw) * ah, y + 0.2 * (1 - k), z - Math.cos(w.yaw) * ah);
     this.foco.set(x, y, z);
+    this.uPerto.value = 1 + (fm.perto - 1) * fm.k;
     if (fm.k > 0) {
       cam.position.lerp(fm.p, fm.k);
       this.olha.lerp(fm.a, fm.k);
@@ -415,15 +418,16 @@ export class Camera {
       s.uniforms.uCorte = this.uCorte;
       s.uniforms.uMargem = this.uMargem;
       s.uniforms.uCima = this.uCima;
+      s.uniforms.uPerto = this.uPerto;
       s.fragmentShader = s.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform vec3 uBola,uCima;uniform float uCorte,uMargem;')
+        .replace('#include <common>', '#include <common>\nuniform vec3 uBola,uCima;uniform float uCorte,uMargem,uPerto;')
         .replace(
           '#include <clipping_planes_fragment>',
           `#include <clipping_planes_fragment>
         {float kc=uCorte,L=length(uBola);vec3 n=uBola/L,q=-vViewPosition;float s=dot(q,n);
         if(uMargem>.2&&dot(q-uBola,uCima)<-.1)kc=0.;${sempre ? 'kc=1.;' : ''}
         if(s<L-uMargem){float r=length(q-n*s)*L/max(s,.1),a=max(1.-kc,mix(.05,1.,smoothstep(.55,1.1,r)));
-        a=min(a,mix(.05,1.,smoothstep(1.4+kc,3.+kc*1.6,length(q))));
+        a=min(a,mix(.05,1.,smoothstep((1.4+kc)*uPerto,(3.+kc*1.6)*uPerto,length(q))));
         if(fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))>a)discard;}}`,
         );
     };

@@ -131,7 +131,7 @@ export class Anima {
     }
     // encosta na bola já no primeiro quadro: a física não espera pelo taco
     const vai = 1 - (1 - lim(t / 0.2, 0, 1)) ** 3;
-    this.eixo.rotation.x = calmo() ? 0.1 : -0.12 + (0.35 + 1.15 * p) * vai;
+    this.eixo.rotation.x = calmo() ? 0.1 : -0.12 + (0.3 + 0.8 * p) * vai;
     this.haste.position.z = R + 0.065;
     const o = 1 - liso((t - 0.2) / 0.15);
     for (const m of this.mt) m.opacity = o;
@@ -494,6 +494,7 @@ export class Anima {
     c.p.set(cup[0] + Math.sin(a) * r, cup[1] + 1.15 + 0.25 * u, cup[2] + Math.cos(a) * r);
     c.a.set(cup[0], cup[1] + 0.35 + 0.5 * liso(u * 1.5), cup[2]);
     c.bola = null;
+    c.perto = 0.3;
     c.k = liso(f.t / 0.4) * (1 - liso((f.t - f.dur + 0.35) / 0.35));
   }
   // de onde filmar a comemoração: perto do olhar atual e com o copo à vista

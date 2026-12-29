@@ -50,6 +50,7 @@ export class Replay {
     this.a.festa = null;
     this.a.fk = 0;
     this.calmo = calmo();
+    s.clearFx();
     this.salto = motivo.salto && !this.calmo ? tr.voo : null;
     this._planos();
     document.getElementById('ui').classList.add('cine');
@@ -209,7 +210,7 @@ export class Replay {
       n = tr.n;
     this.t += dt;
     const alvo = this._velocidade();
-    this.vel += (alvo - this.vel) * Math.min(1, dt * 12);
+    this.vel += ((this.i < n ? alvo : 0.9) - this.vel) * Math.min(1, dt * 12);
     const passo = this.i < n;
     this.i = Math.min(n, this.i + (dt * this.vel) / DT);
     const i = Math.floor(this.i),
@@ -272,6 +273,7 @@ export class Replay {
       if (h !== undefined && f.p.y < h + 0.8) f.p.y = h + 0.8;
     }
     f.k = 1;
+    f.perto = 0.3;
     f.bola = this.p.ball.tele || this.i >= this.tr.n ? null : b;
   }
 }

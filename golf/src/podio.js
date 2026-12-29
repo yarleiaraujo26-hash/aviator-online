@@ -153,6 +153,7 @@ export class Podio {
     f.p.set(o.x - Math.sin(a) * r, o.y + 1.75, o.z + Math.cos(a) * r);
     f.a.set(o.x, o.y + 0.86, o.z);
     f.k = 1;
+    f.perto = 0.3;
     f.bola = null;
     for (let i = 0; i < this.l.length; i++) {
       const d = this.l[i],

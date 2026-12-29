@@ -228,7 +228,7 @@ export class Voo {
       mista(Q[a + 1], Q[a + 8], k) + (0.2 * ah) / 1.2,
       mista(Q[a + 2], Q[a + 9], k) - Math.cos(yaw) * ah,
     );
-    f.k = 1;
+    f.k = f.perto = 1;
     f.bola = null;
     this._acende(this.calmo ? 0.62 : u);
   }

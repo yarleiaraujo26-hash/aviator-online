@@ -417,7 +417,7 @@ act.rever = () => {
   cena.rever(() => {
     if (document.getElementById('modal') || scr !== 'game') return;
     ui.append(j);
-    j.querySelector('[data-a=rever]')?.focus({ preventScroll: true });
+    j.querySelector('[data-foco]')?.focus({ preventScroll: true });
   });
 };
 // o resultado abre depois do pódio
@@ -836,7 +836,7 @@ function tick(dt) {
   const cp = m.course.cup,
     near = m.players.some(p => !p.ball.holed && Math.hypot(p.ball.p[0] - cp[0], p.ball.p[2] - cp[2]) < 1.5);
   cena.quadro(dt);
-  stage.frame(cena.tempo(dt), cena.T, near || !!cena.anima.festa);
+  stage.frame(cena.tempo(dt), cena.T, cena.pertoDoCopo(near));
   cena.podio.depois();
   if (!demo) ctl.depois();
 }

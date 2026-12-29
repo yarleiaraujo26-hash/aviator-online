@@ -191,6 +191,15 @@ export class Cena {
   tempo(dt) {
     return this.replay.on ? dt * this.replay.vel : dt;
   }
+  // a bandeira sobe para a bola passar
+  pertoDoCopo(near) {
+    if (this.replay.on) {
+      const c = this.o.match.course.cup,
+        b = this.replay.p.ball.p;
+      return Math.hypot(b[0] - c[0], b[2] - c[2]) < 1.5;
+    }
+    return near || !!this.anima.festa;
+  }
   get T() {
     return this.replay.on ? this.replay.T : this.o.match.T;
   }
