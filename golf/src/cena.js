@@ -60,7 +60,10 @@ export class Cena {
   // ---------- troca de buraco ----------
   // antes de criar outra partida: entrega o que estiver pendente
   solta() {
-    this.podio.zera();
+    if (this.podio.on) {
+      this.podio.zera();
+      this.o.drop('modal');
+    }
     this.replay.encerra(true);
   }
   // antes de Stage.load

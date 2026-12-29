@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { BALL_R as R, CUP_R } from './course.js';
 import { G } from './physics.js';
 import { calmo } from './camera.js';
+import { P } from './meta.js';
+import { festa } from './visual/festas.js';
 
 const lim = (v, a, b) => Math.max(a, Math.min(b, v)),
   liso = u => ((u = lim(u, 0, 1)), u * u * (3 - 2 * u)),
@@ -289,7 +291,12 @@ export class Anima {
     }
     const g = GRAU[k.grau];
     s.ripple(c, 0xffd23f, 1.2 + k.grau * 0.35);
-    this._confete(g.confete);
+    // a embocada escolhida no Vestiário aparece inteira; o confete comum cresce com o grau
+    if (P.festa === 'confete') this._confete(g.confete);
+    else {
+      festa(s, P.festa, [c[0], c[1] + 0.3, c[2]]);
+      if (k.grau >= 3) this._confete(0.5);
+    }
     this.aneis = k.replay || calmo() ? 0 : k.grau >= 2 ? k.grau - 1 : 0;
     this.at = 0;
     if (k.grau >= 2) {

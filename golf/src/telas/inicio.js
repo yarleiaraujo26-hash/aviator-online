@@ -37,17 +37,14 @@ export const MODE = {
 const MODOS = [
   ['classic', I.iClassico, '3 buracos, 6 jogadores. Menos tacadas vence.'],
   ['rush', I.iCorrida, 'Todos ao mesmo tempo. Quem emboca antes pontua mais.'],
-  ['duelo', I.iDuelo, 'Um contra um. O vencedor leva tudo.'],
+  ['duelo', I.iDuelo, 'Um contra um, 3 buracos. O vencedor leva quase tudo.'],
   ['elim', I.iElim, 'Seis jogadores. A cada buraco o pior sai, até sobrar um.'],
 ];
 const COVER = ['O moinho', 'Salto do cânion', 'Looping polar', 'Passagem secreta', 'Espiral do farol'].map(n =>
   HOLES.findIndex(h => h.name === n),
 );
 const capa = i => (COVER[i] >= 0 ? COVER[i] : holesOf(i)[0]);
-export const feeOf = i => {
-  const f = THEMES[i].fee;
-  return i === 0 && P.coins < f ? 0 : f;
-};
+export const feeOf = M.taxa;
 const premio = (i, m) => M.prize(THEMES[i].fee, 1, m === 'duelo' ? 2 : 6) / (feeOf(i) ? 1 : 2);
 export const left = ms => {
   const s = Math.max(0, Math.ceil(ms / 1000)),

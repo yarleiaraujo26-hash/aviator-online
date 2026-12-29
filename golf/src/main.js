@@ -4,8 +4,8 @@ import { HOLES, THEMES, holesOf } from './holes.js';
 import { escolher, adapta, persona } from './rivais.js';
 import { Course, BALL_R } from './course.js';
 import { Controle } from './controle.js';
-import { Net } from './net.js';
 import { Cena } from './cena.js';
+import { I } from './icons.js';
 import * as M from './meta.js';
 import { P } from './meta.js';
 import * as A from './audio.js';
@@ -14,6 +14,14 @@ import { G, $, act, ui, B, bola, layer, drop, modal, toast, esc, coin, plural, t
 import { MODE, feeOf, home } from './telas/inicio.js';
 import { hud, bars, placar, versus, nomeDe } from './telas/partida.js';
 import { loot } from './telas/premios.js';
+import * as Fatos from './progresso/fatos.js';
+import { avisa, confere } from './telas/avisos.js';
+import './telas/colecao.js';
+import './telas/temporada.js';
+import './telas/passos.js';
+import './telas/conquistas.js';
+import './telas/perfil.js';
+import { abreLink } from './telas/amigos.js';
 
 const cv = document.getElementById('c');
 const pick = a => a[Math.floor(Math.random() * a.length)],
@@ -50,10 +58,8 @@ A.setVol(P.set.s, P.set.m);
 let match = null,
   demo = false,
   net = null,
-  room = null,
   ctx = null,
   scr = 'home',
-  netT = 0,
   idle = 0;
 // Estado que as telas em telas/*.js leem e trocam.
 for (const [k, get, set] of [
@@ -64,7 +70,15 @@ for (const [k, get, set] of [
   ['scr', () => scr, v => (scr = v)],
 ])
   Object.defineProperty(G, k, { get, set });
-Object.assign(G, { stage, run: (...a) => run(...a), startDemo: () => startDemo(), meP: () => meP() });
+Object.assign(G, {
+  stage,
+  run: (...a) => run(...a),
+  startDemo: () => startDemo(),
+  meP: () => meP(),
+  on: (...a) => on(...a),
+  bubble: (...a) => bubble(...a),
+  SAY,
+});
 
 function big(t, s = '', ms = 1300, grau) {
   drop('big');
@@ -112,7 +126,7 @@ const meP = () => {
 function run(o, isDemo = false) {
   cena.solta();
   demo = isDemo;
-  match = new Match({ ...o, on });
+  match = o.partida || new Match({ ...o, on });
   ctl.limpa();
   if (!isDemo) scr = 'game';
   match.start(0);
@@ -136,13 +150,18 @@ const TIPS = [
 ];
 function on(ev, d) {
   const me = match.me;
+  if (!demo && Fatos.evento(match, ev, d) === 's')
+    avisa({ icone: I.flag, titulo: 'Nova marca', sub: `${esc(match.info.name)} em ${plural(me.strokes, 'tacada', 'tacadas')}` });
+  if (!demo && (ev === 'done' || ev === 'close' || ev === 'coin')) confere();
   if (ev === 'hole') {
     cena.antes(demo);
+    stage.bandeira = P.flag;
     stage.load(match.course);
     stage.clearBalls();
     for (const p of match.players) {
       stage.addBall(p.id, p.skin || 'classica', !p.me, p.name, p.color);
-      stage.setTrail(p.id, p.me ? TRAILS.find(t => t.id === P.trail).c : [p.color]);
+      const r = TRAILS.find(t => t.id === (p.me ? P.trail : p.trail));
+      stage.setTrail(p.id, r ? r.c : [p.color], r?.p);
     }
     if (match.course.decorT) match.course.decorT();
     const c = stage.cs;
@@ -184,16 +203,12 @@ function on(ev, d) {
   if (ev === 'hurry' && d.p !== me) toast(`${esc(d.p.name)} embocou! ${Math.ceil(match.left)}s para terminar`);
   if (ev === 'shot') {
     if (!cena.replay.on) Som.bola(match, d.p, 'hit', d.pow);
-    if (d.p === me) {
-      drop('hint');
-      net?.send('shot', { n: me.strokes });
-    }
+    if (d.p === me) drop('hint');
     bars();
   }
   if (ev === 'done') {
     bars();
     if (d.p === me) {
-      if (net) net.send('done', { strokes: me.strokes, t: match.T, gaveUp: d.gaveUp });
       if (d.gaveUp) {
         if (match.phase === 'play') big('Limite de tacadas', '', 1500);
       } else celebrate(me);
@@ -368,10 +383,11 @@ act.quit = () => {
   // abandonar conta como derrota: a sequência de vitórias acaba e a entrada não volta
   if (match && !demo && !net && !match.solo && match.phase !== 'over') {
     P.st.m++;
+    (P.modos[match.mode] ||= { m: 0, w: 0 }).m++;
     P.st.streak = 0;
     M.save();
   }
-  leaveNet();
+  act.saiSala();
   drop('modal', 'hint');
   match = null;
   home();
@@ -388,10 +404,10 @@ function closeHole(last) {
   drop('hint');
   setTimeout(
     () => {
-      if (match !== m || scr !== 'game') return;
+      if (match !== m || scr !== 'game' || m.phase !== 'end') return;
       if (net) cena.corta();
       cena.livre(() => {
-        if (match !== m || scr !== 'game') return;
+        if (match !== m || scr !== 'game' || m.phase !== 'end') return;
         drop('big');
         placar(last);
         if (!net) {
@@ -426,7 +442,14 @@ act.final = () => {
   const m = match;
   if (!m || m.phase === 'over' || m.podio) return;
   m.podio = true;
-  if (!cena.final(m, resultado)) resultado();
+  // se a sala fechar durante o pódio, o prêmio ainda é desta partida
+  const fim = () => {
+    const x = match;
+    match = m;
+    resultado();
+    match = x;
+  };
+  if (!cena.final(m, fim)) fim();
 };
 // ----- treino e tacada da sorte -----
 act.train = i => {
@@ -490,6 +513,8 @@ act.luckyGo = () => {
     P.gems -= 8;
     M.save();
   } else return;
+  M.soma('sorte');
+  M.save();
   drop('modal');
   const c = new Course(),
     a = Math.random() * 5 - 2.5;
@@ -512,6 +537,7 @@ act.luckyGo = () => {
   c.finish();
   c.theme = pick(THEMES).id;
   c.index = 40;
+  c.bandeira = '1';
   c.info = { name: 'Acerte o alvo', par: 1 };
   run({ mode: 'sorte', holes: [0], custom: c, players: [meP()] });
 };
@@ -580,147 +606,6 @@ act.opt = v => {
   act.settings();
 };
 
-// ===== online =====
-act.online = () => {
-  modal(
-    'Jogar com amigos',
-    `<div class="on2"><div><h3>Criar uma sala</h3><p class="mut">Você recebe um código para passar aos amigos. Até 6 pessoas.</p><div class="act">${B('mk', 'Clássico', 'bl', 'classic')}${B('mk', 'Corrida', 'bl', 'rush')}</div></div><div><h3>Entrar com código</h3><p class="mut">São 4 letras ou números.</p><div class="act"><input id="cod" type="text" maxlength="4" placeholder="ABCD" autocomplete="off" aria-label="Código da sala" data-enter="join">${B('join', 'Entrar', 'pri')}</div></div></div><p id="oe" role="alert"></p>`,
-    'm',
-  );
-};
-const oerr = e => {
-  const o = $('#oe');
-  if (o)
-    o.textContent =
-      e.message === 'offline'
-        ? 'As salas online precisam do servidor do jogo: rode "npm start" no projeto e abra pelo endereço dele.'
-        : e.message.includes('timed out')
-          ? 'O servidor não respondeu. Tente de novo.'
-          : e.message;
-};
-async function go(ev, d) {
-  try {
-    net ||= new Net(onNet);
-    await net.connect();
-    room = await net.ask(ev, { ...d, name: P.name, skin: P.ball });
-    lobby();
-  } catch (e) {
-    leaveNet();
-    oerr(e);
-  }
-}
-act.mk = m => go('create', { mode: m, theme: -1 });
-act.join = () => {
-  const c = $('#cod').value.trim();
-  if (c.length === 4) go('join', { code: c });
-  else oerr(new Error('O código tem 4 letras ou números.'));
-};
-function lobby() {
-  scr = 'lobby';
-  const host = room.host === net.s.id;
-  modal(
-    `Sala ${MODE[room.mode]}`,
-    `<p class="mut ct">Passe este código para seus amigos</p><div class="code">${room.code}</div><div class="vs">${[...Array(6)]
-      .map((_, i) => {
-        const p = room.players[i];
-        return p
-          ? `<div style="--pc:${COLORS[i]}">${bola(p.skin || 'classica')}<b>${esc(p.name)}</b>${p.id === room.host ? '<small>anfitrião</small>' : ''}</div>`
-          : '<div class="vaga">Vaga</div>';
-      })
-      .join('')}</div>`,
-    'm',
-    '',
-    { id: 'sala', pe: (host ? B('startR', 'Começar', 'pri') : '<p>Esperando o anfitrião começar…</p>') + B('quit', 'Sair da sala', 'wh') },
-  );
-  if (!demo) startDemo();
-}
-act.startR = () => net.send('start');
-act.lobby = () => {
-  match = null;
-  drop('hud', 'big', 'bubs');
-  startDemo();
-  lobby();
-};
-function leaveNet() {
-  const n = net;
-  net = null;
-  room = null;
-  n?.leave();
-}
-function onNet(ev, d) {
-  if (!net) return;
-  if (ev === 'off') {
-    leaveNet();
-    if (scr === 'game' || scr === 'lobby') {
-      match = null;
-      drop('modal');
-      home();
-      toast('A conexão com a sala caiu.');
-    }
-    return;
-  }
-  if (ev === 'room') {
-    room = d;
-    if (scr === 'lobby' && !d.playing) lobby();
-    return;
-  }
-  if (ev === 'hole') {
-    if (d.i === 0 || !match || demo) {
-      const me = net.s.id;
-      run({
-        mode: d.mode,
-        holes: d.holes,
-        net: true,
-        players: room.players.map(p =>
-          p.id === me ? { ...meP(), id: p.id, k: 1 } : { id: p.id, name: p.name, skin: p.skin, remote: true },
-        ),
-      });
-      match.intro = 4.4;
-    } else {
-      drop('modal');
-      match.start(d.i, 1);
-    }
-    return;
-  }
-  if (!match || demo) return;
-  const p = match.players.find(x => x.id === d?.id);
-  if (ev === 'pos' && p?.remote) p.net = d.d;
-  if (ev === 'shot' && p) {
-    p.strokes = d.n;
-    Som.bola(match, p, 'hit', 0.5);
-    bars();
-  }
-  if (ev === 'done' && p && !p.me) {
-    p.strokes = d.strokes;
-    match.finish(p, d.gaveUp);
-    p.doneT = d.t;
-    if (!d.gaveUp) on('ball', { p, ev: 'holed' });
-    bars();
-  }
-  if (ev === 'say' && p) bubble(p, SAY[d.n]);
-  if (ev === 'left' && p) {
-    toast(`${esc(p.name)} saiu`);
-    match.finish(p, true);
-  }
-  if (ev === 'close') {
-    for (const f of d.fim) {
-      const q = match.players.find(x => x.id === f.id);
-      if (q) {
-        q.strokes = f.strokes;
-        q.doneT = f.t;
-        q.gaveUp = f.gaveUp;
-        q.done = true;
-      }
-    }
-    match.players
-      .filter(q => q.done && !q.gaveUp)
-      .sort((a, b) => a.doneT - b.doneT)
-      .forEach((q, i) => (q.place = i + 1));
-    match.close();
-  }
-  if (ev === 'over') act.final();
-}
-
 // ===== controles =====
 const ctl = new Controle(stage, cv, {
   act,
@@ -775,32 +660,14 @@ function tick(dt) {
     me = m.me;
   if (!paused()) m.update(dt);
   if (match !== m) return;
+  if (!demo) Fatos.quadro(m);
   // bolas
   const filma = cena.bolas(dt);
   for (const p of m.players) {
     const b = p.ball;
-    if (p.remote && p.net) {
-      const n = p.net,
-        k = Math.min(1, dt * 14),
-        v = [0, 1, 2].map(i => {
-          const d = n[i] + n[i + 3] * 0.05 - b.p[i];
-          const s = Math.abs(d) > 4 ? d : d * k;
-          b.p[i] += s;
-          return s / Math.max(dt, 1e-3);
-        });
-      b.v = v;
-    }
     if (filma) continue;
-    stage.moveBall(p.id, b.p, b.v, dt, !b.tele && !(b.holed && p.done) && !(p.remote && p.done), p.remote ? null : b.w);
+    stage.moveBall(p.id, b.p, b.v, dt, !b.tele && !(b.holed && p.done), b.w);
     cena.anima.bola(p, dt);
-  }
-  if (net && m.phase === 'play' && me && (netT += dt) > 0.066) {
-    netT = 0;
-    const b = me.ball;
-    net.send(
-      'pos',
-      [...b.p, ...b.v].map(x => +x.toFixed(3)),
-    );
   }
   // câmera e mira
   if (demo) {
@@ -850,7 +717,7 @@ function loop(t) {
   }
   requestAnimationFrame(loop);
 }
-Promise.all([document.fonts?.load('20px Lilita'), document.fonts?.load('800 20px Nunito')]).finally(() => home());
+Promise.all([document.fonts?.load('20px Lilita'), document.fonts?.load('800 20px Nunito')]).finally(() => (home(), abreLink()));
 requestAnimationFrame(loop);
 window.__g = {
   stage,

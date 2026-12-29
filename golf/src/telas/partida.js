@@ -126,6 +126,7 @@ export function bars() {
       r.firstChild.textContent = i + 1;
       r.classList.toggle('fim', p.done && !p.gaveUp);
       r.classList.toggle('fora', !!p.gaveUp);
+      r.classList.toggle('caiu', !!p.caiu);
       r.classList.toggle('risco', m.elim && i === l.length - 1 && m.phase === 'play');
       poe($('b', r), p.gaveUp ? 'fora' : p.done ? (m.rush ? tempo(p.doneT) : p.strokes) + I.check : m.rush ? '' : String(p.strokes));
       // se quase todos subiram, foi alguém que caiu: destacar todos só distrai
@@ -179,11 +180,14 @@ export function placar(last) {
     era = p => (E ? 0 : R ? p.pts - p.gain : p.total - p.score),
     agora = p => (E ? p.score : R ? p.pts : p.total),
     antes = m.i && !E ? [...m.players].sort((a, b) => (R ? era(b) - era(a) : era(a) - era(b))) : m.players,
-    quem = m.me.gaveUp
-      ? 'Você não terminou este buraco.'
-      : R
-        ? `Você chegou em ${pr(m.me.place)}: mais ${m.me.gain} pontos.`
-        : `Você fez ${plural(m.me.score, 'tacada', 'tacadas')}: ${nomeDe(m.me.score - m.info.par)}.`;
+    quem =
+      m.me.fora && m.me.fora <= m.i
+        ? 'Você está assistindo.'
+        : m.me.gaveUp
+          ? 'Você não terminou este buraco.'
+          : R
+            ? `Você chegou em ${pr(m.me.place)}: mais ${m.me.gain} pontos.`
+            : `Você fez ${plural(m.me.score, 'tacada', 'tacadas')}: ${nomeDe(m.me.score - m.info.par)}.`;
   const fim = !E
     ? ''
     : saiu === m.me
@@ -193,16 +197,16 @@ export function placar(last) {
     id: 'placar',
     titulo: `Buraco ${m.i + 1}: ${esc(m.info.name)}`,
     tema: temaDe(m),
-    tam: 'm',
+    tam: m.holes.length > 5 ? 'l' : 'm',
     fechar: '',
-    corpo: `<p class="mut">${quem}${fim}</p><div class="cart" style="--n:${m.players.length};--c:${m.holes.length}"><div class="cab"><span></span><span>Jogador</span>${m.holes.map((h, i) => `<span class="${i === m.i ? 'on' : ''}">${i + 1}<small>${R ? '' : `par ${HOLES[h].par}`}</small></span>`).join('')}<span>${E ? 'Agora' : R ? 'Pontos' : 'Total'}</span></div><div class="lin">${antes
+    corpo: `<p class="mut">${quem}${fim}</p><div class="cart ${m.holes.length > 5 ? 'longo' : ''}" style="--n:${m.players.length};--c:${m.holes.length}"><div class="cab"><span></span><span>Jogador</span>${m.holes.map((h, i) => `<span class="${i === m.i ? 'on' : ''}">${i + 1}<small>${R ? '' : `par ${HOLES[h].par}`}</small></span>`).join('')}<span>${E ? 'Agora' : R ? 'Pontos' : 'Total'}</span></div><div class="lin">${antes
       .map(
         (p, i) =>
           `<div class="${p.me ? 'me' : ''}" data-p="${esc(p.id)}" style="--i:${i};--pc:${p.color}"><b>${i + 1}</b><span class="nm"><i></i>${esc(p.name)}<em></em></span>${m.holes.map((h, k) => (k === m.i ? '<span class="h vz"></span>' : casa(m, h, p.card[k]))).join('')}<strong>${era(p)}</strong></div>`,
       )
       .join('')}</div></div>`,
     pe: G.net
-      ? '<p class="mut">Continuando em instantes…</p>'
+      ? `<p class="esperaR" role="status"></p>${B('segue', last ? 'Ver resultado' : 'Próximo buraco', 'pri')}`
       : `${G.temRever() ? B('rever', 'Rever', 'wh') : ''}<button class="b pri cont" data-a="${last ? 'final' : 'next'}" data-v="" data-foco><span>${last ? 'Ver resultado' : 'Próximo buraco'}</span></button>`,
   });
   const el = p => $(`.lin [data-p="${CSS.escape(String(p.id))}"]`, j),
@@ -262,59 +266,32 @@ act.final = () => {
   const { ctx, net } = G,
     rk = m.ranking(),
     pos = rk.indexOf(m.me) + 1,
-    n = rk.length,
-    win = pos === 1,
-    antes = M.level(),
-    L0 = antes.l;
-  let co = 0,
-    ch = null;
-  if (!net) {
-    co = Math.round(M.prize(THEMES[ctx.ti].fee, pos, n) / (ctx.free ? 2 : 1));
-    if (win) {
-      ch = M.chestFor(ctx.ti);
-      if (!M.giveChest(ch)) ch = 'cheio';
-    }
-  }
-  const xp = (n === 2 ? [40, 12] : [50, 35, 26, 16, 12, 10])[pos - 1] + (net ? 0 : ctx.ti * 6);
-  P.coins += co;
-  P.xp += xp;
-  P.st.m++;
-  M.track('play');
-  if (win) {
-    P.st.w++;
-    P.st.streak++;
-    P.st.best = Math.max(P.st.best, P.st.streak);
-    M.track('win');
-  } else P.st.streak = 0;
-  const dep = M.level(),
-    L1 = dep.l,
-    sobe = L1 - L0;
-  if (sobe > 0) {
-    P.gems += 5 * sobe;
-    P.coins += 150 * sobe;
-  }
+    n = rk.length;
+  const R = M.premia({ pos, n, modo: m.mode, ti: ctx?.ti, free: ctx?.free, online: !!net });
   if (!net) P.dif = adapta(P.dif, m.mode, pos, n);
-  const extras = extrasFinal.flatMap(f => f({ pos, n, venceu: win, modo: m.mode, mundo: ctx?.ti, online: !!net }) || []);
+  const extras = extrasFinal.flatMap(
+    f => f({ pos, n, venceu: R.win, modo: m.mode, mundo: ctx?.ti, tema: m.info.theme, online: !!net, visuais: R.visuais }) || [],
+  );
   M.save();
-  telaFinal({ m, rk, pos, n, win, co, xp, ch, antes, dep, sobe, extras });
+  telaFinal({ m, rk, pos, n, ...R, extras });
 };
-function telaFinal({ m, rk, pos, n, win, co, xp, ch, antes, dep, sobe, extras }) {
+function telaFinal({ m, rk, pos, n, win, co, xp, ch, cheio, antes, dep, sobe, extras }) {
   const { ctx, net } = G,
     pts = p => (m.elim ? m.rotulo(p) : m.rush ? plural(p.pts, 'ponto', 'pontos') : plural(p.total, 'tacada', 'tacadas')),
-    nw = THEMES.findIndex(t => t.level > antes.l && t.level <= dep.l),
+    nw = THEMES.findIndex(t => t.level > dep.l - sobe && t.level <= dep.l),
     ordem = n > 2 ? [1, 0, 2] : [0, 1],
     premios = [];
   if (co) premios.push(`<div>${I.coin}<span><b data-n="${co}">+${fmt(co)}</b><small>moedas</small></span></div>`);
   premios.push(
     `<div><i class="lvl">${dep.l}</i><span><b data-n="${xp}">+${xp}</b><small>de experiência</small>${barra(sobe ? 0 : antes.x, dep.need, 'cz xp')}</span></div>`,
   );
-  if (ch && ch !== 'cheio')
+  if (ch && !cheio)
     premios.push(
       `<div class="bau">${chestSvg(ch, M.CHESTS[ch].c)}<span><b>${M.CHESTS[ch].n}</b><small>está no início, esperando você</small></span></div>`,
     );
-  if (ch === 'cheio')
+  if (cheio)
     premios.push(
-      `<div class="av">${chestSvg('madeira', ['#d5dde6', '#a5b3c7'])}<span><b>Baús cheios</b><small>abra um para voltar a ganhar</small></span></div>`,
+      `<div class="av">${chestSvg('madeira', ['#d5dde6', '#a5b3c7'])}<span><b>+${cheio} moedas</b><small>no lugar do baú: seus 4 espaços estão cheios</small></span></div>`,
     );
   if (sobe > 0)
     premios.push(
@@ -349,9 +326,12 @@ function telaFinal({ m, rk, pos, n, win, co, xp, ch, antes, dep, sobe, extras })
             )
             .join('')}</ol>`
         : ''
-    }</div><div class="prem"><h3>${win ? 'Você ganhou' : 'Você leva'}</h3>${premios.join('')}</div></div>`,
+    }</div><div class="prem ${premios.length > 4 ? 'muitos' : ''}"><h3>${win ? 'Você ganhou' : 'Você leva'}</h3>${premios.join('')}</div></div>`,
     pe: net
-      ? B('lobby', 'Voltar à sala', 'pri') + B('quit', 'Início', 'wh')
+      ? '<p class="esperaR" role="status"></p>' +
+        B('revanche', 'Revanche', 'pri') +
+        B('lobby', 'Voltar à sala', 'wh') +
+        B('quit', 'Início', 'wh')
       : (caro ? B('worlds', 'Escolher outro mundo', 'pri', ctx.mode) : B('play', 'Jogar de novo', 'pri', `${ctx.mode}:${ctx.ti}`)) +
         B('quit', 'Início', 'wh'),
   });

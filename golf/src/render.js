@@ -13,8 +13,11 @@ import { criaCtx, geo as GEO } from './cenarios/kit.js';
 import { Camera } from './camera.js';
 import { Mira } from './mira.js';
 import { desenhaPecas } from './pecas.js';
+import { BALLS, TRAILS } from './visual/catalogo.js';
+import { PINTA_BOLA, pintaBandeira } from './visual/pintura.js';
+import { solta } from './visual/festas.js';
 
-export { LOOK };
+export { LOOK, BALLS, TRAILS };
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
   UP = V(0, 1, 0),
   tmpM = new THREE.Matrix4(),
@@ -25,25 +28,6 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
   tmpC = new THREE.Color(),
   ease = x => ((x = Math.max(0, Math.min(1, x))), x * x * (3 - 2 * x));
 
-// Bolas colecionáveis (desenho em projeção equiretangular)
-export const BALLS = [
-  { id: 'classica', name: 'Clássica', c: ['#ffffff'], rar: 0 },
-  { id: 'sol', name: 'Sol', c: ['#ffd23f'], rar: 0 },
-  { id: 'menta', name: 'Menta', c: ['#5fe0b5'], rar: 0 },
-  { id: 'praia', name: 'Praia', c: ['#ff5a5f', '#ffffff', '#2f9fe8', '#ffffff', '#ffd23f', '#ffffff'], k: 'gomos', rar: 1 },
-  { id: 'zebra', name: 'Zebra', c: ['#ffffff', '#20242c'], k: 'faixas', rar: 1 },
-  { id: 'melancia', name: 'Melancia', c: ['#2f9a48', '#1c6b33'], k: 'gomos', rar: 1 },
-  { id: 'galaxia', name: 'Galáxia', c: ['#2a1e63', '#ff7ad9', '#7fe3ff'], k: 'pontos', rar: 2 },
-  { id: 'lava', name: 'Lava', c: ['#2b0f0c', '#ff6a1f', '#ffc83d'], k: 'veios', rar: 2 },
-  { id: 'ouro', name: 'Ouro maciço', c: ['#ffc83d'], k: 'metal', rar: 3 },
-];
-export const TRAILS = [
-  { id: 'nuvem', name: 'Nuvem', c: ['#ffffff'], rar: 0 },
-  { id: 'brasa', name: 'Brasa', c: ['#ffd23f', '#ff5a1f'], rar: 1 },
-  { id: 'gelo', name: 'Geada', c: ['#e8fbff', '#46b9ff'], rar: 1 },
-  { id: 'neon', name: 'Neon', c: ['#5dff9b', '#19c8ff'], rar: 2 },
-  { id: 'arco', name: 'Arco-íris', c: ['#ff4d6d', '#ffd23f', '#4be08a', '#46b9ff', '#a77bff'], rar: 3 },
-];
 const texCache = {};
 export function ballTexture(id) {
   if (texCache[id]) return texCache[id];
@@ -87,6 +71,7 @@ export function ballTexture(id) {
         for (let k = 0; k < 5; k++) g.lineTo((x += (r() - 0.5) * 60), (y += (r() - 0.5) * 40));
         g.stroke();
       }
+    PINTA_BOLA[b.k]?.(g, w, h, b.c, r);
     g.globalAlpha = 1;
     if (b.k !== 'metal')
       for (let y = 0; y < 13; y++) {
@@ -371,6 +356,7 @@ export class Stage {
       q.addColorStop(1, hex(-0.12));
       g.fillStyle = q;
       g.fillRect(0, 0, w, h);
+      pintaBandeira(this.bandeira, g, w, h);
       g.fillStyle = 'rgba(255,255,255,.92)';
       g.beginPath();
       g.arc(86, h / 2, 40, 0, 7);
@@ -379,13 +365,18 @@ export class Stage {
       g.font = '900 58px Nunito, sans-serif';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.fillText(this.course.bandeira ?? (this.course.index < 40 ? this.course.index + 1 : '1'), 86, h / 2 + 4);
+      g.fillText(this.course.bandeira ?? this.course.index + 1, 86, h / 2 + 4);
       g.fillStyle = 'rgba(0,0,0,.16)';
       g.fillRect(0, 0, 9, h);
     });
     const cl = (this.cloth = new THREE.Mesh(
       fg,
-      this._std(0xffffff, { map: pano, roughness: 0.9, emissive: cor, emissiveIntensity: 0.12 }),
+      this._std(0xffffff, {
+        map: pano,
+        roughness: 0.9,
+        emissive: (this.bandeira ?? 'mundo') === 'mundo' ? cor : 0x999999,
+        emissiveIntensity: 0.12,
+      }),
     ));
     cl.position.set(0.02, 1.88, 0);
     cl.castShadow = true;
@@ -885,14 +876,15 @@ export class Stage {
 
   // ---------- bolas ----------
   addBall(id, skin, ghost, name, color) {
-    const metal = skin === 'ouro',
+    const b = BALLS.find(x => x.id === skin) || BALLS[0],
+      metal = b.k === 'metal',
       m = MAT.reflexo(
         this,
         new THREE.MeshStandardMaterial({
           map: ballTexture(skin),
           roughness: metal ? 0.25 : 0.32,
           metalness: metal ? 0.35 : 0,
-          emissive: metal ? 0x6b4a00 : 0x3a3a3a, // um pouco de luz própria: a bola precisa ler branca em qualquer mundo
+          emissive: metal ? (skin === 'ouro' ? 0x6b4a00 : 0x4a5260) : b.luz ? 0xa0a0a0 : 0x3a3a3a, // um pouco de luz própria: a bola precisa ler branca em qualquer mundo
           emissiveMap: metal ? null : ballTexture(skin),
           transparent: ghost,
           opacity: ghost ? 0.82 : 1,
@@ -974,6 +966,7 @@ export class Stage {
     e.v = v3;
     this.contato.abre();
     Fitas.anota(e, p, vis ? v3 : 0, dt, vis, BALL_R);
+    if (vis && e.solto) solta(this, e.solto, e.trail, p, v3, dt);
     if (vis) this._rolando(e, p, v, v3, dt);
   }
   // Sombra de contato, marcas na areia e o que a bola levanta do piso
@@ -1018,9 +1011,10 @@ export class Stage {
       this.efeitos.macias([p[0], y + 0.02, p[2]], 1, [0xffffff], { v: 0.3, up: 0.3, s: 0.07, life: 0.5, a: 0.7 });
     else if (e.piso === 'belt' && s > 0.6 && Math.random() < dt * 14) this.efeito('agua', [p[0], y, p[2]], { forca: 0.14 });
   }
-  setTrail(id, cols) {
+  // solto: partículas que a bola deixa ao correr (visual/festas.js)
+  setTrail(id, cols, solto) {
     const e = this.balls.get(id);
-    if (e) e.trail = cols.map(c => new THREE.Color(c));
+    if (e) Object.assign(e, { trail: cols.map(c => new THREE.Color(c)), solto });
   }
   // ---------- partículas ----------
   _fx() {
