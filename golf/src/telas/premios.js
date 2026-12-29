@@ -143,6 +143,7 @@ const pronto = i => !i.got && i.p >= M.DAILY.find(d => d.id === i.id).n;
 act.daily = () => {
   M.newDay();
   const n = new Date(),
+    gratis = M.luckyFree(),
     fim = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1) - n;
   janela({
     id: 'desafios',
@@ -163,14 +164,7 @@ act.daily = () => {
       })
       .join(
         '',
-      )}<p class="mut ct">Receba os três e ganhe mais ${gem(M.FECHOU)}. Desafios novos em ${left(fim).replace(/ \d+s$/, '')}.</p><div class="marcas">${trofeuSvg(1)}${[
-      [P.st.w, 'vitórias'],
-      [P.st.m, 'partidas'],
-      [P.st.ace, 'de primeira'],
-      [P.st.best, 'seguidas'],
-    ]
-      .map(([v, t]) => `<span><b>${fmt(v)}</b>${t}</span>`)
-      .join('')}</div>`,
+      )}<p class="mut ct">Receba os três e ganhe mais ${gem(M.FECHOU)}. Desafios novos em ${left(fim).replace(/ \d+s$/, '')}.</p>${linha({ icone: I.iSorte, titulo: 'Tacada da sorte', sub: 'Uma tacada no alvo, um baú. A primeira do dia é grátis.', fim: B('lucky', gratis ? 'Tentar grátis' : 'Ver', gratis ? 'gr' : 'wh'), cls: 'sorteD' })}`,
   });
 };
 act.guardado = () => {
@@ -226,7 +220,7 @@ registrar({
   ordem: 30,
   selo: () => {
     const n = P.daily.it.filter(pronto).length + P.guarda.length;
-    return n ? plural(n, 'pronto', 'prontos') : '';
+    return n ? plural(n, 'pronto', 'prontos') : M.luckyFree() ? 'Grátis' : '';
   },
   abrir: () => act.daily(),
 });
@@ -234,8 +228,5 @@ registrar({
   id: 'sorte',
   nome: 'Sorte',
   icone: I.iSorte,
-  onde: 'menu',
-  ordem: 40,
-  selo: () => (M.luckyFree() ? 'Grátis' : ''),
   abrir: () => act.lucky(),
 });

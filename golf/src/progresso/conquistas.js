@@ -29,7 +29,7 @@ export const CONQ = [
     g: 'mira',
     mundo: t.id,
     nome: `Mira: ${t.name}`,
-    t: n => `Acerte de primeira ${n > 1 ? n + ' vezes' : 'uma vez'} em ${t.name}`,
+    t: n => `Acerte de primeira ${n > 1 ? n + ' vezes' : 'uma vez'} ${t.em}`,
     metas: [1, 5, 15],
     v: f('ace-' + t.id),
   })),

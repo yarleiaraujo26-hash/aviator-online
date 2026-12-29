@@ -88,8 +88,8 @@ const ABAS = {
       ],
       '',
       P.set.auto ? 'auto' : P.set.q,
-    )}${opcoes('rep', 'Replay das melhores jogadas', [
-      [1, 'Sozinho'],
+    )}${opcoes('rep', 'Rever as melhores jogadas', [
+      [1, 'Automático'],
       [0, 'Só no botão'],
     ])}${opcoes('tremor', 'Tremor da câmera', NAO_SIM, 'Treme quando a bola cai fora ou sai de um canhão.')}<div class="set"><span>Tela cheia</span>${B('full', document.fullscreenElement ? 'Sair da tela cheia' : 'Usar tela cheia', 'wh sm')}</div>`,
   som: () =>

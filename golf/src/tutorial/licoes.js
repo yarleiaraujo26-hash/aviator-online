@@ -9,7 +9,7 @@ export const PECAS = {
   esteira: { nome: 'Esteira de água', diz: 'A correnteza carrega a bola para o lado que a água corre.' },
   impulso: { nome: 'Acelerador', diz: 'As setas azuis dão um empurrão na bola.', ev: 'boost' },
   mola: { nome: 'Mola', diz: 'A mola joga a bola para o alto. Passe por cima dela.', ev: 'spring' },
-  tubo: { nome: 'Tubo e toca', diz: 'A bola que cai no buraco escuro sai em outro ponto da pista.', ev: 'teleIn' },
+  tubo: { nome: 'Tubo e toca', diz: 'A bola que entra na boca escura sai em outro ponto da pista.', ev: 'teleIn' },
   portal: { nome: 'Portal', diz: 'A bola entra em um portal e sai no outro, com a mesma força.', ev: 'teleIn' },
   botao: { nome: 'Botão e porta', diz: 'Passe a bola no botão para liberar o caminho.', ev: 'button' },
   ima: { nome: 'Ímã', diz: 'O ímã puxa a bola que passa perto. Mire um pouco para fora.' },

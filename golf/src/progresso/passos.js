@@ -39,7 +39,7 @@ export const PASSOS = [
   },
   {
     id: 'mundo',
-    nome: `Jogue em ${M2.name}`,
+    nome: `Jogue ${M2.em}`,
     sub: () =>
       unlocked(1) ? 'O segundo mundo já está aberto.' : `Abre no nível ${M2.level}. Você está no ${level().l}: jogue mais uma partida.`,
     ok: () => !!P.fatos['m-' + M2.id],

@@ -42,6 +42,9 @@ export const I = {
   crown: s(
     '<path d="M3 19.5 1.6 7.2l6 4.2L12 3.4l4.4 8 6-4.2L21 19.5z" fill="#ffc928" stroke="#14233f" stroke-width="1.6" stroke-linejoin="round"/><path d="M4 16.6h16" stroke="#d98f06" stroke-width="2"/>',
   ),
+  medalha: s(
+    '<circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M7.4 15.4 6.2 8.6l3.4 2.3L12 7.2l2.4 3.7 3.4-2.3-1.2 6.8z" fill="#fff" stroke="none"/>',
+  ),
   star: s('<path d="M12 1.8l3 6.6 7.2.8-5.4 4.8 1.6 7.1L12 17.4l-6.4 3.7 1.6-7.1L1.8 9.2 9 8.4z" fill="currentColor"/>'),
   up: s('<path d="M12 5l8 11H4z" fill="currentColor"/>'),
   down: s('<path d="M12 19L4 8h16z" fill="currentColor"/>'),
@@ -100,7 +103,7 @@ export const I = {
   ),
 };
 
-// Cada taco tem a sua cabeça; id desconhecido usa a de bloco. Desenhadas de lado, com o cabo saindo por cima.
+// Cada taco tem a sua cabeça. Desenhadas de lado, com o cabo saindo por cima.
 const CAB = {
   raiz: (a, b) =>
     `<rect x="8" y="82" width="56" height="30" rx="7" fill="${a}"/><path d="M8 89q0-7 7-7h42q7 0 7 7z" fill="#fff" opacity=".22"/><path d="M8 96q14-6 28 0t28-1M8 104q16-5 30 0t26-1" stroke="#0003" stroke-width="2.4" fill="none"/><rect x="50" y="82" width="8" height="30" fill="${b}"/>`,
@@ -124,7 +127,7 @@ const CAB = {
     `<path d="M6 100a30 26 0 0 1 60 0z" fill="${a}"/><path d="M15 100a21 18 0 0 1 42 0z" fill="#ffc928"/><path d="M4 98h64v7q0 7-7 7H11q-7 0-7-7z" fill="${b}"/><path d="M12 105q6-4 12 0t12 0 12 0 12 0" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round"/>`,
 };
 export const clubSvg = c =>
-  `<svg viewBox="0 0 106 120" aria-hidden="true"><path d="M92 8 52 88" stroke="#14233f" stroke-width="8" stroke-linecap="round" opacity=".18" transform="translate(4 3)"/><path d="M92 8 52 90" stroke="#8c9bb0" stroke-width="7" stroke-linecap="round"/><path d="M90.4 8 50.4 90" stroke="#dfe7f0" stroke-width="2.6" stroke-linecap="round"/><path d="M92 8 77 39" stroke="${c.c[1]}" stroke-width="13" stroke-linecap="round"/><path d="m88 9 8 4M84.6 16l8 4M81.2 23l8 4M77.8 30l8 4" stroke="#14233f" stroke-width="2.4" opacity=".28"/>${(CAB[c.id] || CAB[c.cab] || CAB.bloco)(c.c[0], c.c[1])}</svg>`;
+  `<svg viewBox="0 0 106 120" aria-hidden="true"><path d="M92 8 52 88" stroke="#14233f" stroke-width="8" stroke-linecap="round" opacity=".18" transform="translate(4 3)"/><path d="M92 8 52 90" stroke="#8c9bb0" stroke-width="7" stroke-linecap="round"/><path d="M90.4 8 50.4 90" stroke="#dfe7f0" stroke-width="2.6" stroke-linecap="round"/><path d="M92 8 77 39" stroke="${c.c[1]}" stroke-width="13" stroke-linecap="round"/><path d="m88 9 8 4M84.6 16l8 4M81.2 23l8 4M77.8 30l8 4" stroke="#14233f" stroke-width="2.4" opacity=".28"/>${CAB[c.id](c.c[0], c.c[1])}</svg>`;
 
 const BAU = {
   madeira: {

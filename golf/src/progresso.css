@@ -720,3 +720,17 @@
     grid-template-columns: repeat(2, 1fr);
   }
 }
+.who em {
+  background: var(--green);
+  border-radius: 9px;
+  padding: 1px 9px 2px;
+  font: 800 13px/1.4 Nunito;
+  white-space: nowrap;
+}
+.atl button.ok {
+  background: #fff0bd;
+  box-shadow: inset 0 0 0 2px var(--sun);
+}
+.row.sorteD {
+  margin-top: 14px;
+}

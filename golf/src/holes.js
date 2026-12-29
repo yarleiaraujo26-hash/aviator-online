@@ -7,11 +7,11 @@ import selva from './mundos/selva.js';
 import vento from './mundos/vento.js';
 
 export const THEMES = [
-  { id: 'bosque', name: 'Bosque Verde', level: 1, fee: 100 },
-  { id: 'canion', name: 'Cânion Vermelho', level: 2, fee: 250 },
-  { id: 'gelo', name: 'Vale Gelado', level: 4, fee: 500 },
-  { id: 'selva', name: 'Ruínas da Selva', level: 6, fee: 1000 },
-  { id: 'vento', name: 'Penhasco dos Ventos', level: 10, fee: 2500 },
+  { id: 'bosque', name: 'Bosque Verde', em: 'no Bosque Verde', level: 1, fee: 100 },
+  { id: 'canion', name: 'Cânion Vermelho', em: 'no Cânion Vermelho', level: 2, fee: 250 },
+  { id: 'gelo', name: 'Vale Gelado', em: 'no Vale Gelado', level: 4, fee: 500 },
+  { id: 'selva', name: 'Ruínas da Selva', em: 'nas Ruínas da Selva', level: 6, fee: 1000 },
+  { id: 'vento', name: 'Penhasco dos Ventos', em: 'no Penhasco dos Ventos', level: 10, fee: 2500 },
 ];
 
 export const HOLES = [...bosque, ...canion, ...gelo, ...selva, ...vento];

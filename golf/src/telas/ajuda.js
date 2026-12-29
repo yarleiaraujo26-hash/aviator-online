@@ -12,7 +12,7 @@ const MODOS = [
   [I.iDuelo, 'Duelo', 'Você contra um adversário em 3 buracos. Menos tacadas vence.'],
   [I.iElim, 'Eliminação', 'Seis jogadores. A cada buraco sai o pior, até sobrar um.'],
   [I.iTreino, 'Treino', 'Qualquer buraco, sozinho, sem relógio e sem limite de tacadas.'],
-  [I.iSorte, 'Tacada da sorte', 'Uma tacada por dia. Quanto mais perto do alvo, melhor o baú.'],
+  [I.iSorte, 'Tacada da sorte', 'Uma tacada grátis por dia. Quanto mais perto do alvo, melhor o baú.'],
   [I.iAmigos, 'Amigos', 'Crie uma sala e passe o código para jogar com quem você conhece.'],
 ];
 const NOME = { forca: 'Força', fino: 'Ajuste fino', cancelar: 'Cancelar', camera: 'Câmera', topo: 'Ver de cima', tabela: 'Tabela' };

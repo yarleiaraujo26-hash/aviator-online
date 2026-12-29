@@ -33,7 +33,7 @@ const pr = n => n + 'º',
   temaDe = m => m.info.theme || m.course.theme;
 
 // ----- adversários -----
-export function versus(players, cores, ti, mode) {
+export function versus(players, cores, ti, mode, ms) {
   drop('screen');
   janela({
     id: 'vs',
@@ -42,6 +42,7 @@ export function versus(players, cores, ti, mode) {
     tam: 'm',
     fechar: '',
     corpo: `<div class="vs ${players.length === 2 ? 'two' : ''}">${players.map((p, i) => `<div class="esp" style="--pc:${p.color || cores[i]}">${bola(p.skin)}<b>${esc(p.name)}</b>${p.persona ? `<small>${PERSONAS[p.persona].rotulo}</small>` : ''}</div>`).join('')}</div><p class="mut ct">Adversários controlados pelo computador.</p>`,
+    pe: `<button class="b pri cont ${calmo() ? '' : 'corre'}" style="--dur:${ms}ms" data-a="vaiJa" data-v="" data-foco><span>Começar</span></button>`,
   });
   const e = $$('.vs > div');
   e.forEach((d, i) => setTimeout(() => (d.classList.remove('esp'), i && A.play('revela')), i * 130));
@@ -165,6 +166,7 @@ export function bars() {
 }
 
 // ----- cartão entre buracos -----
+export const PLACAR = 6000; // sem ninguém tocar em nada, o próximo buraco começa depois disto
 const casa = (m, h, c) =>
   !c
     ? '<span class="h vz"></span>'
@@ -187,7 +189,7 @@ export function placar(last) {
           ? 'Você não terminou este buraco.'
           : R
             ? `Você chegou em ${pr(m.me.place)}: mais ${m.me.gain} pontos.`
-            : `Você fez ${plural(m.me.score, 'tacada', 'tacadas')}: ${nomeDe(m.me.score - m.info.par)}.`;
+            : `Você fez ${plural(m.me.score, 'tacada', 'tacadas')}: ${m.me.score === 1 ? 'de primeira' : nomeDe(m.me.score - m.info.par)}.`;
   const fim = !E
     ? ''
     : saiu === m.me
@@ -251,7 +253,9 @@ export function placar(last) {
   ]);
   sequencia(passos);
   const c = $('.cont', j);
-  if (c && !calmo()) c.classList.add('corre');
+  if (!c) return;
+  c.style.setProperty('--dur', PLACAR + 'ms');
+  if (!calmo()) c.classList.add('corre');
 }
 act.next = () => {
   drop('modal');

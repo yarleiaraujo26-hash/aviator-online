@@ -12,7 +12,7 @@ import * as A from './audio.js';
 import * as Som from './som/ligacao.js';
 import { G, $, act, ui, B, layer, drop, modal, toast, esc, coin, plural, tempo } from './telas/base.js';
 import { feeOf, home } from './telas/inicio.js';
-import { hud, bars, placar, versus, nomeDe } from './telas/partida.js';
+import { hud, bars, placar, versus, nomeDe, PLACAR } from './telas/partida.js';
 import { loot } from './telas/premios.js';
 import * as Fatos from './progresso/fatos.js';
 import { Ritmo, nivelInicial, placaDe } from './visual/ritmo.js';
@@ -135,15 +135,16 @@ function begin(mode, ti) {
   ctx = { mode, ti, fee, free: !fee };
   scr = 'vs';
   drop('screen');
-  versus(players, COLORS, ti, mode);
+  const ms = 900 + n * 130,
+    espera = setTimeout(() => act.vaiJa(), ms);
+  act.vaiJa = () => {
+    clearTimeout(espera);
+    act.vaiJa = null;
+    drop('modal');
+    run({ mode, holes, players });
+  };
+  versus(players, COLORS, ti, mode, ms);
   folga(() => adianta(holes[0]));
-  setTimeout(
-    () => {
-      drop('modal');
-      run({ mode, holes, players });
-    },
-    900 + n * 130,
-  );
 }
 const meP = () => {
   const f = M.clubFx(P.club, P.clubs[P.club].lv);
@@ -445,11 +446,11 @@ function closeHole(last) {
           setTimeout(() => {
             if (match === m && m.i === h && m.phase === 'end' && !m.reviu && document.getElementById('modal'))
               last ? act.final() : act.next();
-          }, 9000);
+          }, PLACAR);
         }
       });
     },
-    m.players.every(p => p.done && !p.gaveUp) ? 300 : 1100,
+    m.players.every(p => p.done && !p.gaveUp) ? 300 : 700,
   );
 }
 // Rever a jogada a partir do placar: a janela sai e volta como estava, e o próximo buraco passa a esperar o jogador.

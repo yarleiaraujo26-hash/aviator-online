@@ -30,7 +30,7 @@ function abre() {
   delete P.temp.sobra;
   janela({
     id: 'temporada',
-    titulo: a.tema.nome,
+    titulo: `Temporada: ${a.tema.nome}`,
     topo: `<span class="saldo estr">${I.star}${fmt(a.t.e)}</span>`,
     corpo: `<div class="temp" style="--t1:${a.tema.c[0]};--t2:${a.tema.c[1]};--t3:${a.tema.c[2]}"><div class="tcab"><span class="dgn">${Math.min(a.n, T.FIM)}</span><div class="g"><b>${fim ? 'Trilha completa' : `Faltam ${plural(T.POR_DEGRAU - a.resto, 'estrela', 'estrelas')} para o degrau ${a.n + 1}`}</b>${barra(a.resto, T.POR_DEGRAU, 'cz')}<small>${fim ? `A cada ${T.POR_DEGRAU} estrelas você ainda leva ${fmt(T.premio(T.FIM + 1).coins)} moedas.` : `Vitória em mesa cheia dá ${T.GANHO[6][0]} estrelas, qualquer partida dá pelo menos 2, e cada desafio do dia, ${T.DESAFIO}.`}</small></div></div><div class="trilha">${[...Array(T.FIM)].map((_, i) => casa(a, i + 1)).join('')}</div></div><p class="mut nota">${f ? `Da temporada ${f.nome}, ${plural(f.n, 'prêmio pronto foi entregue', 'prêmios prontos foram entregues')} a você. ` : ''}Tudo aqui é grátis. Em ${T.vira()} começa outra trilha, e o que estiver pronto é entregue sozinho.</p>`,
     pe:
@@ -59,6 +59,7 @@ registrar({
   icone: I.iTemporada,
   onde: 'destaque',
   ordem: 10,
+  visivel: () => P.st.m > 0, // na primeira visita só existe um caminho: jogar
   resumo: () => {
     const a = T.atual();
     return a.prontos.length

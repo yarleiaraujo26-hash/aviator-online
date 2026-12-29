@@ -1292,27 +1292,6 @@ button.it.sel:hover {
   margin-top: 9px;
   min-width: 110px;
 }
-.marcas {
-  display: flex;
-  align-items: center;
-  justify-content: space-evenly;
-  margin-top: 14px;
-  padding-top: 14px;
-  border-top: 2px dashed var(--risca);
-}
-.marcas svg {
-  font-size: 46px;
-}
-.marcas span {
-  text-align: center;
-  font-size: 14px;
-  color: var(--mut);
-}
-.marcas b {
-  display: block;
-  font: 400 26px/1 Lilita;
-  color: var(--ink);
-}
 .alvo {
   display: grid;
   grid-template-columns: 240px 1fr;
@@ -2105,7 +2084,7 @@ table {
   inset: 0;
   background: #ffffff73;
   transform-origin: left;
-  animation: corre 9s linear both;
+  animation: corre var(--dur, 6s) linear both;
 }
 @keyframes corre {
   from {
