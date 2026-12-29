@@ -102,6 +102,18 @@ export const I = {
     '<circle cx="16" cy="17" r="9" fill="#ffc928"/><circle cx="33" cy="17" r="9" fill="#2f8bff"/><path d="M2 43q0-14 14-14t14 14z" fill="#e59a10"/><path d="M19 43q0-14 14-14t14 14z" fill="#1a63c4"/>',
     48,
   ),
+  iTemporada: s(
+    '<path d="M3 41c8 0 6-9 14-9s7 7 14 7 7-15 14-15" fill="none" stroke="#74bf3f" stroke-width="6" stroke-linecap="round"/><path d="m24 3 6 11.6 12.8 2-9.200 9.200 2 12.800L24 32.800 12.400 38.600l2-12.800-9.200-9.200 12.800-2z" fill="#ffc928" stroke="#14233f" stroke-width="2" stroke-linejoin="round"/><path d="m24 3 6 11.600 12.800 2L24 21z" fill="#fff3c4"/><path d="m24 32.800 11.600 5.800-2-12.800L24 21z" fill="#e59a10"/>',
+    48,
+  ),
+  iConquistas: s(
+    '<path d="M13 3h8l5 14-8 5zM35 3h-8l-5 14 8 5z" fill="#f0463c"/><path d="M27 3h8l-5 19-8-5z" fill="#b02820"/><circle cx="24" cy="31" r="14.500" fill="#d98f06"/><circle cx="24" cy="30" r="13.500" fill="#ffc928"/><path d="m24 20.600 2.900 5.900 6.500.9-4.700 4.600 1.100 6.500-5.800-3.100-5.800 3.100 1.100-6.500-4.700-4.600 6.500-.9z" fill="#fff3c4"/>',
+    48,
+  ),
+  iPassos: s(
+    '<path d="M4 44c0-9 9-7 9-14s-8-6-8-13" fill="none" stroke="#74bf3f" stroke-width="7" stroke-linecap="round" transform="translate(6 0)"/><path d="M34 42V8" stroke="#8c9bb0" stroke-width="3.400" stroke-linecap="round"/><path d="M33 7 13 13l20 7z" fill="#f0463c"/><circle cx="10" cy="41" r="5.600" fill="#fff" stroke="#8c9bb0" stroke-width="1.800"/><ellipse cx="34" cy="43" rx="9" ry="3" fill="#4f8f35"/>',
+    48,
+  ),
   iTreino: s(
     '<path d="M4 38q10-9 20-5t20-6v15H4z" fill="#74bf3f"/><path d="M8 34q8-22 24-13" stroke="#14233f" stroke-width="3" fill="none" stroke-dasharray="1 6" stroke-linecap="round"/><path d="M36 28V7" stroke="#14233f" stroke-width="3" stroke-linecap="round"/><path d="M35 7 22 12l13 5z" fill="#f0463c"/><circle cx="9" cy="33" r="4.6" fill="#fff" stroke="#14233f" stroke-width="1.6"/>',
     48,

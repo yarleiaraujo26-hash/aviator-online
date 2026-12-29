@@ -1,0 +1,722 @@
+/* Temporada, primeiros passos, conquistas, perfil, colecionáveis e avisos */
+.estr svg {
+  color: #e79a00;
+}
+.saldo.estr {
+  align-items: center;
+  gap: 6px;
+}
+.cartazes .pega {
+  font-style: normal;
+  font-weight: 800;
+  color: #7ff0a9;
+}
+/* bandeira: haste e pano com duas pontas */
+.bnd {
+  display: inline-block;
+  position: relative;
+  width: 76px;
+  height: 74px;
+  flex: none;
+}
+.bnd::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 0;
+  bottom: 0;
+  width: 5px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #fff, #b9c6d6);
+  box-shadow: 0 0 0 1.5px #14233f40;
+}
+.bnd i {
+  position: absolute;
+  left: 9px;
+  top: 5px;
+  right: 0;
+  height: 57%;
+  background: 0 0/100% 100%;
+  clip-path: polygon(0 0, 100% 9%, 78% 50%, 100% 91%, 0 100%);
+}
+.bnd.gr {
+  width: 150px;
+  height: 128px;
+}
+.arte .emb {
+  width: 88px;
+  height: 88px;
+}
+.it .tr {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  color: #fff;
+  background: #55657f;
+}
+.obter {
+  display: grid;
+  gap: 5px;
+  background: var(--soft);
+  border-radius: 12px;
+  padding: 9px 12px 11px;
+  font-size: 15px;
+  line-height: 1.3;
+}
+.obter b {
+  font: 400 17px Lilita;
+}
+.obter .amt {
+  gap: 3px;
+}
+.loot .bnd,
+.loot .emb {
+  width: 66px;
+  height: 66px;
+}
+.loot .lvl {
+  width: 52px;
+  height: 52px;
+  font-size: 28px;
+  margin: 7px 0;
+}
+.abre.so svg {
+  width: 96px;
+  height: 96px;
+}
+
+/* ===== temporada ===== */
+.temp {
+  margin: -20px -26px 0;
+  padding: 16px 26px 20px;
+  background: linear-gradient(var(--t1), #fff);
+}
+.tcab {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.tcab .g {
+  flex: 1;
+}
+.tcab b {
+  font: 400 20px/1.1 Lilita;
+}
+.tcab .bar {
+  height: 13px;
+  margin: 5px 0 4px;
+  background: #14233f26;
+}
+.tcab small {
+  font-size: 14px;
+}
+.dgn {
+  width: 62px;
+  height: 62px;
+  border-radius: 18px;
+  background: var(--t3);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font: 400 32px/1 Lilita;
+}
+.trilha {
+  display: grid;
+  grid-template: repeat(3, 1fr) / repeat(10, minmax(0, 1fr));
+  gap: 26px 8px;
+  position: relative;
+}
+/* o caminho passa por trás das casas e dobra nas pontas */
+.trilha::before {
+  content: '';
+  position: absolute;
+  inset: 13% 4%;
+  border: solid var(--t2);
+  border-width: 12px 0;
+  background:
+    linear-gradient(var(--t2), var(--t2)) 0 50%/100% 12px,
+    linear-gradient(var(--t2), var(--t2)) 100% 0/12px 50%,
+    linear-gradient(var(--t2), var(--t2)) 0 100%/12px 50%;
+  background-repeat: no-repeat;
+  opacity: 0.8;
+}
+.dg {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  height: 88px;
+  padding: 11px 3px 5px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 0 0 2px #14233f1f;
+  text-align: center;
+}
+.dg .ar {
+  height: 44px;
+  display: grid;
+  place-items: center;
+}
+.dg .ar > svg {
+  width: 42px;
+  height: 38px;
+}
+.dg .sph {
+  width: 40px;
+  height: 40px;
+}
+.dg .bnd {
+  width: 48px;
+  height: 44px;
+}
+.dg .trl {
+  width: 58px;
+  height: 17px;
+}
+.dg > b {
+  font: 800 13px/1.05 Nunito;
+}
+.dg > i {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 25px;
+  height: 21px;
+  padding: 0 5px;
+  border-radius: 8px;
+  background: #55657f;
+  color: #fff;
+  font: 800 13px/21px Nunito;
+  display: grid;
+  place-items: center;
+}
+.dg.vis {
+  box-shadow: 0 0 0 3px var(--t3);
+}
+.dg.vez > i {
+  background: var(--t3);
+}
+.dg.got {
+  background: #f4f7f1;
+}
+.dg.got .ar {
+  opacity: 0.5;
+}
+.dg.got > i {
+  background: var(--green);
+}
+.dg.ok {
+  background: var(--sun);
+  box-shadow:
+    0 4px 0 var(--sun2),
+    0 0 0 3px var(--sun2);
+}
+.dg.ok:hover {
+  filter: brightness(1.06);
+  transform: translateY(-2px);
+}
+.dg.ok > b {
+  font: 400 16px/1 Lilita;
+}
+.dg.ok > i {
+  background: var(--navy);
+}
+
+/* ===== passos e conquistas ===== */
+.num {
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  font: 400 22px Lilita;
+  background: #55657f;
+  color: #fff;
+  flex: none;
+}
+.num.vez {
+  background: var(--navy);
+}
+.num.got {
+  background: var(--green);
+}
+.ganho {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 14px;
+  font-size: 15px;
+  line-height: 1.3;
+  margin-top: 2px;
+}
+.ganho .amt {
+  gap: 4px;
+}
+.conqs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.conqs .row {
+  margin: 0;
+  gap: 12px;
+}
+.conqs .row .b {
+  padding-inline: 14px;
+  font-size: 17px;
+}
+.med {
+  display: grid;
+  width: 46px;
+  grid-template-columns: 1fr 1fr;
+  justify-items: center;
+  font-size: 22px;
+  flex: none;
+}
+.med i:last-child {
+  grid-column: 1/-1;
+  grid-row: 1;
+  font-size: 28px;
+}
+.med svg {
+  color: var(--mc);
+  stroke: #8595a8;
+  stroke-width: 1.4;
+}
+.med .tem svg {
+  stroke: #14233f;
+}
+.lb {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.lb .bar {
+  flex: 1;
+}
+.lb b {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ===== perfil ===== */
+.perf {
+  display: grid;
+  grid-template-columns: 330px 1fr;
+  gap: 18px 28px;
+}
+.eu {
+  display: grid;
+  gap: 14px;
+  align-content: space-between;
+}
+.eu .palco {
+  height: 170px;
+}
+.eu .palco > .bnd {
+  position: absolute;
+  right: 28px;
+  bottom: 44px;
+}
+.eu .palco .demo {
+  align-self: end;
+  margin: 0 70px 16px 0;
+}
+.eu .palco .trl {
+  width: 120px;
+}
+.nome {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.nome input {
+  flex: 1;
+}
+.nvl {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.nvl .g {
+  flex: 1;
+}
+.nvl b {
+  font: 400 18px/1.1 Lilita;
+}
+.nvl small {
+  font-size: 14px;
+  color: var(--mut);
+}
+.nvl .bar {
+  height: 11px;
+  margin: 4px 0 2px;
+}
+.uso4 {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 9px;
+}
+.uso4 button {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  border-radius: 12px;
+  background: var(--soft);
+  padding: 7px 10px;
+}
+.uso4 button:hover,
+.atl button:hover {
+  background: #dde8d2;
+}
+.uso4 svg,
+.uso4 .sph,
+.uso4 .bnd {
+  width: 44px;
+  height: 44px;
+}
+.uso4 .trl {
+  width: 44px;
+  height: 16px;
+}
+.uso4 .bnd i {
+  left: 7px;
+}
+.uso4 small,
+.atl small {
+  display: block;
+  font-size: 13px;
+  line-height: 1.2;
+  color: var(--mut);
+}
+.uso4 b {
+  font: 400 16px/1.05 Lilita;
+  display: block;
+}
+.nums {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 9px;
+  margin-bottom: 16px;
+}
+.nums span {
+  background: var(--soft);
+  border-radius: 13px;
+  padding: 9px 8px 10px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--mut);
+  line-height: 1.2;
+}
+.nums b {
+  display: block;
+  font: 400 27px/1.05 Lilita;
+  color: var(--ink);
+}
+.aprov {
+  margin: 9px 0 16px;
+  display: grid;
+  gap: 8px;
+}
+.aprov div {
+  display: grid;
+  grid-template-columns: 96px 1fr 82px 78px;
+  gap: 10px;
+  align-items: center;
+}
+.aprov .bar {
+  height: 13px;
+}
+.aprov b {
+  font: 400 18px Lilita;
+  text-align: right;
+  white-space: nowrap;
+}
+.aprov small {
+  font-size: 14px;
+  color: var(--mut);
+}
+.atl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.atl button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  background: var(--soft);
+  border-radius: 13px;
+  padding: 9px 13px;
+}
+.atl svg {
+  font-size: 40px;
+}
+.atl b {
+  font: 400 19px/1.1 Lilita;
+}
+.mds {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+.mds button {
+  border-radius: 12px;
+  background: var(--soft);
+  padding: 7px 8px 8px;
+  font: 400 16px/1.1 Lilita;
+}
+.mds button:hover {
+  background: #dde8d2;
+}
+.mds .a,
+.mds .a:hover {
+  background: var(--navy);
+  color: #fff;
+}
+.mds small {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  font: 800 14px/1.3 Nunito;
+}
+.mds svg {
+  color: #e79a00;
+}
+.holes.marcs {
+  grid-template-columns: repeat(5, 1fr);
+}
+.marcs button {
+  display: flex;
+  flex-direction: column;
+}
+.marcs strong {
+  color: var(--ink);
+}
+.e3 {
+  display: flex;
+  gap: 2px;
+  margin: 2px 11px;
+  font-size: 20px;
+}
+.e3 svg {
+  color: #c9d3c0;
+}
+.e3 .tem svg {
+  color: #f0a500;
+  stroke: #8a5a00;
+  stroke-width: 1;
+}
+
+/* ===== avisos e resultado ===== */
+.aviso {
+  position: absolute;
+  top: 72px;
+  right: 14px;
+  width: 262px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  background: var(--navy);
+  color: #fff;
+  border-radius: 14px;
+  padding: 8px 14px 9px 10px;
+  z-index: 9;
+}
+.aviso.esq {
+  right: auto;
+  left: 14px;
+  top: 262px;
+}
+.aviso.entra {
+  animation: surge 0.25s;
+}
+.aviso svg {
+  font-size: 40px;
+}
+.aviso > svg[viewBox='0 0 24 24'] {
+  font-size: 30px;
+  color: var(--sun);
+}
+.aviso b {
+  font: 400 18px/1.1 Lilita;
+  display: block;
+}
+.aviso small {
+  font-size: 14px;
+  line-height: 1.2;
+  display: block;
+}
+.prem .sph,
+.prem .bnd {
+  width: 46px;
+  height: 46px;
+}
+.prem .trl {
+  width: 46px;
+  height: 16px;
+}
+.prem > div > :is(.estr, .sph, .bnd, .trl) {
+  flex: none;
+}
+.prem.muitos h3 {
+  margin-bottom: 2px;
+}
+.prem.muitos > div {
+  padding: 4px 0;
+}
+.prem.muitos :is(svg, .lvl, .sph, .bnd) {
+  width: 36px;
+  height: 36px;
+}
+.prem.muitos b {
+  font-size: 20px;
+}
+
+.chs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 9px;
+  color: var(--ink);
+}
+.chs .rar {
+  gap: 4px;
+}
+.chs .rar::before {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.dois {
+  display: grid;
+  gap: 2px;
+}
+.prat .dois .b {
+  margin-top: 7px;
+  min-width: 124px;
+}
+
+@media (min-width: 1700px) and (min-height: 900px) {
+  #aviso {
+    zoom: 1.25;
+  }
+}
+@media (max-width: 1180px), (max-height: 680px) {
+  .tabs button {
+    padding-inline: 12px;
+    font-size: 16px;
+  }
+  .temp {
+    margin: -15px -22px 0;
+    padding: 10px 22px 14px;
+  }
+  .tcab {
+    margin-bottom: 18px;
+  }
+  .dgn {
+    width: 50px;
+    height: 50px;
+    font-size: 26px;
+  }
+  .trilha {
+    gap: 18px 7px;
+  }
+  .dg {
+    height: 74px;
+    padding: 9px 2px 4px;
+  }
+  .dg .ar {
+    height: 36px;
+  }
+  .dg .ar > svg {
+    width: 34px;
+    height: 32px;
+  }
+  .dg .sph {
+    width: 34px;
+    height: 34px;
+  }
+  .dg .bnd {
+    height: 36px;
+  }
+  .arte .emb,
+  .arte .sph {
+    width: 66px;
+    height: 66px;
+  }
+  .arte .bnd {
+    width: 66px;
+    height: 62px;
+  }
+  .palco > .bnd.gr {
+    width: 118px;
+    height: 100px;
+  }
+  .perf {
+    grid-template-columns: 300px 1fr;
+    gap: 12px 20px;
+  }
+  .eu {
+    gap: 8px;
+  }
+  .eu .palco {
+    height: 150px;
+  }
+  .nums {
+    margin-bottom: 10px;
+  }
+  .nums span {
+    padding: 6px;
+  }
+  .aprov {
+    gap: 4px;
+    margin: 5px 0 10px;
+  }
+  .cartazes {
+    width: 232px;
+  }
+  .cartazes button {
+    padding: 6px 12px 7px 8px;
+  }
+  .cartazes svg {
+    font-size: 34px;
+  }
+  .prem {
+    padding: 10px 20px;
+  }
+}
+@media (max-width: 860px) {
+  .conqs,
+  .perf {
+    grid-template-columns: 1fr;
+  }
+  .trilha {
+    gap: 18px 3px;
+  }
+  .dg > b {
+    font-size: 11px;
+  }
+  .holes.marcs,
+  .mds,
+  .uso4 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

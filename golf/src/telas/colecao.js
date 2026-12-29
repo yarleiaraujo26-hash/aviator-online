@@ -2,25 +2,22 @@
 import { P } from '../meta.js';
 import * as M from '../meta.js';
 import * as A from '../audio.js';
-import { BALLS, TRAILS } from '../render.js';
+import { LISTA } from '../visual/catalogo.js';
+import { acheConq, NOME_DEGRAU, degrau } from '../progresso/conquistas.js';
+import * as T from '../progresso/temporada.js';
 import { THEMES } from '../holes.js';
 import { I, clubSvg } from '../icons.js';
+import { arte } from './arte.js';
 import { act, B, abas, barra, bola, cartao, coin, fmt, janela, registrar } from './base.js';
 
-export const podeMelhorar = id => {
-  const c = P.clubs[id];
-  return c && c.lv < M.MAXLV && c.cards >= M.needCards(c.lv) && P.coins >= M.upCost(c.lv);
-};
-const PRECO = [150, 600, 1800, 5000],
+export const podeMelhorar = id => M.podeSubir(id) && P.coins >= M.upCost(P.clubs[id].lv);
+const PRECO = M.PRECO,
   ST = [
     ['pw', 'Força', 'bola mais rápida'],
     ['ac', 'Precisão', 'desvio menor'],
     ['gl', 'Guia', 'linha mais longa'],
   ];
-export const rastro = t =>
-  `<span class="trl" style="background:linear-gradient(90deg,${[...t.c].reverse().join(',')}${t.c.length < 2 ? ',' + t.c[0] : ''})"></span>`;
 const rar = r => `<span class="rar" style="--rc:${M.RAR[r].c}">${M.RAR[r].n}</span>`;
-const lista = k => (k === 'ball' ? BALLS : TRAILS);
 const vendo = {};
 let subiu = null;
 
@@ -52,14 +49,44 @@ function detalheTaco(c) {
       : `<div class="dact"><span class="fal">${I.lock}Encontre em baús. ${c.rar > 1 ? 'Os de ouro e lendários têm mais chance.' : ''}</span></div>`
   }</aside>`;
 }
-function detalheVisual(k, b) {
-  const tem = P[k + 's'].includes(b.id),
-    sel = P[k] === b.id,
-    pr = PRECO[b.rar];
-  return `<aside class="det"><div class="palco">${k === 'ball' ? bola(b.id, 'gr') : `<span class="demo">${rastro(b)}${bola(P.ball)}</span>`}</div><div class="dt"><h3>${b.name}</h3>${rar(b.rar)}</div><small class="mut">${k === 'ball' ? 'Bolas' : 'Rastros'} mudam só o visual. Quem muda a jogada é o taco.</small><div class="dact">${sel ? `<span class="uso">${I.check}Em uso</span>` : tem ? B('use', 'Usar', 'bl', k + ':' + b.id) : B('buy', `Comprar ${coin(pr)}`, 'wh', k + ':' + b.id, P.coins < pr)}</div>${!tem && P.coins < pr ? `<small class="mut">Faltam ${fmt(pr - P.coins)} moedas.</small>` : ''}</aside>`;
+// Como se consegue um visual: [texto, barra, dá para comprar?]
+function como(b) {
+  const v = b.via;
+  if (!v) return [`Aparece em baús ou por ${coin(PRECO[b.rar])}.`, '', true];
+  if (v.nv) return [`Você ganha ao chegar ao nível ${v.nv}.`, barra(M.level().l, v.nv, 'cz'), false];
+  if (v.cq) {
+    const c = acheConq(v.cq),
+      m = c.metas[v.n - 1];
+    return [
+      `Conquista ${c.nome}, ${NOME_DEGRAU[v.n - 1].toLowerCase()}: ${c.t(m).replace(/^./, x => x.toLowerCase())}.${degrau(c) >= v.n ? ' Já pode receber.' : ''}`,
+      barra(c.v(), m, 'cz'),
+      false,
+    ];
+  }
+  return [
+    T.atual().tema === T.TEMAS[v.te]
+      ? 'Grátis na trilha desta temporada. Também está à venda.'
+      : `Da temporada ${T.TEMAS[v.te].nome}, que volta duas vezes por ano. Também está à venda.`,
+    '',
+    true,
+  ];
 }
+const EXPLICA = {
+  ball: 'Bolas mudam só o visual. Quem muda a jogada é o taco.',
+  trail: 'O rastro acompanha a sua bola quando ela corre.',
+  flag: 'É a bandeira que marca o copo na sua tela.',
+  festa: 'É a comemoração de quando a sua bola cai no copo.',
+};
+function detalheVisual(k, b) {
+  const tem = M.tem(k, b.id),
+    sel = P[k] === b.id,
+    pr = PRECO[b.rar],
+    [txt, bar, vende] = como(b);
+  return `<aside class="det"><div class="palco">${k === 'trail' ? `<span class="demo">${arte(k, b.id)}${bola(P.ball)}</span>` : arte(k, b.id, 'gr')}</div><div class="dt"><h3>${b.name}</h3>${rar(b.rar)}</div><small class="mut">${EXPLICA[k]}</small>${tem ? '' : `<div class="obter"><b>Como conseguir</b><span>${txt}</span>${bar}</div>`}${tem || vende ? `<div class="dact">${sel ? `<span class="uso">${I.check}Em uso</span>` : tem ? B('use', 'Usar', 'bl', k + ':' + b.id) : B('buy', `Comprar ${coin(pr)}`, 'wh', k + ':' + b.id, P.coins < pr)}</div>` : ''}${!tem && vende && P.coins < pr ? `<small class="mut">Faltam ${fmt(pr - P.coins)} moedas.</small>` : ''}</aside>`;
+}
+const ORDEM = b => (b.via?.te !== undefined ? 1 : 0);
 act.gear = k => {
-  k = ['club', 'ball', 'trail'].includes(k) ? k : 'club';
+  k = k === 'club' || LISTA[k] ? k : 'club';
   const id = (vendo[k] ||= P[k]);
   let g, d;
   if (k === 'club') {
@@ -79,19 +106,21 @@ act.gear = k => {
     });
     d = detalheTaco(l.find(c => c.id === id) || l[0]);
   } else {
-    g = lista(k).map(b => {
-      const tem = P[k + 's'].includes(b.id);
-      return cartao({
-        arte: k === 'ball' ? bola(b.id) : rastro(b),
-        titulo: b.name,
-        sub: tem ? (k === 'ball' ? 'Sua' : 'Seu') : coin(PRECO[b.rar]),
-        a: 'ver',
-        v: k + ':' + b.id,
-        sel: b.id === id,
-        fim: P[k] === b.id ? `<i class="tq">${I.check}</i>` : '',
+    g = [...LISTA[k]]
+      .sort((a, b) => M.tem(k, b.id) - M.tem(k, a.id) || ORDEM(a) - ORDEM(b))
+      .map(b => {
+        const tem = M.tem(k, b.id);
+        return cartao({
+          arte: arte(k, b.id),
+          titulo: b.name,
+          sub: tem ? 'Na coleção' : b.via?.nv ? `Nível ${b.via.nv}` : b.via?.cq ? 'Conquista' : b.via ? 'Temporada' : coin(PRECO[b.rar]),
+          a: 'ver',
+          v: k + ':' + b.id,
+          sel: b.id === id,
+          fim: P[k] === b.id ? `<i class="tq">${I.check}</i>` : tem ? '' : `<i class="tr">${I.lock}</i>`,
+        });
       });
-    });
-    d = detalheVisual(k, lista(k).find(b => b.id === id) || lista(k)[0]);
+    d = detalheVisual(k, LISTA[k].find(b => b.id === id) || LISTA[k][0]);
   }
   janela({
     id: 'colecao',
@@ -102,6 +131,8 @@ act.gear = k => {
         ['club', 'Tacos', Object.keys(P.clubs).filter(podeMelhorar).length || ''],
         ['ball', 'Bolas'],
         ['trail', 'Rastros'],
+        ['flag', 'Bandeiras'],
+        ['festa', 'Embocada'],
       ]) + `<span class="saldo">${coin(P.coins)}</span>`,
     corpo: `<div class="col"><div class="grid">${g.join('')}</div>${d}</div>`,
   });
@@ -126,8 +157,9 @@ act.up = i => {
 };
 act.buy = v => {
   const [k, i] = v.split(':'),
-    pr = PRECO[lista(k).find(x => x.id === i).rar];
-  if (P.coins < pr || P[k + 's'].includes(i)) return;
+    b = LISTA[k].find(x => x.id === i),
+    pr = PRECO[b.rar];
+  if (P.coins < pr || M.tem(k, i) || (b.via && b.via.te === undefined)) return;
   P.coins -= pr;
   P[k + 's'].push(i);
   P[k] = i;
