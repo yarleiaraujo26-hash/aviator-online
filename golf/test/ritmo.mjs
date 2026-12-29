@@ -15,7 +15,7 @@ function roda({ q, forca, hz = 60, cap = 0, cpu = 3, min = 6, teto, varia = () =
   while (t < min * 60) {
     const gpu = (CUSTO[r.q] * (0.25 + 0.75 * e * e)) / forca / varia(t),
       v = 1000 / (cap || hz),
-      dt = (Math.ceil((Math.max(gpu, cpu) * (0.95 + rnd() * 0.1)) / v) * v) / 1000;
+      dt = Math.min(100, Math.ceil((Math.max(gpu, cpu) * (0.95 + rnd() * 0.1)) / v) * v) / 1000;
     t += dt;
     const a = r.passo(dt, cpu / 1000);
     if (a === 'resolucao') log.push([t, r.q, (e = r.escala)]);
@@ -59,6 +59,8 @@ assert.equal(roda({ q: 0, forca: 4 }).r.q, 2, 'máquina forte sobe até o Alto')
   assert.equal(r.q, 1);
   assert.equal(e, 1);
 }
+// tão lento que todo quadro bate no teto de 0,1 s do laço: tem de chegar ao Leve
+assert.equal(roda({ q: 1, forca: 0.02 }).r.q, 0);
 for (const [placa, q] of [
   ['ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)), SwiftShader driver)', 0],
   ['ANGLE (Intel, Intel(R) HD Graphics 4000 Direct3D11 vs_5_0 ps_5_0, D3D11)', 0],

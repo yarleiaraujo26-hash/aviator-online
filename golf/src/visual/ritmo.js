@@ -92,8 +92,8 @@ export class Ritmo {
       this.subiu = false;
       this.dMin = Math.min(D.length - 1, this.d + 1);
     }
-    // Duas reduções sem melhora e com o processador folgado: quem segura os quadros é o navegador (economia de energia), não a placa.
-    if (this.antes && this.antes.n >= 2 && folgado && med > this.antes.med * 0.93) {
+    // Duas reduções sem melhora e com o processador folgado, cravado em 30 por segundo: quem segura os quadros é o navegador (economia de energia), não a placa.
+    if (this.antes && this.antes.n >= 2 && folgado && med > 0.031 && med < 0.036 && med > this.antes.med * 0.93) {
       this.d = this.antes.d;
       this.antes = null;
       this.quer = this.q;
