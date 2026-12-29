@@ -4,7 +4,7 @@ const H = (theme, name, build) => ({ theme, name, par: 1, esp: true, build });
 
 export default [
   // morro: fraco volta, forte passa do copo e desce do outro lado
-  H('bosque', 'Topo do mundo', c => {
+  H('bosque', 'Coroa do morro', c => {
     c.tee(0, 0, -1);
     c.path(0, 0, 0, 0, 2.6).cap().go(7).go(5, { dy: 1 }).curve(28, 9).go(3).end();
     const g = c.guide.at(-1),

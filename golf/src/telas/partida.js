@@ -59,7 +59,7 @@ export function hud(SAY) {
     sorte = m.mode === 'sorte';
   layer(
     'hud',
-    `<div class="hud"><div class="pl" role="list" aria-label="Placar ao vivo"></div>
+    `<div class="hud"><div class="pl ${m.noDes ? 'metr' : ''}" role="list" aria-label="Placar ao vivo"></div>
   <div class="inf"><div><small>${sorte ? 'Uma chance' : solo ? 'Treino' : m.noDes ? 'Desempate' : `Buraco ${m.i + 1} de ${m.holes.length}`}</small><b>${esc(m.info.name)}</b></div>${solo ? '' : `<div class="tm" aria-label="Tempo restante"><b></b></div><u></u>`}</div>
   <div class="rt">${m.mode === 'treino' ? `<button class="ic" data-a="again" aria-label="Recomeçar" title="Recomeçar (${nomeTecla('refaz')})">${I.redo}</button>` : ''}<button class="ic" data-a="full" aria-label="Tela cheia" title="Tela cheia (${nomeTecla('cheia')})">${I.full}</button><button class="ic" data-a="pause" aria-label="Pausar" title="Pausar (Esc)">${I.pause}</button></div>
   ${sorte ? '<div class="tac" hidden><b></b><span></span></div>' : `<div class="tac"><b>0</b><div><span>tacadas</span><em>${m.noDes ? 'Tacada única' : `Par ${m.info.par}`}</em><small></small></div></div>`}${
@@ -193,7 +193,7 @@ export function placar(last) {
   const vai = !!m.des,
     prox = last ? 'Ver resultado' : vai ? 'Ir para o desempate' : 'Próximo buraco';
   const fim = vai
-    ? ` <b>Empate!</b> ${m.des.ps.includes(m.me) ? 'Você decide' : 'Eles decidem'} em um buraco especial, com uma tacada só: fica na frente quem parar mais perto do copo.`
+    ? ` <b>Empate!</b> ${m.des.ps.includes(m.me) ? 'Agora você joga' : 'Agora os empatados jogam'} um buraco especial, com uma tacada só. Fica na frente quem parar mais perto do copo.`
     : !E
       ? ''
       : saiu === m.me
@@ -250,7 +250,7 @@ export function placar(last) {
         r.lastElementChild.dataset.fixo = 1;
         r.lastElementChild.textContent = agora(p);
         r.classList.toggle('saiu', p === saiu);
-        if (p === saiu) $('em', r).innerHTML = '<span class="menos">saiu</span>';
+        if (p === saiu) $('em', r).innerHTML = '<span class="menos sai">saiu</span>';
         else if (s && m.i && !E)
           $('em', r).innerHTML = `<span class="${s > 0 ? 'mais' : 'menos'}">${s > 0 ? I.up : I.down}${Math.abs(s)}</span>`;
       }),
