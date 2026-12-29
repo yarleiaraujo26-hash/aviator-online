@@ -503,6 +503,10 @@
 .holes.marcs {
   grid-template-columns: repeat(5, 1fr);
 }
+.marcs button {
+  display: flex;
+  flex-direction: column;
+}
 .marcs strong {
   color: var(--ink);
 }

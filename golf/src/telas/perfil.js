@@ -23,7 +23,7 @@ function resumo() {
   return `<div class="perf"><div class="eu"><div class="palco">${arte('flag', P.flag)}<span class="demo">${arte('trail', P.trail)}${arte('ball', P.ball)}</span></div><label class="nome"><span>Seu nome</span><input id="pnome" type="text" maxlength="14" value="${esc(P.name)}" autocomplete="off" spellcheck="false"></label><div class="nvl"><i class="lvl">${l.l}</i><div class="g"><b>Nível ${l.l}</b>${barra(l.x, l.need, 'cz')}<small>${fmt(l.x)} de ${fmt(l.need)} para o próximo</small></div></div></div><div><div class="nums">${[
     [P.st.m, 'partidas'],
     [P.st.w, 'vitórias'],
-    [P.st.best, 'vitórias seguidas'],
+    [P.st.best, 'melhor sequência'],
     [f.ace || 0, 'de primeira'],
     [f.atalho || 0, 'atalhos'],
     [f.moeda || 0, 'moedas de pista'],

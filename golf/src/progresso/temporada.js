@@ -122,5 +122,5 @@ export function receberTudo() {
 export const jaTem = r => r.visual && tem(...r.visual);
 export const vira = () => {
   const d = new Date();
-  return new Date(d.getFullYear(), d.getMonth() + 1, 1).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' });
+  return '1º de ' + new Date(d.getFullYear(), d.getMonth() + 1, 1).toLocaleDateString('pt-BR', { month: 'long' });
 };

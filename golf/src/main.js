@@ -17,6 +17,7 @@ import { loot } from './telas/premios.js';
 import * as Fatos from './progresso/fatos.js';
 import { festa } from './visual/festas.js';
 import { avisa, confere } from './telas/avisos.js';
+import './telas/colecao.js';
 import './telas/temporada.js';
 import './telas/passos.js';
 import './telas/conquistas.js';

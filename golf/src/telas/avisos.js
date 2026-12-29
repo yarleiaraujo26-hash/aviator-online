@@ -24,16 +24,21 @@ export function colhe() {
 }
 const cruza = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 function mostra() {
-  const agora = performance.now();
+  const agora = performance.now(),
+    aberto = document.querySelector('#aviso .aviso'),
+    painel = document.querySelector('#modal .panel');
+  // uma janela aberta por baixo do aviso tem preferência
+  if (aberto && (agora >= ate || (painel && cruza(aberto.getBoundingClientRect(), painel.getBoundingClientRect())))) {
+    ate = agora + 200;
+    return drop('aviso');
+  }
   if (agora < ate) return;
-  if (document.getElementById('aviso')) return drop('aviso');
   if (!fila.length || (G.scr !== 'game' && G.scr !== 'home')) return;
   const a = fila[0],
     e = layer(
       'aviso',
       `<div class="aviso" role="status">${a.icone}<span><b>${a.titulo}</b><small>${a.sub}</small></span></div>`,
     ).firstChild,
-    painel = document.querySelector('#modal .panel'),
     b = G.scr === 'game' && G.match?.me?.ball,
     p = b && G.stage.project(b.p),
     bola = p?.ok && { left: p.x - 90, right: p.x + 90, top: p.y - 90, bottom: p.y + 90 },
@@ -51,5 +56,5 @@ function mostra() {
   ate = agora + 3400;
 }
 setInterval(mostra, 250);
+// a primeira volta vem depois de o save carregar
 setInterval(confere, 1500);
-confere();
