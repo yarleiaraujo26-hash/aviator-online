@@ -218,7 +218,7 @@ function sala() {
     tema: THEMES[Math.max(0, room.theme)].id,
     corpo: `<div class="sala"><div><div class="convite"><span><small>Código</small><strong class="code">${room.code}</strong></span>${B('copia', 'Copiar link', 'bl')}</div>${
       /^(localhost|127\.|\[::1\])/.test(location.hostname)
-        ? '<p class="mut aviso">Este endereço só abre neste computador. Na mesma rede, troque "localhost" no link pelo IP dele.</p>'
+        ? '<p class="mut aviso">Este endereço só abre neste computador. Para amigos na mesma rede, abra o jogo pelo IP dele e copie o link de novo.</p>'
         : ''
     }<div class="vs seis">${Array.from({ length: Math.max(vagas, l.length) }, (_, i) => vaga(i)).join('')}</div></div><div class="regrasS">${
       cfg

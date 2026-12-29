@@ -462,7 +462,7 @@ const testes = {
       r = await Promise.all(Array.from({ length: 30 }, () => l[4][0].pede('join', { code: 'QQQQ' })));
     assert(r.filter(x => /Muitas/.test(x.err)).length > 20);
     for (let i = 0; i < 1000; i++) a.manda('pos', []);
-    await dorme(200);
+    for (let i = 0; i < 40 && a.k.connected; i++) await dorme(100);
     assert.equal(a.k.connected, false, 'quem inunda deveria ser desligado');
     l.forEach(([c]) => c.k.disconnect());
     await dorme(1500);

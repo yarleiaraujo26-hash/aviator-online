@@ -197,9 +197,9 @@ export function placar(last) {
     id: 'placar',
     titulo: `Buraco ${m.i + 1}: ${esc(m.info.name)}`,
     tema: temaDe(m),
-    tam: 'm',
+    tam: m.holes.length > 5 ? 'l' : 'm',
     fechar: '',
-    corpo: `<p class="mut">${quem}${fim}</p><div class="cart" style="--n:${m.players.length};--c:${m.holes.length}"><div class="cab"><span></span><span>Jogador</span>${m.holes.map((h, i) => `<span class="${i === m.i ? 'on' : ''}">${i + 1}<small>${R ? '' : `par ${HOLES[h].par}`}</small></span>`).join('')}<span>${E ? 'Agora' : R ? 'Pontos' : 'Total'}</span></div><div class="lin">${antes
+    corpo: `<p class="mut">${quem}${fim}</p><div class="cart ${m.holes.length > 5 ? 'longo' : ''}" style="--n:${m.players.length};--c:${m.holes.length}"><div class="cab"><span></span><span>Jogador</span>${m.holes.map((h, i) => `<span class="${i === m.i ? 'on' : ''}">${i + 1}<small>${R ? '' : `par ${HOLES[h].par}`}</small></span>`).join('')}<span>${E ? 'Agora' : R ? 'Pontos' : 'Total'}</span></div><div class="lin">${antes
       .map(
         (p, i) =>
           `<div class="${p.me ? 'me' : ''}" data-p="${esc(p.id)}" style="--i:${i};--pc:${p.color}"><b>${i + 1}</b><span class="nm"><i></i>${esc(p.name)}<em></em></span>${m.holes.map((h, k) => (k === m.i ? '<span class="h vz"></span>' : casa(m, h, p.card[k]))).join('')}<strong>${era(p)}</strong></div>`,

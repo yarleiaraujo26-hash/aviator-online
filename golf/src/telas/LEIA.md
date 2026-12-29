@@ -1,6 +1,6 @@
 # Telas do Tacada Real
 
-`base.js` tem as peças comuns. As telas ficam em `inicio.js`, `partida.js`, `colecao.js` e `premios.js`. Câmera, controles, ajustes e salas online continuam em `../main.js`.
+`base.js` tem as peças comuns. As telas ficam em `inicio.js`, `partida.js`, `amigos.js` (salas online), `colecao.js` e `premios.js`. Câmera, controles e ajustes continuam em `../main.js`.
 
 ## Criar uma tela nova
 

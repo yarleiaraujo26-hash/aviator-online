@@ -53,6 +53,9 @@
   color: var(--mut);
 }
 .sala .vs .ok {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   color: var(--mais);
   font-weight: 800;
 }
@@ -90,7 +93,8 @@
 }
 .regrasS .seg button {
   flex: 1;
-  padding-inline: 5px;
+  padding-inline: 3px;
+  font-size: 15.5px;
 }
 .regrasS .seg button:disabled {
   opacity: 0.45;
@@ -137,4 +141,13 @@
   .sala {
     grid-template-columns: 1fr;
   }
+}
+
+/* partida de 10 buracos: colunas estreitas para o cartão caber em 1024 px */
+.cart.longo {
+  --cols: 40px minmax(120px, 1fr) repeat(var(--c), minmax(0, 56px)) 70px;
+}
+.cart.longo .h {
+  font-size: 15px;
+  padding-inline: 0;
 }

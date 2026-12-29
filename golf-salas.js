@@ -413,7 +413,8 @@ module.exports = function golf(io, { tempos: tt, limites } = {}) {
         r: baldes[b][1],
         t: Date.now(),
       };
-    let abuso = 0;
+    let abuso = 0,
+      avisado = false;
     const pode = b => {
       const q = baldes[b],
         t = Date.now();
@@ -432,7 +433,9 @@ module.exports = function golf(io, { tempos: tt, limites } = {}) {
           if (!pode(balde)) return cb({ err: 'Muitas tentativas. Espere um pouco.' });
           f(a[0], cb, k.data.sala, k.data.eu);
         } catch (e) {
-          console.error('golf: mensagem ignorada', ev, e?.message);
+          // um aviso por conexão, para ninguém encher o registro de propósito
+          if (!avisado) console.error('golf: mensagem ignorada', ev, e?.message);
+          avisado = true;
         }
       });
     const dentro = (ev, f, balde) => ouve(ev, (d, cb, s, p) => s && p && f(d, cb, s, p), balde);
@@ -619,7 +622,7 @@ module.exports = function golf(io, { tempos: tt, limites } = {}) {
     );
     dentro('shot', (d, cb, s, p) => {
       const q = minha(s, p, d?.id);
-      if (!q) return;
+      if (!q || !d) return;
       const t = d.T,
         ok =
           !q.done &&
@@ -643,7 +646,7 @@ module.exports = function golf(io, { tempos: tt, limites } = {}) {
     });
     dentro('done', (d, cb, s, p) => {
       const q = minha(s, p, d?.id);
-      if (!q || q.done || d.i !== s.i) return;
+      if (!q || q.done || d?.i !== s.i) return;
       const t = d.t,
         caiu = !d.gaveUp;
       if (typeof t !== 'number' || !(t >= q.tiro + (caiu ? 0.05 : 0)) || t > agora(s, q) || (caiu && !q.strokes)) return corrige(q);
