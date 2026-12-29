@@ -905,6 +905,11 @@ export class Stage {
         g.beginPath();
         g.roundRect(128 - k / 2, 8, k, 48, 24);
         g.fill();
+        // contorno escuro: branco sobre laranja não se lê
+        g.strokeStyle = '#0b1730';
+        g.lineWidth = 6;
+        g.lineJoin = 'round';
+        g.strokeText(name, 128, 34, 215);
         g.fillStyle = '#fff';
         g.fillText(name, 128, 34, 215);
       });

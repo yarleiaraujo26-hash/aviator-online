@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { P, RAR } from '../meta.js';
 import { COLORS } from '../match.js';
+import { PERSONAS } from '../rivais.js';
 
 // caminhos em 24x24, na ordem das cores dos jogadores e dos interruptores
 const FORMAS = [
@@ -12,10 +13,19 @@ const FORMAS = [
   ['losango', 'M12 .5L23.5 12L12 23.5L.5 12z'],
   ['estrela', 'M12.0 1.0L14.9 8.8L23.2 9.2L16.8 14.3L18.9 22.3L12.0 17.8L5.1 22.3L7.2 14.3L0.8 9.2L9.1 8.8z'],
   ['cruz', 'M8.5 1h7v7.5H23v7h-7.5V23h-7v-7.5H1v-7h7.5z'],
+  ['triângulo para baixo', 'M12 22L1 2.5h22z'],
+  ['anel', 'M12 1a11 11 0 1 0 0 22a11 11 0 1 0 0-22zM12 7.5a4.5 4.5 0 1 1 0 9a4.5 4.5 0 1 1 0-9z'],
+  ['coração', 'M12 22.5C3 15.5 .8 12 .8 7.800C.8 1.5 8.8-.2 12 5.200C15.2-.2 23.2 1.5 23.2 7.800C23.2 12 21 15.5 12 22.500z'],
 ];
-export const nomeForma = i => FORMAS[i % 6][0];
+// cor de cada jogador: as 6 das salas e as dos adversários, sem repetir forma dentro de uma partida
+const DE_COR = new Map([
+  ...COLORS.map((c, i) => [c.toLowerCase(), i]),
+  ...Object.values(PERSONAS).map((p, i) => [p.cor.toLowerCase(), 1 + (i % 8)]),
+]);
+export const formaDe = cor => DE_COR.get(String(cor).toLowerCase()) ?? 0;
+export const nomeForma = i => FORMAS[i][0];
 const mascara = i =>
-  `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="${FORMAS[i % 6][1]}"/></svg>`)}") center/contain no-repeat`;
+  `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="${FORMAS[i][1]}"/></svg>`)}") center/contain no-repeat`;
 
 function css() {
   const e = document.createElement('style'),
@@ -24,7 +34,7 @@ function css() {
       return `${['.pl', '.lin', '.vs'].map(p => `.formas ${p} [style*="${cor}" i]`).join()},${s}.assiste{--fm:${mascara(i)}}`;
     };
   e.textContent =
-    COLORS.map((cor, i) => c(i, cor)).join('') +
+    [...DE_COR].map(([cor, i]) => c(i, cor)).join('') +
     RAR.map((r, i) => `.formas .rar[style*="${r.c}" i],.formas .loot > div[style*="${r.c}" i]{--fm:${mascara([0, 1, 2, 4][i])}}`).join('');
   document.head.append(e);
 }
@@ -34,7 +44,7 @@ const pinta = (g, i, x, y, t) => {
   g.save();
   g.translate(x - t / 2, y - t / 2);
   g.scale(t / 24, t / 24);
-  g.fill(new Path2D(FORMAS[i % 6][1]));
+  g.fill(new Path2D(FORMAS[i][1]));
   g.restore();
 };
 function textura(w, h, f) {
@@ -118,8 +128,8 @@ export function buraco(stage, match) {
   };
   for (const p of match?.players || []) {
     const e = stage.balls.get(p.id),
-      i = COLORS.indexOf(p.color);
-    if (!e?.tag || i < 0) continue;
+      i = formaDe(p.color);
+    if (!e?.tag) continue;
     e.tag.material.map?.dispose();
     e.tag.material.map = textura(256, 64, g => {
       g.font = '800 30px Nunito, sans-serif';
@@ -133,6 +143,10 @@ export function buraco(stage, match) {
       g.fill();
       g.fillStyle = '#fff';
       pinta(g, i, 128 - k / 2 + 27, 32, 26);
+      g.strokeStyle = '#0b1730';
+      g.lineWidth = 6;
+      g.lineJoin = 'round';
+      g.strokeText(p.name, 128 - k / 2 + 48, 34, 172);
       g.fillText(p.name, 128 - k / 2 + 48, 34, 172);
     });
     e.tag.material.needsUpdate = true;

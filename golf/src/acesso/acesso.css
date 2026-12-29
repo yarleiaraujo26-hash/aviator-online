@@ -44,10 +44,32 @@ kbd.gl svg {
   color: #fff;
   background: #14233feb;
   border-radius: 10px;
-  padding: 4px 12px;
+  padding: 3px 12px;
   font-size: 14px;
-  line-height: 26px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
   white-space: nowrap;
+}
+.padleg kbd.gl:not(:first-child) {
+  margin-left: 9px;
+}
+.padleg kbd.gl + kbd.gl {
+  margin-left: 0;
+}
+/* no início o canto de baixo é do cartão Jogar */
+#ui:not(:has(#modal)) .padleg {
+  inset: 22px auto auto 50%;
+  transform: translateX(-50%);
+}
+.mtx kbd.gl {
+  vertical-align: middle;
+}
+#toast .toast {
+  width: max-content;
+  max-width: min(560px, 100% - 440px);
+  white-space: normal;
+  text-align: center;
 }
 .mtx kbd.gl {
   margin-left: 10px;
@@ -79,14 +101,19 @@ kbd.gl svg {
 .ajs > p {
   margin-top: 12px;
 }
-.ajs .cols {
+.ajs .cols:not(.x) {
   grid-template-columns: 1.15fr 1fr;
 }
 .tcl td:last-child {
-  display: flex;
-  gap: 6px;
-  justify-content: flex-end;
-  padding: 4px 0;
+  text-align: right;
+  white-space: nowrap;
+  padding: 5px 0 7px;
+}
+.tcl .tec + .tec {
+  margin-left: 6px;
+}
+.ajs #nome {
+  width: 250px;
 }
 .tcl td {
   vertical-align: middle;
@@ -118,7 +145,7 @@ kbd.gl svg {
   white-space: nowrap;
 }
 .ctl kbd.gl {
-  color: #fff;
+  vertical-align: middle;
 }
 
 /* ----- símbolos além da cor ----- */
@@ -149,6 +176,60 @@ kbd.gl svg {
   transform: none;
   mask: var(--fm);
   -webkit-mask: var(--fm);
+}
+
+/* número branco sobre a cor do jogador: escurecida para dar 4,5:1 em qualquer uma */
+#ui .pl i {
+  background: color-mix(in srgb, var(--pc) 68%, #0b1730);
+}
+
+/* ----- texto maior: o que não quebra linha ganha largura. Medidas em pt: escala.js só soma nas em px ----- */
+.tx .nav button {
+  width: auto;
+  min-width: 76px;
+  padding-inline: 7px;
+}
+.tx .nav {
+  gap: 14px 7px;
+}
+.tx .slot b,
+.tx2 .modos b {
+  font-size: 10.5pt;
+  letter-spacing: -0.01em;
+}
+.tx .slot.rdy b {
+  font-size: 14pt;
+}
+.tx .b.xl small {
+  white-space: nowrap;
+  font-size: 12.75pt;
+}
+.tx .prat > div {
+  padding-inline: 5px;
+}
+.tx .prat .rar {
+  font-size: 10.5pt;
+  gap: 4px;
+}
+.tx1 .pl {
+  width: 205px;
+}
+.tx2 .pl {
+  width: 226px;
+}
+.tx .onde small {
+  white-space: nowrap;
+}
+@media (max-width: 1180px), (max-height: 680px) {
+  .tx1 .pl {
+    width: 184px;
+  }
+  .tx2 .pl {
+    width: 206px;
+  }
+  .tx .onde .im {
+    width: 58px;
+  }
 }
 
 /* ----- toque: alvos de 44 px, página presa ----- */

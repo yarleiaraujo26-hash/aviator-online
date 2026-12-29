@@ -152,7 +152,11 @@ export class Pad {
       if (novo(n)) {
         const l = [...raiz.querySelectorAll('.tabs [role="tab"]')],
           i = l.findIndex(e => e.getAttribute('aria-selected') === 'true');
-        l.length && l[(i + d + l.length) % l.length].click();
+        if (l.length) {
+          const e = l[(i + d + l.length) % l.length];
+          e.focus();
+          e.click();
+        }
       }
   }
 
