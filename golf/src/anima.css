@@ -1,0 +1,94 @@
+#ui.cine > *:not(#replay):not(#podio):not(#toast):not(#modal) {
+  visibility: hidden;
+}
+.rep i {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 7vh;
+  background: #0b1730;
+  animation: tarja 0.25s ease-out both;
+}
+.rep i:last-child {
+  inset: auto 0 0;
+  --de: 100%;
+}
+@keyframes tarja {
+  from {
+    transform: translateY(var(--de, -100%));
+  }
+}
+.rep .t,
+.rep .s {
+  position: absolute;
+  color: #fff;
+  z-index: 1;
+}
+.rep .t {
+  left: 28px;
+  top: calc(7vh + 18px);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 16px 9px;
+  border-radius: 14px;
+  background: var(--navy);
+}
+.rep .t svg {
+  font-size: 20px;
+}
+.rep .t b {
+  font: 400 21px/1 Lilita;
+}
+.rep .t em {
+  font: 800 16px/1 Nunito;
+  color: #ffd95c;
+}
+.rep .s {
+  bottom: calc(3.5vh - 11px);
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 15px;
+  line-height: 22px;
+}
+.podio div {
+  position: absolute;
+  left: 0;
+  top: 0;
+  max-width: 180px;
+  padding: 3px 16px 5px;
+  border-radius: 12px;
+  background: var(--pc);
+  color: #fff;
+  font: 400 21px/1.2 Lilita;
+  text-shadow: 0 1px 2px #0008;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.podio .on {
+  opacity: 1;
+}
+.podio .me {
+  box-shadow: 0 0 0 3px #fff;
+}
+/* comemoração em degraus: o texto cresce e doura conforme a jogada */
+#big[data-grau] .big > div {
+  animation: festa 0.5s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+#big[data-grau='2'] .big {
+  color: #d8ffe2;
+}
+#big[data-grau='3'] .big,
+#big[data-grau='4'] .big {
+  color: #ffe06a;
+  font-size: clamp(56px, 8.6vw, 124px);
+}
+@keyframes festa {
+  from {
+    transform: scale(0.3) rotate(-7deg);
+    opacity: 0;
+  }
+}

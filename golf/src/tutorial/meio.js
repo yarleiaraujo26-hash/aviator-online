@@ -1,6 +1,6 @@
 // O meio que o jogador usa agora e as frases que citam botões. Quem ensina um comando chama frase(id):
 // a frase certa para mouse, teclado, toque ou controle, ou '' se aquele meio não tem o comando (a lição não aparece).
-// Para completar um meio: Object.assign(FRASES.controle, { mirar: '...' }). Para avisar a troca: usaMeio('controle').
+// Para completar um meio: Object.assign(FRASES.controle, { mirar: '...' }); vale texto ou função que devolve texto. Para avisar a troca: usaMeio('controle').
 export const FRASES = {
   mouse: {
     mirar: 'Segure a bola, puxe para trás e solte',
@@ -46,7 +46,10 @@ export function usaMeio(m) {
   ouve.forEach(f => f(m));
 }
 export const aoTrocarMeio = f => ouve.add(f);
-export const frase = (id, m = atual) => FRASES[m][id] || '';
+export const frase = (id, m = atual) => {
+  const f = FRASES[m][id];
+  return (typeof f === 'function' ? f() : f) || '';
+};
 
 // O teclado é percebido em tutorial.js, quando o jogador mira ou carrega a força por ele.
 if (typeof document !== 'undefined') {

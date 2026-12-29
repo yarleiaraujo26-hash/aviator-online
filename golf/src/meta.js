@@ -128,7 +128,7 @@ const fresh = () => ({
   daily: null,
   hourly: 0,
   lucky: 0,
-  set: { s: 0.8, m: 0.4, q: 1, inv: false, mira: 1, cam: 1, longe: 0, dicas: 1 },
+  set: { s: 0.8, m: 0.4, q: 1, inv: false, mira: 1, cam: 1, longe: 0, rep: 1, dicas: 1 },
   tut: false, // já deu a primeira tacada guiada (tutorial/tutorial.js)
   lic: [], // lições já aprendidas (tutorial/licoes.js)
   dif: { c: 0.22, r: 0.15 },

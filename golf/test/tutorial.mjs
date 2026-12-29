@@ -5,7 +5,7 @@ import { World, newBall } from '../src/physics.js';
 import { runAll, simulate, remaining } from '../src/bot.js';
 import { COMANDOS, PECAS, TODAS, locais, textoDe } from '../src/tutorial/licoes.js';
 import { ARTE } from '../src/tutorial/arte.js';
-import { FRASES } from '../src/tutorial/meio.js';
+import { FRASES, frase } from '../src/tutorial/meio.js';
 import { procura, textoDica } from '../src/tutorial/dica.js';
 
 const vistas = new Set(),
@@ -30,7 +30,7 @@ for (const id of TODAS) {
   assert(ARTE[id] && t.length > 10 && t.length < 75, `lição ${id}: ${t.length} letras`);
 }
 for (const m in FRASES)
-  for (const id in FRASES[m]) assert(FRASES.mouse[id] && FRASES[m][id].replace(/<[^>]+>/g, '').length < 75, `${m}.${id}`);
+  for (const id in FRASES[m]) assert(FRASES.mouse[id] && frase(id, m).replace(/<[^>]+>/g, '').length < 75, `${m}.${id}`);
 assert(COMANDOS.length);
 assert(ruins.length <= 4, ruins.join('\n'));
 console.log(`tutorial ok: ${vistas.size} peças, dica boa em ${HOLES.length - ruins.length} de ${HOLES.length} (pior busca ${pior | 0} ms)`);

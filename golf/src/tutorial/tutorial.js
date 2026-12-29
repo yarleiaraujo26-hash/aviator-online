@@ -157,9 +157,9 @@ function observa(m) {
     k = ctl.key;
   if (a && !s.mirava) rodape();
   if (m.espera >= 1e3) aprende('placar');
-  if (ctl.carga || ctl.tecla > 0) usaMeio('teclado');
+  if ((ctl.carga || ctl.tecla > 0) && meio() !== 'controle') usaMeio('teclado');
   if (a && P.tut) {
-    if ((k.ShiftLeft || k.ShiftRight) && a.pw > 0) aprende('fino');
+    if ((ctl.tem ? ctl.tem('fino') : k.ShiftLeft || k.ShiftRight) && a.pw > 0) aprende('fino');
     if (s.dica && ctl.aim) marcaForca(s.dica.w);
   }
   if (s.mirava && !a && s.mirava.n === m.me.strokes && m.me.ball.rest && m.phase === 'play') {

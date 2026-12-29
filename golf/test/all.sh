@@ -5,6 +5,7 @@ node contrato.mjs || exit 1
 node fisica.mjs || exit 1
 node partidas.mjs --curto || exit 1
 node pecas.mjs || exit 1
+node replay.mjs || exit 1
 node saves.mjs || exit 1
 node tutorial.mjs || exit 1
 node economia.mjs --curto || exit 1

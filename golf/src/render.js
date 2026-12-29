@@ -253,6 +253,7 @@ export class Stage {
       const o = new THREE.Mesh(g, m);
       o.castShadow = cast;
       o.receiveShadow = true;
+      o.userData.pista = true; // espaco.js usa a malha de colisão no lugar
       W.add(o);
       return o;
     };
@@ -1126,11 +1127,12 @@ export class Stage {
   _sombra() {
     const c = this.cs,
       s = this.sun.shadow,
-      d = this.solDir || UP;
+      d = this.solDir || UP,
+      foco = this.camera.foco;
     this.sky.position.copy(this.cam.position);
     if (this.quality) {
       // só depende da posição da câmera e do alvo, seja qual for o modo de câmera
-      const longe = this.cam.position.distanceTo(c.tgt),
+      const longe = this.cam.position.distanceTo(foco),
         t = [13, 18, 26].find(x => x >= longe * 1.55) || 34;
       if (s.camera.right !== t) {
         Object.assign(s.camera, { left: -t, right: t, top: t, bottom: -t });
@@ -1139,14 +1141,14 @@ export class Stage {
       // adianta a área no rumo do olhar, onde a sombra aparece mais
       this.cam.getWorldDirection(tmpV);
       tmpV.y = 0;
-      tmpV.multiplyScalar(t * (c.ahead === 0 ? 0 : 0.42)).add(c.tgt);
+      tmpV.multiplyScalar(t * (c.ahead === 0 ? 0 : 0.42)).add(foco);
       const px = (t * 2) / s.mapSize.x,
         ex = tmpN.crossVectors(UP, d).normalize(),
         ey = V().crossVectors(d, ex),
         a = tmpV.dot(ex),
         b = tmpV.dot(ey);
       tmpV.addScaledVector(ex, Math.round(a / px) * px - a).addScaledVector(ey, Math.round(b / px) * px - b);
-    } else tmpV.copy(c.tgt);
+    } else tmpV.copy(foco);
     this.sun.target.position.copy(tmpV);
     this.sun.position.copy(tmpV).addScaledVector(d, 38);
   }
