@@ -860,20 +860,6 @@ export function montar(ctx) {
       );
   }
 
-  // as colunas que o jogo cria uma a uma viram uma malha só (duas chamadas em vez de duas por coluna)
-  const cols = ctx.grupo.children.filter(
-    o => o.geometry?.type === 'CylinderGeometry' && ctx.colunas.some(k => k.x === o.position.x && k.z === o.position.z),
-  );
-  for (const o of cols) {
-    const h = o.geometry.parameters.height;
-    ctx.grupo.remove(o);
-    perto.push(
-      pinta(new THREE.CylinderGeometry(0.17, 0.22, h, 7).translate(o.position.x, o.position.y, o.position.z), 0x7a4e2f),
-      caixa(0.62, 0.14, 0.62, o.position.x, o.position.y + h / 2 - 0.05, o.position.z, 0x6b4326),
-    );
-    o.geometry.dispose();
-  }
-
   // ---------- bichos ----------
   // coelhos: param, olham e dão pulinhos em volta de um ponto
   const tocaDeles = ctx.sorteia(q ? 4 : 3, { min: 1.8, alcance: 6, escala: [0.9, 1.3], afunda: 0 }).filter(p => ctx.dist(p.x, p.z) < 9);
