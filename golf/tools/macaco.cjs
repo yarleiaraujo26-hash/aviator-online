@@ -350,8 +350,8 @@ if (require.main === module)
       };
       const j = await abrir({
         parado: false,
-        largura: cel ? 740 : [1366, 1024][s % 2],
-        altura: cel ? 360 : [768, 600][s % 2],
+        largura: cel ? [844, 390][s % 2] : [1366, 1024][s % 2],
+        altura: cel ? [390, 844][s % 2] : [768, 600][s % 2],
         antes: [
           [tempoVirtual, s],
           [v => (localStorage['tacada-real-v1'] ||= v), JSON.stringify(save)],

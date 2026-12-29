@@ -618,6 +618,25 @@ Tutorial.inicia(ctl, () => cena.voo.on || cena.replay.on || !!cena.anima.festa |
 usaMeio(meio());
 aoTrocar(usaMeio);
 
+// O sistema pode tomar a placa de vídeo de volta (celular em segundo plano, driver reiniciado). O three refaz tudo quando ela volta;
+// até lá ninguém joga às cegas, e se ela não voltar sobra recarregar.
+cv.addEventListener('webglcontextlost', () => {
+  if (scr === 'game' && !demo && !net && match.phase === 'play' && !match.me.done && !$('#modal')) act.pause();
+  setTimeout(() => {
+    if (!stage.r.getContext().isContextLost() || document.hidden) return;
+    modal(
+      'A imagem parou',
+      '<p class="ct">O aparelho desligou o 3D para poupar memória. Recarregue para continuar; seu progresso está salvo.</p>',
+      's',
+      'resume',
+      {
+        pe: B('recarrega', 'Recarregar', 'pri'),
+      },
+    );
+  }, 4000);
+});
+act.recarrega = () => location.reload();
+
 // ===== laço principal =====
 let prevT = performance.now();
 function tick(dt) {
