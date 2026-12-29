@@ -59,6 +59,7 @@ const SAY = ['Boa tacada!', 'Quase!', 'Ops…', 'Que mira!', 'Foi sorte!', 'Bom 
     'Nico',
   ];
 M.load();
+M.outraAba(() => scr === 'home' && !$('#modal') && home());
 const stage = new Stage(cv, P.set.q);
 graficos();
 let match = null,
@@ -622,6 +623,25 @@ Tutorial.inicia(ctl, () => cena.voo.on || cena.replay.on || !!cena.anima.festa |
 usaMeio(meio());
 aoTrocar(usaMeio);
 
+// O sistema pode tomar a placa de vídeo de volta (celular em segundo plano, driver reiniciado). O three refaz tudo quando ela volta;
+// até lá ninguém joga às cegas, e se ela não voltar sobra recarregar.
+cv.addEventListener('webglcontextlost', () => {
+  if (scr === 'game' && !demo && !net && match.phase === 'play' && !match.me.done && !$('#modal')) act.pause();
+  setTimeout(() => {
+    if (!stage.r.getContext().isContextLost() || document.hidden) return;
+    modal(
+      'A imagem parou',
+      '<p class="ct">O aparelho desligou o 3D para poupar memória. Recarregue para continuar; seu progresso está salvo.</p>',
+      's',
+      'resume',
+      {
+        pe: B('recarrega', 'Recarregar', 'pri'),
+      },
+    );
+  }, 4000);
+});
+act.recarrega = () => location.reload();
+
 // ===== laço principal =====
 let prevT = performance.now();
 function tick(dt) {
@@ -686,6 +706,8 @@ function tick(dt) {
 let raf = true,
   cpu = 0; // segundos que o último quadro custou ao processador
 function loop(t) {
+  // pedido antes de tudo: um erro em um quadro não pode congelar o jogo
+  requestAnimationFrame(loop);
   const dt = Math.min(0.1, (t - prevT) / 1000 || 0);
   prevT = t;
   if (raf) {
@@ -695,7 +717,6 @@ function loop(t) {
     tick(stage.segura && !net ? 1e-4 : dt);
     cpu = (performance.now() - a) / 1000;
   }
-  requestAnimationFrame(loop);
 }
 Promise.all([document.fonts?.load('20px Lilita'), document.fonts?.load('800 20px Nunito')]).finally(() => (home(), abreLink()));
 stage.aoPintar = () => document.getElementById('abre')?.remove();
@@ -711,6 +732,9 @@ window.__g = {
   },
   get demo() {
     return demo;
+  },
+  get scr() {
+    return scr;
   },
   get P() {
     return P;

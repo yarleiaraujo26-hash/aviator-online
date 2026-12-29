@@ -6,6 +6,7 @@ import { simulate, remaining } from '../bot.js';
 import { Previsao } from '../mira.js';
 import { ARTE, MAO } from './arte.js';
 import { COMANDOS, PECAS, TODAS, adiante, locais, naRota, textoDe } from './licoes.js';
+import { glifo } from '../acesso/botoes.js';
 import { aoTrocarMeio, frase, meio, usaMeio } from './meio.js';
 import { procura, textoDica } from './dica.js';
 
@@ -68,7 +69,8 @@ act.tutorial = () => {
   sessao = { tacadas: 0, vezes: {}, placar: 0 };
   rodape();
   limpa();
-  if (G.scr === 'game' && G.match?.phase === 'play' && !G.match.me.done) {
+  // só o treino já embocado troca de buraco: trocar no meio de uma partida jogaria fora a entrada paga
+  if (G.scr === 'game' && !(G.match.solo && G.match.me.done)) {
     if (s) s = novo(G.match);
     drop('modal');
   } else act.train(FACEIS[0]);
@@ -78,6 +80,8 @@ function limpa() {
   cartao = null;
 }
 
+// no controle o botão de voltar aperta o botão do cartão (acesso/gamepad.js)
+const noPad = () => `<i class="nopad">${glifo('volta')}</i>`;
 const novo = m => ({ m, t: 0, vista: 0, licoes: 0, fora: 0, turno: false, locais: null, forca: null, pos: null, dicaEm: 0, busca: null });
 export function evento(m, ev, d) {
   const meu = d?.p === m.me;
@@ -192,7 +196,7 @@ function guia(m, dt, livre) {
     return;
   }
   if (!e) {
-    e = layer('guia', `${MAO}<div class="licao"><p role="status"></p>${B('tutPula', 'Já sei jogar', 'wh sm')}</div>`);
+    e = layer('guia', `${MAO}<div class="licao"><p role="status"></p>${B('tutPula', noPad() + 'Já sei jogar', 'wh sm')}</div>`);
     s.fala = null;
   }
   e.hidden = false;
@@ -209,7 +213,9 @@ function guia(m, dt, livre) {
   caixa.classList.toggle('soltar', !!mira);
   caixa.style.visibility = mira && mira.pw < 0.12 ? 'hidden' : '';
   acomoda(caixa, m, dt);
-  mao.style.display = mira || ctl.giro || meio() === 'teclado' || meio() === 'controle' ? 'none' : '';
+  // no treino de outra pista a pessoa escolheu o que quer: só o texto, sem mão nem mira de exemplo
+  const discreta = m.mode === 'sorte' || (m.solo && !FACEIS.includes(m.holes[m.i]));
+  mao.style.display = discreta || mira || ctl.giro || meio() === 'teclado' || meio() === 'controle' ? 'none' : '';
   if (mao.style.display) return void (s.vista = 0);
   // a força do gesto é a que leva a bola mais longe no caminho certo
   const a = ctl.cam.cs.autoYaw ?? ctl.cam.cs.yaw;
@@ -300,7 +306,7 @@ function dicaDoBuraco(m) {
 function mostra(id, alvo, dica) {
   const e = layer(
     'licao',
-    `<div class="anel" hidden></div><div class="licao${dica ? ' dica' : ''}">${dica ? ARTE.tabela : ARTE[id]}<p role="status">${dica ? textoDica(dica) : textoDe(id)}</p>${dica ? B('dicaFora', 'Desligar dicas', 'wh sm') : ''}</div>`,
+    `<div class="anel" hidden></div><div class="licao${dica ? ' dica' : ''}">${dica ? ARTE.tabela : ARTE[id]}<p role="status">${dica ? textoDica(dica) : textoDe(id)}</p>${dica ? B('dicaFora', noPad() + 'Desligar dicas', 'wh sm') : ''}</div>`,
   );
   cartao = { id, t: 0, e: e.lastChild, anel: e.firstChild, alvo, dica };
   if (!dica) sessao.vezes[id] ||= 0;

@@ -115,7 +115,7 @@ const modo = process.argv[2] || 'classic',
       if (!recarregou && eb?.n >= 1 && !eb.feito && eb.fase === 'play') {
         recarregou = true;
         await B.reload();
-        await B.waitForFunction(() => __g?.match?.foto, null, { timeout: 25000 });
+        await B.waitForFunction(() => window.__g?.match?.foto, null, { timeout: 25000 });
         const d = await estado(B);
         console.log('recarregou: tacadas', eb.n, '->', d.n, 'buraco', eb.i, '->', d.i);
         if (d.i === eb.i) assert(d.n >= eb.n);

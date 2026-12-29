@@ -558,3 +558,12 @@
     grid-template-columns: 1fr 1fr;
   }
 }
+/* em pé, as teclas e os comandos de toque ficam um embaixo do outro, com o toque primeiro */
+@media (max-width: 600px) {
+  .ajs .cols:not(.x) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ajs .cols > :has(.refs) {
+    order: -1;
+  }
+}

@@ -89,7 +89,7 @@ export class Controle {
   carrega(pw) {
     if (!this.pode() || this.aim || this.carga) return false;
     document.activeElement?.blur?.();
-    this.carga = { t: 0, pw: pw ?? 0, fixo: pw !== undefined };
+    this.carga = { t: 0, pw: pw ?? 0, fixo: pw !== undefined, cedo: this.stage.camera.filme.k > 0 };
     this.cam.para();
     return true;
   }
@@ -102,6 +102,8 @@ export class Controle {
     const a = s.a ?? this.cam.cs.yaw;
     this.carga = null;
     this.jogo.drop('pw');
+    // toque rápido enquanto a câmera chega é de quem ainda estava pulando o sobrevoo
+    if (s.cedo && !s.fixo && s.t < 0.15) return this.mira.esconde();
     this._bate(a, s.pw);
   }
   // vira a mira e a câmera juntas
@@ -472,7 +474,8 @@ export class Controle {
       nula = s.pw === 0;
     const w = this.stage.cam,
       px = innerHeight / 2 / (w.position.distanceTo(this.mira.g.position) * Math.tan((w.fov * Math.PI) / 360));
-    bar.style.left = b.x + this.mira.raio * px + 14 + 'px';
+    // tela estreita: a barra e o número ao lado dela não passam da borda
+    bar.style.left = Math.min(b.x + this.mira.raio * px + 14, innerWidth - 84) + 'px';
     bar.style.top = lim(b.y, 190, innerHeight - 190) + 'px';
     bar.style.visibility = nula ? 'hidden' : '';
     bar.classList.toggle('max', s.pw === 1);
@@ -487,7 +490,7 @@ export class Controle {
       m = g.match,
       cam = this.stage.cam,
       cup = m.course.cup,
-      ok = m.phase === 'play' && !m.me.done && !m.me.ball.oob && !this.modal && !!cup;
+      ok = m.phase === 'play' && !m.me.done && !m.me.ball.oob && !this.modal && !document.getElementById('big') && !!cup;
     let fora = false,
       x = 0,
       y = 0;
@@ -515,8 +518,9 @@ export class Controle {
       H = innerHeight / 2,
       px = x * W,
       py = -y * H,
-      // margens que livram placar, relógio e botões
-      k = Math.min((W - 54) / Math.abs(px || 1), (H - 128) / Math.abs(py || 1)),
+      // margens que livram placar, relógio, botões e, em cima, o aviso
+      cima = py < 0 && document.querySelector('.toast') ? 186 : 128,
+      k = Math.min((W - 54) / Math.abs(px || 1), (H - cima) / Math.abs(py || 1)),
       [s, t] = e.children,
       b = m.me.ball.p,
       dist = Math.hypot(cup[0] - b[0], cup[2] - b[2]),
