@@ -82,6 +82,7 @@ export function evento(m, ev, d) {
   if (ev === 'done' && meu && !d.gaveUp) return embocou(m, me, conta);
   if (ev === 'close' && !m.solo) {
     const c = me.card.at(-1);
+    if (!c) return; // entrou na sala com a partida andando
     if (!c.ok || m.players.some(p => p !== me && !p.gaveUp && p.score < c.s)) g.melhor = false;
     if (m.i === 0) g.ruim = m.ranking().indexOf(me) >= m.players.length / 2;
     // na Eliminação, quem saiu não volta: basta ver se o jogador ainda está

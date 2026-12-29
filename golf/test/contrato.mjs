@@ -1,10 +1,9 @@
 // Confere acordos entre arquivos que não se enxergam em tempo de execução.
-import { createRequire } from 'node:module';
-import { HOLES, THEMES, holesOf } from '../src/holes.js';
-const { QTD } = createRequire(import.meta.url)('../../golf-salas.js');
-const real = THEMES.map((t, i) => holesOf(i).length);
-if (JSON.stringify(real) !== JSON.stringify(QTD)) {
-  console.log('golf-salas.js: QTD deveria ser', real);
+import fs from 'node:fs';
+import { HOLES } from '../src/holes.js';
+import { gera, ARQ } from '../gera-regras.mjs';
+if (!fs.existsSync(ARQ) || fs.readFileSync(ARQ, 'utf8') !== (await gera())) {
+  console.log('golf-regras.js está desatualizado: rode "node build.mjs" em golf/ e inclua o arquivo no commit');
   process.exit(1);
 }
 if (new Set(HOLES.map(h => h.name)).size !== HOLES.length) {

@@ -1,6 +1,7 @@
 // Gera um único arquivo HTML que abre com dois cliques, sem internet.
 import { build } from 'esbuild';
 import fs from 'node:fs';
+import { grava } from './gera-regras.mjs';
 const thumbs = {};
 if (fs.existsSync('assets'))
   for (const f of fs.readdirSync('assets'))
@@ -23,4 +24,5 @@ const html = fs
   .replace('/*JS*/', () => js);
 const out = process.env.OUT || '../public/golf.html';
 fs.writeFileSync(out, html);
+await grava();
 console.log(out, ((html.length / 1024) | 0) + ' KB');

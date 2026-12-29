@@ -1,0 +1,153 @@
+/* Jogar com amigos: entrada, sala e aviso de conexão */
+.nomeS {
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 2px dashed var(--risca);
+}
+.semsv {
+  text-align: center;
+  font-size: 19px;
+  margin-bottom: 12px;
+}
+.sala {
+  display: grid;
+  grid-template-columns: 370px 1fr;
+  gap: 28px;
+}
+.convite {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--soft);
+  border-radius: 14px;
+  padding: 8px 14px 10px;
+}
+.convite small {
+  display: block;
+  color: var(--mut);
+}
+.convite .code {
+  font-size: 40px;
+  text-indent: 0;
+}
+.sala .aviso {
+  font-size: 14px;
+  margin-top: 8px;
+}
+.sala .vs {
+  margin: 12px 0 0;
+}
+.sala .vs > div {
+  position: relative;
+  min-height: 112px;
+  gap: 5px;
+}
+.sala .vs b {
+  max-width: 112px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sala .vs small {
+  margin-top: 0;
+  color: var(--mut);
+}
+.sala .vs .ok {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--mais);
+  font-weight: 800;
+}
+.sala .vs .ok svg {
+  font-size: 12px;
+}
+.sala .vs .caiu {
+  opacity: 0.55;
+}
+.sala .vs .pc {
+  border-style: solid;
+  background: var(--soft);
+}
+.tira {
+  position: absolute;
+  top: 0;
+  right: 4px;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: #d9362c;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+}
+.tira:hover {
+  background: #b9281f;
+}
+.regrasS .set {
+  display: grid;
+  gap: 3px;
+  min-height: 0;
+  margin-bottom: 9px;
+}
+.regrasS .seg button {
+  flex: 1;
+  padding-inline: 3px;
+  font-size: 15.5px;
+}
+.regrasS .seg button:disabled {
+  opacity: 0.45;
+}
+.regrasS dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px 18px;
+  margin: 6px 0 16px;
+}
+.regrasS dt {
+  color: var(--mut);
+}
+.regrasS dd {
+  margin: 0;
+  font: 400 19px Lilita;
+}
+.porque {
+  flex: 1;
+  min-width: 200px;
+}
+.esperaR {
+  min-width: 90px;
+  color: var(--mut);
+}
+.rede {
+  position: fixed;
+  z-index: 20;
+  top: 74px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: #8f2018;
+  color: #fff;
+  border-radius: 14px;
+  padding: 8px 10px 10px 18px;
+}
+.pl .caiu {
+  opacity: 0.55;
+}
+@media (max-width: 940px) {
+  .sala {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* partida de 10 buracos: colunas estreitas para o cartão caber em 1024 px */
+.cart.longo {
+  --cols: 40px minmax(120px, 1fr) repeat(var(--c), minmax(0, 56px)) 70px;
+}
+.cart.longo .h {
+  font-size: 15px;
+  padding-inline: 0;
+}
