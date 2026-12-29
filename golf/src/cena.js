@@ -54,7 +54,7 @@ export class Cena {
       this.pula();
     } else if (!v.repeat && v.key !== 'Escape') {
       // a tecla que pula o sobrevoo não pode também começar uma tacada
-      if (this.voo.on && !this.anima.festa && acaoDe(v.code) === 'forca') v.stopImmediatePropagation();
+      if (this.voo.on && this.o.match.phase === 'intro' && !this.anima.festa && acaoDe(v.code) === 'forca') v.stopImmediatePropagation();
       if (this.anima.festa || v.type === 'pointerdown' || v.code === 'Enter' || acaoDe(v.code) === 'forca') this.pula();
     }
   }
@@ -64,8 +64,12 @@ export class Cena {
     if (this.podio.on) this.podio.pula();
     else if (this.replay.on) this.replay.t > 0.12 && this.replay.encerra();
     else if (f) f.t > 0.12 && (f.t = 9);
-    else if (this.voo.on) this.voo.pula();
-    else return false;
+    else if (this.voo.on) {
+      this.voo.pula();
+      // valendo, a câmera só termina de chegar: o comando já é da tacada
+      if (this.o.match.phase !== 'intro') return false;
+      this.o.match.skipIntro();
+    } else return false;
     return true;
   }
 

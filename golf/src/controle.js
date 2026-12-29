@@ -89,7 +89,7 @@ export class Controle {
   carrega(pw) {
     if (!this.pode() || this.aim || this.carga) return false;
     document.activeElement?.blur?.();
-    this.carga = { t: 0, pw: pw ?? 0, fixo: pw !== undefined };
+    this.carga = { t: 0, pw: pw ?? 0, fixo: pw !== undefined, cedo: this.stage.camera.filme.k > 0 };
     this.cam.para();
     return true;
   }
@@ -102,6 +102,8 @@ export class Controle {
     const a = s.a ?? this.cam.cs.yaw;
     this.carga = null;
     this.jogo.drop('pw');
+    // toque rápido enquanto a câmera chega é de quem ainda estava pulando o sobrevoo
+    if (s.cedo && !s.fixo && s.t < 0.15) return this.mira.esconde();
     this._bate(a, s.pw);
   }
   // vira a mira e a câmera juntas
