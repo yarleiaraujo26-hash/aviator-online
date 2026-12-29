@@ -1,4 +1,5 @@
 @import './controle.css';
+@import './anima.css';
 @font-face {
   font-family: Lilita;
   src: url(../node_modules/@fontsource/lilita-one/files/lilita-one-latin-400-normal.woff2);

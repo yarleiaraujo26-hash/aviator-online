@@ -203,7 +203,7 @@ export function placar(last) {
       .join('')}</div></div>`,
     pe: G.net
       ? '<p class="mut">Continuando em instantes…</p>'
-      : `<button class="b pri cont" data-a="${last ? 'final' : 'next'}" data-v="" data-foco><span>${last ? 'Ver resultado' : 'Próximo buraco'}</span></button>`,
+      : `${G.temRever() ? B('rever', 'Rever', 'wh') : ''}<button class="b pri cont" data-a="${last ? 'final' : 'next'}" data-v="" data-foco><span>${last ? 'Ver resultado' : 'Próximo buraco'}</span></button>`,
   });
   const el = p => $(`.lin [data-p="${CSS.escape(String(p.id))}"]`, j),
     passos = antes.map((p, i) => [
@@ -362,13 +362,15 @@ function telaFinal({ m, rk, pos, n, win, co, xp, ch, antes, dep, sobe, extras })
     e?.classList.remove('esp');
     if (!pulou && som) A.play(som);
   };
-  const passos = pe.map((e, i) => [i ? 300 : 200, mostra(e, i < pe.length - 1 ? 'revela' : '')]);
+  // o pódio já foi apresentado na pista: aqui ele só confirma
+  const visto = m.podio && !(m.elim && pos > 2),
+    passos = pe.map((e, i) => [visto ? 0 : i ? 300 : 200, mostra(e, !visto && i < pe.length - 1 ? 'revela' : '')]);
   passos.push([
     80,
     pulou => (
       mostra($('.resto', j))(pulou),
-      A.play(win ? 'win' : pos <= 3 ? 'holed' : 'lose'),
-      win && A.play('plateia', { k: 1, em: 0.6 })
+      visto || A.play(win ? 'win' : pos <= 3 ? 'holed' : 'lose'),
+      win && !visto && A.play('plateia', { k: 1, em: 0.6 })
     ),
   ]);
   pre.forEach(e =>

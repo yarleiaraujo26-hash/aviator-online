@@ -50,6 +50,10 @@ export class Camera {
     this.cob = 0;
     this.v = V();
     this.bola = null;
+    // câmera dirigida (sobrevoo, comemoração, replay, pódio): k mistura com a do jogo; bola: a que não pode ficar tapada
+    this.filme = { k: 0, p: V(), a: V(), bola: null };
+    this.olha = V();
+    this.foco = V(); // centro do que se vê, usado pela sombra
     this.calmo = calmo();
     this.zera();
   }
@@ -60,7 +64,6 @@ export class Camera {
     this.v.set(0, 0, 0);
     this.bola = this.ult = this.viagem = null;
     this.uCorte.value = 0;
-    this.intro = 0;
     this.cs.autoYaw = null;
   }
   buraco(course) {
@@ -174,22 +177,6 @@ export class Camera {
     } else if (!q.fim) this.vy *= Math.exp(-8 * dt);
     c.yaw += this.vy * dt;
   }
-  // passeio do copo até a saída antes da partida; devolve o ponto observado
-  passeio(dt, dur = 2.7) {
-    const k = (this.intro = Math.min(1, this.intro + dt / dur)),
-      g = this.course.guide,
-      f = (1 - (k < 0.5 ? 2 * k * k : 1 - (2 - 2 * k) ** 2 / 2)) * (g.length - 1),
-      i = Math.floor(f),
-      q = g[Math.min(i + 1, g.length - 1)],
-      p = g[i].map((v, j) => v + (q[j] - v) * (f - i)),
-      primeiro = this.intro === dt / dur;
-    if (primeiro) this.cs.tgt.set(...p);
-    const e = suave(9, dt);
-    this.cs.tgt.x += (p[0] - this.cs.tgt.x) * e;
-    this.cs.tgt.y += (p[1] - this.cs.tgt.y) * e;
-    this.cs.tgt.z += (p[2] - this.cs.tgt.z) * e;
-    this.bola = this.ult = null;
-  }
   // fundo do menu: gira em volta da pista inteira
   vitrine(dt) {
     const c = this.cs,
@@ -270,10 +257,18 @@ export class Camera {
       px = x - Math.sin(w.yaw) * cp,
       pz = z + Math.cos(w.yaw) * cp;
     let py = y + Math.sin(w.pitch) * w.dist;
-    const quer = this.course ? this._folga(x, y, z, px, py, pz) * (1 - k) : 0;
+    const fm = this.filme,
+      quer = this.course && fm.k < 1 ? this._folga(x, y, z, px, py, pz) * (1 - k) : 0;
     this.sobe += (quer - this.sobe) * suave(quer > this.sobe ? 14 : 2.5, dt);
     py += this.sobe;
     cam.position.set(px, py, pz);
+    this.olha.set(x + Math.sin(w.yaw) * ah, y + 0.2 * (1 - k), z - Math.cos(w.yaw) * ah);
+    this.foco.set(x, y, z);
+    if (fm.k > 0) {
+      cam.position.lerp(fm.p, fm.k);
+      this.olha.lerp(fm.a, fm.k);
+      this.foco.lerp(fm.a, fm.k);
+    }
     if (c.shake > 0) {
       c.shake = Math.max(0, c.shake - dt * 2);
       if (!this.calmo) {
@@ -281,12 +276,12 @@ export class Camera {
         cam.position.y += (Math.random() - 0.5) * c.shake * 0.15;
       }
     }
-    cam.lookAt(x + Math.sin(w.yaw) * ah, y + 0.2 * (1 - k), z - Math.cos(w.yaw) * ah);
+    cam.lookAt(this.olha);
     cam.updateMatrixWorld();
     this.s.sky.position.copy(cam.position);
     this.s.sun.target.position.set(x, y, z);
     this.s.sun.position.set(x + 11, y + 22, z + 9);
-    const b = this.bola;
+    const b = fm.k > 0.5 ? fm.bola : this.bola;
     this.uCima.value.set(0, 1, 0).transformDirection(cam.matrixWorldInverse);
     if (b) {
       this.uBola.value.set(b[0], b[1], b[2]).applyMatrix4(cam.matrixWorldInverse);
@@ -354,9 +349,8 @@ export class Camera {
   }
 
   // ---------- a bola está escondida? ----------
-  tapada(p) {
+  tapada(p, e = this.s.cam.position) {
     const c = this.course,
-      e = this.s.cam.position,
       o = [p[0], p[1] + BALL_R * 0.6, p[2]],
       d = [e.x - o[0], e.y - o[1], e.z - o[2]],
       L = Math.hypot(...d),
