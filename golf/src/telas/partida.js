@@ -262,43 +262,16 @@ act.final = () => {
   const { ctx, net } = G,
     rk = m.ranking(),
     pos = rk.indexOf(m.me) + 1,
-    n = rk.length,
-    win = pos === 1,
-    antes = M.level(),
-    L0 = antes.l;
-  let co = 0,
-    ch = null;
-  if (!net) {
-    co = Math.round(M.prize(THEMES[ctx.ti].fee, pos, n) / (ctx.free ? 2 : 1));
-    if (win) {
-      ch = M.chestFor(ctx.ti);
-      if (!M.giveChest(ch)) ch = 'cheio';
-    }
-  }
-  const xp = (n === 2 ? [40, 12] : [50, 35, 26, 16, 12, 10])[pos - 1] + (net ? 0 : ctx.ti * 6);
-  P.coins += co;
-  P.xp += xp;
-  P.st.m++;
-  M.track('play');
-  if (win) {
-    P.st.w++;
-    P.st.streak++;
-    P.st.best = Math.max(P.st.best, P.st.streak);
-    M.track('win');
-  } else P.st.streak = 0;
-  const dep = M.level(),
-    L1 = dep.l,
-    sobe = L1 - L0;
-  if (sobe > 0) {
-    P.gems += 5 * sobe;
-    P.coins += 150 * sobe;
-  }
+    n = rk.length;
+  const R = M.premia({ pos, n, modo: m.mode, ti: ctx?.ti, free: ctx?.free, online: !!net });
   if (!net) P.dif = adapta(P.dif, m.mode, pos, n);
-  const extras = extrasFinal.flatMap(f => f({ pos, n, venceu: win, modo: m.mode, mundo: ctx?.ti, online: !!net }) || []);
+  const extras = extrasFinal.flatMap(
+    f => f({ pos, n, venceu: R.win, modo: m.mode, mundo: ctx?.ti, tema: m.info.theme, online: !!net, visuais: R.visuais }) || [],
+  );
   M.save();
-  telaFinal({ m, rk, pos, n, win, co, xp, ch, antes, dep, sobe, extras });
+  telaFinal({ m, rk, pos, n, ...R, extras });
 };
-function telaFinal({ m, rk, pos, n, win, co, xp, ch, antes, dep, sobe, extras }) {
+function telaFinal({ m, rk, pos, n, win, co, xp, ch, cheio, antes, dep, sobe, extras }) {
   const { ctx, net } = G,
     pts = p => (m.elim ? m.rotulo(p) : m.rush ? plural(p.pts, 'ponto', 'pontos') : plural(p.total, 'tacada', 'tacadas')),
     nw = THEMES.findIndex(t => t.level > antes.l && t.level <= dep.l),
@@ -308,13 +281,13 @@ function telaFinal({ m, rk, pos, n, win, co, xp, ch, antes, dep, sobe, extras })
   premios.push(
     `<div><i class="lvl">${dep.l}</i><span><b data-n="${xp}">+${xp}</b><small>de experiência</small>${barra(sobe ? 0 : antes.x, dep.need, 'cz xp')}</span></div>`,
   );
-  if (ch && ch !== 'cheio')
+  if (ch && !cheio)
     premios.push(
       `<div class="bau">${chestSvg(ch, M.CHESTS[ch].c)}<span><b>${M.CHESTS[ch].n}</b><small>está no início, esperando você</small></span></div>`,
     );
-  if (ch === 'cheio')
+  if (cheio)
     premios.push(
-      `<div class="av">${chestSvg('madeira', ['#d5dde6', '#a5b3c7'])}<span><b>Baús cheios</b><small>abra um para voltar a ganhar</small></span></div>`,
+      `<div class="av">${chestSvg('madeira', ['#d5dde6', '#a5b3c7'])}<span><b>+${cheio} moedas</b><small>no lugar do baú: seus 4 espaços estão cheios</small></span></div>`,
     );
   if (sobe > 0)
     premios.push(
@@ -349,7 +322,7 @@ function telaFinal({ m, rk, pos, n, win, co, xp, ch, antes, dep, sobe, extras })
             )
             .join('')}</ol>`
         : ''
-    }</div><div class="prem"><h3>${win ? 'Você ganhou' : 'Você leva'}</h3>${premios.join('')}</div></div>`,
+    }</div><div class="prem ${premios.length > 4 ? 'muitos' : ''}"><h3>${win ? 'Você ganhou' : 'Você leva'}</h3>${premios.join('')}</div></div>`,
     pe: net
       ? B('lobby', 'Voltar à sala', 'pri') + B('quit', 'Início', 'wh')
       : (caro ? B('worlds', 'Escolher outro mundo', 'pri', ctx.mode) : B('play', 'Jogar de novo', 'pri', `${ctx.mode}:${ctx.ti}`)) +

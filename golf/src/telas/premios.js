@@ -2,11 +2,12 @@
 import { P } from '../meta.js';
 import * as M from '../meta.js';
 import * as A from '../audio.js';
-import { BALLS, TRAILS } from '../render.js';
+import { TIPO, acha } from '../visual/catalogo.js';
+import { ganha, DESAFIO } from '../progresso/temporada.js';
+import { arte } from './arte.js';
 import { I, clubSvg, chestSvg, trofeuSvg } from '../icons.js';
-import { G, $, act, B, barra, bola, coin, conta, fmt, gem, janela, linha, plural, registrar, sequencia } from './base.js';
+import { G, $, abrirTela, act, B, barra, coin, conta, fmt, gem, janela, linha, plural, registrar, sequencia, toast } from './base.js';
 import { dura, left } from './inicio.js';
-import { rastro } from './colecao.js';
 
 const bau = (t, aberto) => chestSvg(t, M.CHESTS[t].c, aberto),
   HORA = 36e5,
@@ -19,25 +20,26 @@ export function loot() {
   A.play('chest');
   const { type, loot: L, t } = G.ctx,
     carta = l => {
-      if (l.k === 'coins') return [I.coin, `<b data-n="${l.n}">${fmt(l.n)}</b>`, 'moedas'];
+      if (l.k === 'coins') return [I.coin, `<b data-n="${l.n}">${fmt(l.n)}</b>`, l.sub || 'moedas'];
       if (l.k === 'gems') return [I.gem, `<b data-n="${l.n}">${l.n}</b>`, l.n === 1 ? 'gema' : 'gemas'];
       if (l.k === 'club') {
         const c = M.CLUBS.find(x => x.id === l.id);
         return [clubSvg(c), `<b>${c.name}</b>`, l.isNew ? 'Taco novo' : plural(l.n, 'carta', 'cartas'), M.RAR[c.rar].c];
       }
-      const b = (l.k === 'ball' ? BALLS : TRAILS).find(x => x.id === l.id);
-      return [l.k === 'ball' ? bola(b.id) : rastro(b), `<b>${b.name}</b>`, l.k === 'ball' ? 'Bola nova' : 'Rastro novo', M.RAR[b.rar].c];
+      if (l.k === 'xp') return [`<i class="lvl">${M.level().l}</i>`, `<b data-n="${l.n}">${l.n}</b>`, 'de experiência'];
+      const b = acha(l.k, l.id);
+      return [arte(l.k, b.id), `<b>${b.name}</b>`, TIPO[l.k][1], M.RAR[b.rar].c];
     };
   const m = janela({
     id: 'loot',
     titulo: t || M.CHESTS[type].n,
     tam: 'm',
-    fechar: G.scr === 'game' ? 'quit' : 'close',
-    corpo: `<div class="abre">${bau(type, true)}</div><div class="loot">${L.map(l => {
+    fechar: 'guardar',
+    corpo: `<div class="abre ${type ? '' : 'so'}">${type ? bau(type, true) : trofeuSvg(1)}</div><div class="loot">${L.map(l => {
       const [a, n, s, c] = carta(l);
       return `<div class="${l.isNew ? 'new' : ''}" style="--rc:${c || 'transparent'}">${a}${n}<small>${s}</small></div>`;
     }).join('')}</div>`,
-    pe: B(G.scr === 'game' ? 'quit' : 'close', 'Guardar', 'pri'),
+    pe: B('guardar', 'Guardar', 'pri'),
   });
   const cs = [...m.querySelectorAll('.loot > div')];
   cs.forEach(c => c.classList.add('esp'));
@@ -53,45 +55,42 @@ export function loot() {
     ]),
   );
 }
-const abreBau = type => {
-  G.ctx = { loot: M.openChest(type), type };
+// fecha a tela de prêmio e volta para onde ela foi aberta (G.ctx.volta = id da tela)
+act.guardar = () => (G.scr === 'game' ? act.quit() : G.ctx?.volta ? abrirTela(G.ctx.volta) : act.close());
+const abreBau = (type, volta) => {
+  G.ctx = { loot: M.openChest(type), type, volta };
   loot();
 };
 act.chest = i => {
+  M.fila();
   const c = P.chests[i];
   if (!c) return;
   if (c.at && c.at <= Date.now()) {
-    P.chests[i] = null;
+    M.tiraBau(i);
     return abreBau(c.type);
   }
   const C = M.CHESTS[c.type],
-    ocupa = P.chests.find(x => x?.at && x.at > Date.now()),
     g = gemasDe(c);
   janela({
     id: 'bau',
     titulo: C.n,
     tam: 's',
-    corpo: `<div class="abre qt">${bau(c.type)}</div><ul class="tem"><li>${coin(C.coins[0])} a ${coin(C.coins[1])}</li><li>${I.club}${C.cards} cartas de tacos</li><li>${I.crown}${C.odds[3]}% de chance de lendário por carta</li></ul><p class="mut ct">${c.at ? `Abre sozinho em ${left(c.at - Date.now())}.` : ocupa ? 'Só um baú abre por vez. Espere o outro terminar ou use gemas.' : `Leva ${dura(C.min)} para abrir. Pode fechar o jogo enquanto espera.`}</p>`,
-    pe: (c.at || ocupa ? '' : B('unlock', 'Começar a abrir', 'pri', i)) + B('rushC', `Abrir já ${gem(g)}`, 'gm', i, P.gems < g),
+    corpo: `<div class="abre qt">${bau(c.type)}</div><ul class="tem"><li>${coin(C.coins[0])} a ${coin(C.coins[1])}</li><li>${I.club}${C.cards} cartas de tacos</li><li>${I.crown}${C.odds[3]}% de chance de lendário por carta</li></ul><p class="mut ct">${c.at ? `Abre sozinho em ${left(c.at - Date.now())}. Pode fechar o jogo enquanto espera.` : `Está na fila: leva ${dura(C.min)} e começa sozinho quando o baú da frente ficar pronto.`}</p>`,
+    pe: B('close', 'Esperar', 'pri') + B('rushC', `Abrir já ${gem(g)}`, 'gm', i, P.gems < g),
   });
-};
-act.unlock = i => {
-  if (!P.chests[i]) return;
-  P.chests[i].at = Date.now() + M.CHESTS[P.chests[i].type].min * 6e4;
-  M.save();
-  act.close();
 };
 act.rushC = i => {
   const c = P.chests[i],
     g = c && gemasDe(c);
   if (!c || P.gems < g) return;
   P.gems -= g;
-  P.chests[i] = null;
+  M.tiraBau(i);
   abreBau(c.type);
 };
 
 // ----- loja -----
 act.shop = () => {
+  M.newDay();
   const w = P.hourly + HORA - Date.now();
   janela({
     id: 'loja',
@@ -109,6 +108,7 @@ act.shop = () => {
   });
 };
 act.hour = () => {
+  M.newDay();
   if (Date.now() - P.hourly < HORA) return;
   P.hourly = Date.now();
   P.coins += 100;
@@ -134,13 +134,14 @@ act.buyC = v => {
 // ----- desafios -----
 const pronto = i => !i.got && i.p >= M.DAILY.find(d => d.id === i.id).n;
 act.daily = () => {
+  M.newDay();
   const n = new Date(),
     fim = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1) - n;
   janela({
     id: 'desafios',
     titulo: 'Desafios do dia',
     tam: 'm',
-    corpo: `${P.daily.it
+    corpo: `${P.guarda.length ? linha({ icone: bau(P.guarda[0]), titulo: plural(P.guarda.length, 'baú guardado', 'baús guardados'), sub: 'De desafios que você cumpriu em outro dia.', fim: B('guardado', 'Receber', 'gr'), cls: 'ok' }) : ''}${P.daily.it
       .map((i, k) => {
         const d = M.DAILY.find(x => x.id === i.id),
           ok = i.p >= d.n;
@@ -148,12 +149,14 @@ act.daily = () => {
           icone: bau(d.r, i.got),
           titulo: d.t,
           extra: barra(i.p, d.n, 'cz'),
-          sub: i.got ? 'Recebido' : `${Math.min(i.p, d.n)} de ${d.n}. Vale um ${M.CHESTS[d.r].n.toLowerCase()}.`,
+          sub: i.got ? 'Recebido' : `${Math.min(i.p, d.n)} de ${d.n}. Vale um ${M.CHESTS[d.r].n.toLowerCase()} e ${DESAFIO} estrelas.`,
           fim: i.got ? `<span class="uso">${I.check}</span>` : ok ? B('claim', 'Receber', 'gr', k) : '',
           cls: i.got ? 'feito' : ok ? 'ok' : '',
         });
       })
-      .join('')}<p class="mut ct">Desafios novos em ${left(fim).replace(/ \d+s$/, '')}.</p><div class="marcas">${trofeuSvg(1)}${[
+      .join(
+        '',
+      )}<p class="mut ct">Receba os três e ganhe mais ${gem(M.FECHOU)}. Desafios novos em ${left(fim).replace(/ \d+s$/, '')}.</p><div class="marcas">${trofeuSvg(1)}${[
       [P.st.w, 'vitórias'],
       [P.st.m, 'partidas'],
       [P.st.ace, 'de primeira'],
@@ -163,11 +166,21 @@ act.daily = () => {
       .join('')}</div>`,
   });
 };
+act.guardado = () => {
+  const t = P.guarda.shift();
+  if (t) abreBau(t, 'desafios');
+};
 act.claim = n => {
   const i = P.daily.it[n];
   if (!i || i.got || !pronto(i)) return;
   i.got = true;
-  abreBau(M.DAILY.find(x => x.id === i.id).r);
+  M.soma('desafios');
+  ganha(DESAFIO);
+  if (P.daily.it.every(x => x.got)) {
+    P.gems += M.FECHOU;
+    toast(`Dia completo: mais ${M.FECHOU} gemas`);
+  }
+  abreBau(M.DAILY.find(x => x.id === i.id).r, 'desafios');
 };
 
 // ----- tacada da sorte -----
@@ -205,7 +218,7 @@ registrar({
   onde: 'menu',
   ordem: 30,
   selo: () => {
-    const n = P.daily.it.filter(pronto).length;
+    const n = P.daily.it.filter(pronto).length + P.guarda.length;
     return n ? plural(n, 'pronto', 'prontos') : '';
   },
   abrir: () => act.daily(),

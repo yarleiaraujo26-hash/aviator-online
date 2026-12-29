@@ -5,6 +5,7 @@ import { escolher, adapta, persona } from './rivais.js';
 import { Course, BALL_R } from './course.js';
 import { Controle } from './controle.js';
 import { Net } from './net.js';
+import { I } from './icons.js';
 import * as M from './meta.js';
 import { P } from './meta.js';
 import * as A from './audio.js';
@@ -13,6 +14,13 @@ import { G, $, act, ui, B, bola, layer, drop, modal, toast, esc, coin, plural, t
 import { MODE, feeOf, home } from './telas/inicio.js';
 import { hud, bars, placar, versus, nomeDe } from './telas/partida.js';
 import { loot } from './telas/premios.js';
+import * as Fatos from './progresso/fatos.js';
+import { festa } from './visual/festas.js';
+import { avisa, confere } from './telas/avisos.js';
+import './telas/temporada.js';
+import './telas/passos.js';
+import './telas/conquistas.js';
+import './telas/perfil.js';
 
 const cv = document.getElementById('c');
 const pick = a => a[Math.floor(Math.random() * a.length)],
@@ -133,12 +141,17 @@ const TIPS = [
 ];
 function on(ev, d) {
   const me = match.me;
+  if (!demo && Fatos.evento(match, ev, d) === 's')
+    avisa({ icone: I.flag, titulo: 'Nova marca', sub: `${esc(match.info.name)} em ${plural(me.strokes, 'tacada', 'tacadas')}` });
+  if (!demo && (ev === 'done' || ev === 'close' || ev === 'coin')) confere();
   if (ev === 'hole') {
+    stage.bandeira = P.flag;
     stage.load(match.course);
     stage.clearBalls();
     for (const p of match.players) {
       stage.addBall(p.id, p.skin || 'classica', !p.me, p.name, p.color);
-      stage.setTrail(p.id, p.me ? TRAILS.find(t => t.id === P.trail).c : [p.color]);
+      const r = TRAILS.find(t => t.id === P.trail);
+      stage.setTrail(p.id, p.me ? r.c : [p.color], p.me && r.p);
     }
     if (match.course.decorT) match.course.decorT();
     const c = stage.cs;
@@ -283,7 +296,8 @@ function fx(ev, d) {
       s('copo');
       const c = match.course.cup;
       stage.ripple(c, 0xffd23f, 1.6);
-      stage.efeito('confete', [c[0], c[1] + 0.3, c[2]], { forca: me ? 1.3 : 0.25 });
+      if (me) festa(stage, P.festa, [c[0], c[1] + 0.3, c[2]]);
+      else stage.efeito('confete', [c[0], c[1] + 0.3, c[2]], { forca: 0.25 });
       break;
     }
   }
@@ -356,6 +370,7 @@ act.quit = () => {
   // abandonar conta como derrota: a sequência de vitórias acaba e a entrada não volta
   if (match && !demo && !net && !match.solo && match.phase !== 'over') {
     P.st.m++;
+    (P.modos[match.mode] ||= { m: 0, w: 0 }).m++;
     P.st.streak = 0;
     M.save();
   }
@@ -451,6 +466,8 @@ act.luckyGo = () => {
     P.gems -= 8;
     M.save();
   } else return;
+  M.soma('sorte');
+  M.save();
   drop('modal');
   const c = new Course(),
     a = Math.random() * 5 - 2.5;
@@ -473,6 +490,7 @@ act.luckyGo = () => {
   c.finish();
   c.theme = pick(THEMES).id;
   c.index = 40;
+  c.bandeira = '1';
   c.info = { name: 'Acerte o alvo', par: 1 };
   run({ mode: 'sorte', holes: [0], custom: c, players: [meP()] });
 };
@@ -713,6 +731,7 @@ function tick(dt) {
     me = m.me;
   if (!paused()) m.update(dt);
   if (match !== m) return;
+  if (!demo) Fatos.quadro(m);
   // bolas
   for (const p of m.players) {
     const b = p.ball;
