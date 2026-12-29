@@ -92,7 +92,7 @@ act.modo = v => {
 };
 export function home() {
   G.scr = 'home';
-  drop('hud', 'big', 'bubs', 'toast', 'hint', 'pw');
+  drop('hud', 'big', 'bubs', 'toast', 'hint', 'pw', 'guia', 'licao');
   M.newDay();
   const menu = telasDe('menu'),
     cartaz = telasDe('destaque');
