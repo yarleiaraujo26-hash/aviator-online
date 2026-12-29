@@ -107,7 +107,7 @@ export function montar(ctx) {
 
   // ---------- céu ----------
   ctx.horizonte({ cor: 0x9a8fd0, alt: 20, varia: 15, dentes: 6 });
-  ctx.horizonte({ cor: 0xb3a1d8, alt: 9, varia: 7, dentes: 9, raio: 112 });
+  if (q) ctx.horizonte({ cor: 0xb3a1d8, alt: 9, varia: 7, dentes: 9, raio: 112 });
   aurora(ctx);
 
   // ---------- marcos próprios de cada buraco ----------
