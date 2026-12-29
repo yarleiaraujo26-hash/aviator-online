@@ -21,7 +21,9 @@ import './telas/temporada.js';
 import './telas/passos.js';
 import './telas/conquistas.js';
 import './telas/perfil.js';
+import './telas/ajuda.js';
 import { abreLink } from './telas/amigos.js';
+import * as Tutorial from './tutorial/tutorial.js';
 
 const cv = document.getElementById('c');
 const pick = a => a[Math.floor(Math.random() * a.length)],
@@ -104,7 +106,7 @@ function begin(mode, ti) {
   M.save();
   const n = mode === 'duelo' ? 1 : 5,
     players = [meP(), ...escolher(n, { dif: P.dif, mode, ti })];
-  const holes = shuffle(holesOf(ti)).slice(0, mode === 'elim' ? n : 3);
+  const holes = Tutorial.buracos(shuffle(holesOf(ti)), ti).slice(0, mode === 'elim' ? n : 3);
   ctx = { mode, ti, fee, free: !fee };
   scr = 'vs';
   drop('screen');
@@ -143,13 +145,9 @@ function startDemo() {
     true,
   );
 }
-const TIPS = [
-  'Segure o clique na bola, puxe para trás e solte. Arraste fora da bola, ou com o botão direito, para girar a câmera.',
-  'Também dá para jogar no teclado: gire com <kbd>←</kbd> <kbd>→</kbd> e segure <kbd>Espaço</kbd> para carregar a força.',
-  'Solte perto da bola para cancelar. Segure <kbd>Shift</kbd> para o ajuste fino e aperte <kbd>C</kbd> para ver a pista de cima.',
-];
 function on(ev, d) {
   const me = match.me;
+  if (!demo) Tutorial.evento(match, ev, d);
   if (!demo && Fatos.evento(match, ev, d) === 's')
     avisa({ icone: I.flag, titulo: 'Nova marca', sub: `${esc(match.info.name)} em ${plural(me.strokes, 'tacada', 'tacadas')}` });
   if (!demo && (ev === 'done' || ev === 'close' || ev === 'coin')) confere();
@@ -194,9 +192,6 @@ function on(ev, d) {
     drop('big');
     big(match.solo ? 'Sua vez' : 'Valendo!', '', 700);
     A.play('go');
-    const n = P.st.sink + P.st.m;
-    if (match.mode !== 'sorte' && (n < 3 || (match.mode === 'treino' && n < 6)))
-      hint(TIPS[Math.min(2, match.i + (match.solo ? P.st.sink % 3 : 0))]);
   }
   if (ev === 'tick') A.play('tick', d);
   if (ev === 'apito' && !me.done) big('Tempo!', me.ball.rest ? '' : 'Esta bola ainda vale', 1500);
@@ -212,8 +207,10 @@ function on(ev, d) {
       if (d.gaveUp) {
         if (match.phase === 'play') big('Limite de tacadas', '', 1500);
       } else celebrate(me);
-      if (!net && !match.solo && match.phase === 'play' && match.players.some(p => !p.done))
-        hint('<kbd>Espaço</kbd> vai direto para o placar');
+      if (!net && !match.solo && match.phase === 'play' && match.players.some(p => !p.done)) {
+        const t = Tutorial.avisoPlacar();
+        if (t) hint(t);
+      }
     }
     if (d.p === me && match.solo && !d.gaveUp) {
       const m = match;
@@ -375,7 +372,11 @@ act.pause = () =>
     'resume',
     {
       id: 'pausa',
-      pe: B('resume', 'Continuar', 'pri') + B('settings', 'Ajustes', 'wh') + B('quit', match.solo ? 'Sair do treino' : 'Abandonar', 'rd'),
+      pe:
+        B('resume', 'Continuar', 'pri') +
+        B('settings', 'Ajustes', 'wh') +
+        B('ajuda', 'Ajuda', 'wh') +
+        B('quit', match.solo ? 'Sair do treino' : 'Abandonar', 'rd'),
     },
   );
 act.resume = () => drop('modal');
@@ -562,7 +563,10 @@ act.settings = () => {
         [0, 'Na bola'],
         [1, 'De qualquer lugar'],
       ],
-    )}</div><div class="set"><span>Replay das melhores jogadas</span>${sg('rep', [
+    )}</div><div class="set"><span>Dicas na pista</span>${sg('dicas', [
+      [1, 'Ligadas'],
+      [0, 'Desligadas'],
+    ])}</div><div class="set"><span>Replay das melhores jogadas</span>${sg('rep', [
       [1, 'Sozinho'],
       [0, 'Só no botão'],
     ])}</div></div><div><h3>Controles</h3><table class="ctl"><tbody>${[
@@ -580,7 +584,7 @@ act.settings = () => {
       .join('')}</tbody></table></div></div>`,
     '',
     scr === 'game' ? 'pause' : 'close',
-    { id: 'ajustes' },
+    { id: 'ajustes', pe: B('ajuda', 'Ajuda e tutorial', 'wh', 'settings') },
   );
   $('#nome', m).oninput = e => {
     P.name = e.target.value.trim() || 'Jogador';
@@ -647,6 +651,7 @@ const cena = new Cena(stage, cv, {
   },
 });
 G.temRever = () => cena.temRever;
+Tutorial.inicia(ctl, () => cena.voo.on || cena.replay.on || !!cena.anima.festa || !!cena.quer);
 
 // ===== laço principal =====
 let prevT = performance.now();
@@ -677,6 +682,7 @@ function tick(dt) {
   } else {
     if (stage.cam.view) stage.cam.clearViewOffset();
     ctl.tick(dt);
+    Tutorial.quadro(dt);
     const tm = $('.tm');
     if (tm && !m.solo) {
       const t = clock(m.left);
