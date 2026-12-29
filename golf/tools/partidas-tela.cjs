@@ -1,4 +1,4 @@
-// Partidas inteiras pela tela, nos 4 modos e 5 mundos, com desfechos diferentes: vitória, derrota, limite de tacadas, tempo esgotado,
+// Partidas inteiras pela tela, nos 4 modos e 5 mundos, com desfechos diferentes: vitória, desempate, derrota, limite de tacadas, tempo esgotado,
 // abandono e jogar de novo. Confere placar, dinheiro e volta ao início. Fora do npm test.
 // node tools/partidas-tela.cjs [largura] [altura]
 const { abrir } = require('./jogo.cjs'),
@@ -24,15 +24,16 @@ function joga({ modo, ti, jeito }) {
   const taxa = antes - P.coins;
   if (!ate(() => g.scr === 'game' && !g.demo && g.match?.phase === 'play', 12, 'começar')) return mal;
   const m = g.match,
-    emboca = () => {
+    emboca = (eu = m.me) => {
       const c = m.course.cup,
-        p = m.me.ball.p;
+        p = eu.ball.p;
       p[0] = c[0];
       p[1] = c[1] + 0.17;
       p[2] = c[2] + 0.45;
-      m.hit(m.me, 0, 0.13);
+      m.hit(eu, 0, 0.13);
     };
-  let buracos = 0;
+  let buracos = 0,
+    desempate = 0;
   for (;;) {
     const h = m.i;
     buracos++;
@@ -47,7 +48,10 @@ function joga({ modo, ti, jeito }) {
       return mal;
     }
     for (let k = 0; k < 2500 && m.phase === 'play' && !m.me.done; k++) {
-      if (m.canShoot()) {
+      if (jeito === 'empata') {
+        if (m.noDes) m.canShoot() && m.hit(m.me, 3.1, 0.03);
+        else for (const p of m.players) m.canShoot(p) && emboca(p);
+      } else if (m.canShoot()) {
         if (jeito === 'ganha') emboca();
         else if (jeito === 'limite') m.hit(m.me, 3.1, 0.03);
         else if (jeito === 'perde' && m.T > 5) m.me.strokes < 4 ? m.hit(m.me, 3.1, 0.03) : emboca();
@@ -57,7 +61,8 @@ function joga({ modo, ti, jeito }) {
     if (!ate(() => $('#modal')?.dataset.tela === 'placar', 60, 'placar')) return mal;
     const ultimo = !!$('[data-a="final"]');
     anda(3);
-    for (const p of [...m.players]) {
+    if (m.noDes) desempate++;
+    for (const p of m.noDes ? [] : [...m.players]) {
       const e = $(`#modal .lin [data-p="${p.id}"] strong`),
         v = m.elim ? p.score : m.rush ? p.pts : p.total;
       if (e && e.textContent !== String(v)) mal.push(`placar ${p.name}: ${e.textContent} e devia ser ${v}`);
@@ -68,10 +73,11 @@ function joga({ modo, ti, jeito }) {
       anda(12); // vai sozinho
     else $('#modal .cont').click();
     if (ultimo) break;
-    if (!ate(() => m.i === h + 1, 5, 'próximo buraco')) return mal;
+    if (!ate(() => m.i === h + 1 || m.noDes, 5, 'próximo buraco')) return mal;
   }
   if (!ate(() => $('#modal')?.dataset.tela === 'final', 20, 'tela final')) return mal;
   anda(4);
+  if (jeito === 'empata' && desempate !== 1) mal.push('empate geral sem desempate');
   if (P.st.m !== n0 + 1) mal.push('partida contada ' + (P.st.m - n0));
   if ($('#modal .esp')) mal.push('prêmio que não apareceu');
   const pos = m.ranking().indexOf(m.me) + 1;
@@ -86,7 +92,9 @@ function joga({ modo, ti, jeito }) {
     anda(0.5);
   }
   if (g.scr !== 'home' || !g.demo) mal.push('não voltou ao início');
-  return Object.assign(mal, { resumo: `${buracos} buracos, ${pos}º, taxa ${taxa}, saldo ${P.coins - antes}` });
+  return Object.assign(mal, {
+    resumo: `${buracos} buracos${desempate ? ' com desempate' : ''}, ${pos}º, taxa ${taxa}, saldo ${P.coins - antes}`,
+  });
 }
 (async () => {
   const [largura = 1366, altura = 768] = process.argv.slice(2).map(Number);
@@ -103,8 +111,9 @@ function joga({ modo, ti, jeito }) {
         [() => (localStorage['tacada-real-v1'] ||= '{"tut":true,"coins":90000,"xp":9000,"set":{"q":0,"auto":0}}'), 0],
       ],
     });
-    for (let ti = 0; ti < 5; ti++) {
-      const jeito = JEITOS[(ti + k) % 5],
+    for (let n = 0; n < 6; n++) {
+      const ti = n % 5,
+        jeito = n < 5 ? JEITOS[(n + k) % 5] : 'empata',
         r = await j.p.evaluate(
           a => {
             const f = window.__joga || (window.__joga = eval('(' + a.f + ')')),
