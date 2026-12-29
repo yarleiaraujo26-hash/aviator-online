@@ -761,6 +761,7 @@ export class Stage {
         }
     }
     for (const w of c.winds) {
+      if (w.peca) continue; // desenhado pelo cenário do mundo
       const n = 26,
         m = new THREE.InstancedMesh(
           new THREE.BoxGeometry(0.7, 0.02, 0.02),
