@@ -489,7 +489,7 @@ export class Controle {
       m = g.match,
       cam = this.stage.cam,
       cup = m.course.cup,
-      ok = m.phase === 'play' && !m.me.done && !m.me.ball.oob && !this.modal && !!cup;
+      ok = m.phase === 'play' && !m.me.done && !m.me.ball.oob && !this.modal && !document.getElementById('big') && !!cup;
     let fora = false,
       x = 0,
       y = 0;
@@ -517,8 +517,9 @@ export class Controle {
       H = innerHeight / 2,
       px = x * W,
       py = -y * H,
-      // margens que livram placar, relógio e botões
-      k = Math.min((W - 54) / Math.abs(px || 1), (H - 128) / Math.abs(py || 1)),
+      // margens que livram placar, relógio, botões e, em cima, o aviso
+      cima = py < 0 && document.querySelector('.toast') ? 186 : 128,
+      k = Math.min((W - 54) / Math.abs(px || 1), (H - cima) / Math.abs(py || 1)),
       [s, t] = e.children,
       b = m.me.ball.p,
       dist = Math.hypot(cup[0] - b[0], cup[2] - b[2]),
