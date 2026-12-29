@@ -234,7 +234,7 @@ export default [
     const q = c.path(0, 0, -14.806, 0, 2.8);
     q.noguide = true;
     q.surf('ice').go(7, { dy: 2.4 }).surf('grass').go(0.6).end();
-    c.path(2.381, 0, -13.528, 60, 2.4).go(1.085).curve(-60, 2.2).lift(2.6, 2.4, { period: 5 }).go(4.14).curve(-90, 2).end();
+    c.path(2.381, 0, -13.528, 60, 2.4).go(1.085).curve(-60, 2.2).lift(2.6, 2.4, { period: 6.6, hold: 0.35 }).go(4.14).curve(-90, 2).end();
     c.arena(0, -24.715, 2.7, {
       y: 2.4,
       open: [

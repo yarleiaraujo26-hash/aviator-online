@@ -292,7 +292,7 @@ export default [
     );
     marco(c, 'casa', -7, -4, 2.4, { giro: 1.2 });
   }),
-  H('Toca do coelho', 2, c => {
+  H('Toca do coelho', 3, c => {
     c.tee(0, 0, 0);
     // o copo fica numa horta cercada: só se entra pelas tocas. A verde é fácil e deixa longe; a laranja sai na cara do copo
     const h = 0.5,
@@ -448,7 +448,7 @@ export default [
       }),
     );
   }),
-  H('A árvore ancestral', 4, c => {
+  H('A árvore ancestral', 5, c => {
     c.tee(0, 0, -1);
     const R = 4.3,
       a = 1.4,

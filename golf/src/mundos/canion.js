@@ -96,7 +96,7 @@ export default [
     for (const z of [-2.1, -4.7]) c.decor.push({ type: 'mina', x: 0, y: 2.4, z, h: 0, w: 3, placa: z > -3 });
   }),
 
-  H('Poço certo', 2, c => {
+  H('Poço certo', 3, c => {
     // três poços: quanto mais difícil de acertar, mais perto do copo ele deixa a bola
     c.tee(0, 0, 0);
     c.poly(
@@ -139,7 +139,7 @@ export default [
     });
     // hora: elevador em frente. força: rampa sem mureta à direita, na linha do copo
     c.way([-1.8, 0, -7], [-1.8, 0, -8.9], [-1.8, 2, -8.9]);
-    c.lift(-1.8, -7.6, 2.4, 2.6, 0, 2, 0, { period: 5.5, hold: 0.28 });
+    c.lift(-1.8, -7.6, 2.4, 2.6, 0, 2, 0, { period: 6, hold: 0.34 });
     c.path(-1.8, 2, -10.2, 0, 2.4).go(2.6).end();
     const q = c.path(1.6, 0, -7.6, 0, 1.3).walls(false);
     q.noguide = true;

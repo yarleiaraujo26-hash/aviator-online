@@ -87,7 +87,7 @@ export default [
     c.coins([4.5, 0, -13.4], [4.5, 0, -15.8], 3);
     c.way([-5.6, 0, -12]).hole(-1.9, 0, -17.6);
   }),
-  H('Dança dos totens', 2, c => {
+  H('Dança dos totens', 3, c => {
     c.tee(0, 0, 0);
     c.poly(
       [
@@ -143,7 +143,7 @@ export default [
     c.cyl(0, 0, -13.6, 0.4, 0.9);
     c.hole(1.5, 0, -15.6);
   }),
-  H('Chave de pedra', 2, c => {
+  H('Chave de pedra', 3, c => {
     c.tee(0, 0, 0);
     c.rect(-3.2, -8.6, 3.2, 1.5, 0, { open: [[2, 3.6, 5.8]] });
     c.button(2.3, -3.8, 1, { r: 0.65 }).door(-1.5, -8.6, 2.2, 1);
@@ -203,7 +203,7 @@ export default [
     c.coins([5, -1.2, -16.6], [6.4, -1.2, -16.6], 3);
     c.hole(5.4, -1.2, -20.4);
   }),
-  H('Engrenagem do sol', 3, c => {
+  H('Engrenagem do sol', 4, c => {
     c.tee(0, 0, -1);
     const V = 6,
       zc = -5 - V / 2;

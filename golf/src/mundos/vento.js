@@ -41,7 +41,7 @@ export default [
     enfeite(c, 'turbina', -3.4, 0, -6.5, { h: 90, v: 0 });
   }),
   // Dois saltos em rumos diferentes; o segundo tem vento a favor
-  H('Arquipélago', 3, c => {
+  H('Arquipélago', 4, c => {
     c.tee(0, 0, -1);
     c.path(0, 0, 0, 0, 2.8)
       .cap()
@@ -190,7 +190,7 @@ export default [
     sopra(c, 2.5, z0 - R, R, z0 + 2.5, [0, 0, f], o);
   }),
   // Reta curta sem mureta, com vento que vira a cada 3 s, ou o túnel abrigado, que sai longe do copo
-  H('Cata-vento', 3, c => {
+  H('Cata-vento', 4, c => {
     c.tee(0, 0, -1);
     c.path(0, 0, 0, 0, 2.8).cap().go(3).end();
     c.rect(-5.4, -6.6, 1.7, -3, 0, {

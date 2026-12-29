@@ -132,7 +132,7 @@ export function* planejar(c, world, p, t0, t, rnd = Math.random, o = {}) {
     k = p.k || 1,
     from = copia(p.ball.p);
   // com peças móveis espera pela hora certa; a paciência é de cada um
-  if (c.bodies.some(b => b.move || b.on)) o.janela = (o.rush ? 1.6 : 3.6) * g.calma;
+  if (c.bodies.some(b => b.move || b.on)) o.janela = (o.rush ? 1.6 : 5) * g.calma;
   if (p.ball.onMover) {
     // a plataforma leva a bola enquanto ele pensa: anota por onde ela vai passar
     const b = Object.assign(newBall(from), { v: [...p.ball.v], n: [...p.ball.n], onMover: true }),
