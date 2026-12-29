@@ -41,6 +41,7 @@ async function abrir({
   parado = true,
   placa = false, // true: deixa o jogo ver a placa de vídeo e escolher o nível gráfico
   contexto = {},
+  antes = [], // [[função, argumento]] que rodam na página antes do jogo
 } = {}) {
   const solta = await vaga(),
     b = await chromium.launch({
@@ -58,12 +59,17 @@ async function abrir({
         return n === 'WEBGL_debug_renderer_info' ? null : f.call(this, n);
       };
     });
+  for (const [f, a] of antes) await p.addInitScript(f, a);
   p.on('pageerror', e => {
     erros.push(e.stack);
     console.log('ERRO NA PÁGINA', e.stack.slice(0, 700));
   });
   await p.goto(url || 'file://' + html);
-  await p.waitForFunction(() => window.__g?.match, null, { timeout: 20000 });
+  // com tempo virtual (tools/macaco.cjs) é preciso andar com o relógio; nada de timers da página aqui
+  for (const fim = Date.now() + 20000; !(await p.evaluate(() => (window.__vt?.anda(50), !!window.__g?.match)));) {
+    if (Date.now() > fim) throw new Error('o jogo não abriu');
+    await new Promise(r => setTimeout(r, 50));
+  }
   if (parado) await p.evaluate(() => __g.stop());
   return {
     p,

@@ -709,6 +709,9 @@ window.__g = {
   get demo() {
     return demo;
   },
+  get scr() {
+    return scr;
+  },
   get P() {
     return P;
   },
