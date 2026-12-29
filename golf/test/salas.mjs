@@ -449,6 +449,19 @@ const testes = {
     assert.deepEqual([x.sala.mode, x.sala.theme, x.sala.n, x.sala.bots], ['classic', -1, 3, '']);
     assert.equal(x.sala.players[0].name, 'bNome comprido');
     assert.equal(x.sala.players[0].skin, 'classica');
+    x.manda('cfg', { bots: ['facil'] });
+    await dorme(100);
+    assert.equal([...S.salas.values()].at(-1).bots, '');
+  },
+  async 'sala com defeito some e quem estava nela pode criar outra'(S) {
+    const [a] = await mesa(S, 2),
+      s = [...S.salas.values()][0],
+      f = a.espera('fechada');
+    s.fase = 'placar';
+    s.j = null;
+    await f;
+    assert.equal(S.salas.size, 0);
+    assert.ok((await a.pede('create', {})).sala);
   },
   async 'frequência e número de salas limitados; salas vazias somem'(S) {
     const l = [];

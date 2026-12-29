@@ -31,7 +31,7 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
   tmpC = new THREE.Color(),
   ease = x => ((x = Math.max(0, Math.min(1, x))), x * x * (3 - 2 * x));
 
-const texCache = {};
+const texCache = Object.create(null); // o id pode vir de outro jogador: 'constructor' não pode achar nada aqui
 export function ballTexture(id) {
   if (texCache[id]) return texCache[id];
   const b = BALLS.find(x => x.id === id) || BALLS[0],

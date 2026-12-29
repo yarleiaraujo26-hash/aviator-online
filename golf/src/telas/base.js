@@ -90,7 +90,7 @@ export const gramado = tema => {
   return l ? `--g1:${hex(l.g1)};--g2:${hex(l.g2)};--mur:${hex(l.wall)};--saia:${hex(l.skirt)}` : '';
 };
 export const im = i => (T[i] ? `background-image:url(${T[i]})` : `background:${hex(LOOK[HOLES[i].theme].g1)}`);
-const bolas = {};
+const bolas = Object.create(null);
 export const bola = (id, c = '') =>
   `<span class="sph ${c}" style="background-image:url(${(bolas[id] ||= ballTexture(id).image.toDataURL())})"></span>`;
 

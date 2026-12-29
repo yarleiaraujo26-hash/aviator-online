@@ -17,7 +17,7 @@ const QTD = PARES.map(l => l.length),
 // Tempos em ms. Os testes trocam alguns para não esperar.
 const TEMPOS = {
   intro: 4400,
-  placar: 9000,
+  placar: 7000,
   volta: 60000, // para quem caiu voltar à mesma partida
   lobby: 20000, // idem, com a sala parada
   dono: 5000, // quanto a sala espera um dono que caiu
@@ -91,7 +91,7 @@ module.exports = function golf(io, { tempos: tt, limites } = {}) {
     if (MODOS.includes(d?.mode)) s.mode = d.mode;
     if (Number.isInteger(d?.theme) && d.theme >= -1 && d.theme < QTD.length) s.theme = d.theme;
     if ([3, 5, 10].includes(d?.n)) s.n = d.n;
-    if (d?.bots === '' || Object.hasOwn(NIVEL, d?.bots ?? '-')) s.bots = d.bots;
+    if (d?.bots === '' || (typeof d?.bots === 'string' && Object.hasOwn(NIVEL, d.bots))) s.bots = d.bots;
     while (s.n > buracosDe(s)) s.n = s.n === 10 ? 5 : 3;
   }
   function entra(s, k, d) {
@@ -135,7 +135,7 @@ module.exports = function golf(io, { tempos: tt, limites } = {}) {
       k.leave(s.code);
       k.leave(s.code + '#');
     }
-    if (![...s.p.values()].length) return void salas.delete(s.code);
+    if (!s.p.size) return void salas.delete(s.code);
     if (s.host === p.id) passaDono(s);
     if (s.fase !== 'sala' && s.j.includes(p)) {
       p.saiu = true;
@@ -392,6 +392,8 @@ module.exports = function golf(io, { tempos: tt, limites } = {}) {
         console.error('golf: sala encerrada por erro', e);
         salas.delete(s.code);
         ns.to(s.code).emit('fechada');
+        for (const p of s.p.values()) if (p.k) p.k.data.sala = p.k.data.eu = null;
+        ns.in(s.code).socketsLeave([s.code, s.code + '#']);
       }
     for (const [ip, l] of criadas) if (t - l[0] > 60000) criadas.delete(ip);
   }, T.passo);
