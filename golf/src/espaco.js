@@ -27,9 +27,10 @@ export class Espaco {
     const t = this.n[0] * this.n[1] * this.n[2];
     if (!this.g || this.g.length < t) this.g = new Uint8Array(t);
     else this.g.fill(0);
+    s.enxuga?.inteiro();
     s.world.updateMatrixWorld(true);
     s.world.traverseVisible(o => {
-      if (!o.isMesh || o.userData.pista) return;
+      if (!o.isMesh || o.isSkinnedMesh || o.userData.pista) return; // lotes (enxuga.js): as peças de origem continuam na cena
       const g = o.geometry,
         m = [].concat(o.material)[0];
       if (m.isShaderMaterial || g.isInstancedBufferGeometry || m.transparent) return;

@@ -130,12 +130,15 @@ const fresh = () => ({
   lucky: 0,
   // forca 1: ajustar e confirmar no teclado; texto 0 a 2; formas: símbolos além da cor; forte: contraste da bola e da mira;
   // calmo: reduzir movimento mesmo que o sistema não peça; teclas: só as que o jogador trocou (acesso/teclas.js)
+  // auto: nível gráfico escolhido pelo jogo (null: ainda não decidido); teto: o mais alto que esta máquina aguentou
   set: {
     s: 0.8,
     m: 0.4,
     a: 0.8,
     mudo: 0,
     q: 1,
+    auto: null,
+    teto: 2,
     inv: false,
     mira: 1,
     cam: 1,

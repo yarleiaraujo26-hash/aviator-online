@@ -95,7 +95,7 @@ export class Mira {
     this.s = stage;
     this.calmo = calmo();
     const mat = (color, opacity = 0.95) =>
-        new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthTest: false, side: THREE.DoubleSide }),
+        new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthTest: false, side: THREE.DoubleSide, forceSinglePass: true }),
       malha = (g, m, ordem) => {
         const o = new THREE.Mesh(g, m);
         o.renderOrder = ordem;

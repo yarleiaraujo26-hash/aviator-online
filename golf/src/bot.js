@@ -51,7 +51,7 @@ function lookAngle(c, p) {
   }
   return out;
 }
-const FATIA = 160; // passos de física entre um yield e outro (fração de milissegundo)
+const FATIA = 40; // passos de física entre um yield e outro (fração de milissegundo)
 function* simula(world, from, ang, pow, k, t0, surf, maxT, ev) {
   const b = newBall(from);
   b.surf = surf;

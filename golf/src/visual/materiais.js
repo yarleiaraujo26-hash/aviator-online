@@ -13,12 +13,15 @@ export const fecha = (e, m, chave = '', sempre = false) => (e.camera?.recorta ? 
 export function padrao(e, { reflexo: r, ...o } = {}) {
   if (!e.quality) {
     for (const k of ['roughness', 'metalness', 'bumpMap', 'bumpScale']) delete o[k];
-    return fecha(e, new THREE.MeshLambertMaterial(o), 'leve');
+    return lote(fecha(e, new THREE.MeshLambertMaterial(o), 'leve'), 'L');
   }
   const f = r ?? (o.metalness > 0.2 ? 0.7 : 0),
     m = new THREE.MeshStandardMaterial({ roughness: 0.75, ...o });
+  lote(m, `S${m.roughness},${m.metalness},${f}`);
   return f ? fecha(e, reflexo(e, m, f * 0.3, f * 0.8), 'reflexo') : fecha(e, m, 'comum');
 }
+// Materiais com o mesmo nome de lote desenham igual, fora a cor: visual/enxuga.js junta as malhas deles.
+const lote = (m, nome) => ((m.userData.lote = nome + m.flatShading), (m.userData.par = true), m);
 
 const POS = [
     ['#include <common>', 'varying vec3 vW;'],
@@ -294,19 +297,19 @@ export function ceu(e) {
 export function pintado(e, { balanco = 0, liso = false, dupla = false, some = true } = {}) {
   const b = e.quality && balanco ? 1 : 0;
   // com o recorte da câmera ligado, ele mesmo apaga o que chega perto da lente
-  const perto = some && !e.camera?.recorta;
-  return fecha(
-    e,
-    remenda(
-      new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: !liso, side: dupla ? THREE.DoubleSide : THREE.FrontSide }),
-      'pintado' + b + some,
-      { uT: e.time, uBal: { value: balanco } },
-      b
-        ? [
-            ['#include <common>', 'uniform float uT,uBal;'],
-            [
-              '#include <begin_vertex>',
-              `{
+  const perto = some && !e.camera?.recorta,
+    m = fecha(
+      e,
+      remenda(
+        new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: !liso, side: dupla ? THREE.DoubleSide : THREE.FrontSide }),
+        'pintado' + b + some,
+        { uT: e.time, uBal: { value: balanco } },
+        b
+          ? [
+              ['#include <common>', 'uniform float uT,uBal;'],
+              [
+                '#include <begin_vertex>',
+                `{
 #ifdef USE_INSTANCING
 vec3 bo=instanceMatrix[3].xyz;
 #else
@@ -314,19 +317,22 @@ vec3 bo=modelMatrix[3].xyz;
 #endif
 float bh=max(transformed.y,0.),bf=bo.x*.55+bo.z*.4;
 transformed.xz+=vec2(sin(uT*1.7+bf+bh*.6),cos(uT*1.3+bf))*bh*bh*uBal*.02;}`,
-            ],
-          ]
-        : [],
-      perto
-        ? [
-            [
-              '#include <color_fragment>',
-              'float nz=1./gl_FragCoord.w;if(nz<6.5&&fract(dot(floor(gl_FragCoord.xy),vec2(.5,.25)))*1.1+.02>smoothstep(3.,6.5,nz))discard;',
-            ],
-          ]
-        : [],
-    ),
-    'pintado' + b + some,
-    some,
-  );
+              ],
+            ]
+          : [],
+        perto
+          ? [
+              [
+                '#include <color_fragment>',
+                'float nz=1./gl_FragCoord.w;if(nz<6.5&&fract(dot(floor(gl_FragCoord.xy),vec2(.5,.25)))*1.1+.02>smoothstep(3.,6.5,nz))discard;',
+              ],
+            ]
+          : [],
+      ),
+      'pintado' + b + some,
+      some,
+    );
+  // com balanço cada objeto precisa da própria origem
+  m.userData.par = true; // nunca muda depois de criado: pode ganhar cópias
+  return b ? m : lote(m, some ? 'P' : 'L');
 }

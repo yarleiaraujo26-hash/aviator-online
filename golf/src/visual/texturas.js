@@ -101,7 +101,7 @@ export function mapaBordas(course) {
     H = b.z1 - b.z0 + 4,
     N = 512,
     d = new Uint8Array(N * N * 2),
-    m = new Float32Array(N * N).fill(1.6),
+    m = new Float32Array(N * N).fill(1.6 * 1.6),
     lo = course.minY - 0.5,
     fx = W / N,
     fz = H / N;
@@ -122,21 +122,26 @@ export function mapaBordas(course) {
         i1 = Math.min(N - 1, Math.ceil((Math.max(ax, B.p[0]) + 1.6 - x0) / fx)),
         j0 = Math.max(0, Math.floor((Math.min(az, B.p[2]) - 1.6 - z0) / fz)),
         j1 = Math.min(N - 1, Math.ceil((Math.max(az, B.p[2]) + 1.6 - z0) / fz));
-      for (let j = j0; j <= j1; j++)
+      // distância ao quadrado: a raiz fica para o fim, uma por ponto
+      for (let j = j0; j <= j1; j++) {
+        const pz = z0 + (j + 0.5) * fz - az;
         for (let k = i0; k <= i1; k++) {
-          const px = x0 + (k + 0.5) * fx - ax,
-            pz = z0 + (j + 0.5) * fz - az,
-            u = Math.max(0, Math.min(1, (px * dx + pz * dz) / L)),
-            e = Math.hypot(px - dx * u, pz - dz * u),
+          const px = x0 + (k + 0.5) * fx - ax;
+          let u = (px * dx + pz * dz) / L;
+          u = u < 0 ? 0 : u > 1 ? 1 : u;
+          const ex = px - dx * u,
+            ez = pz - dz * u,
+            e = ex * ex + ez * ez,
             o = k + j * N;
           if (e < m[o]) {
             m[o] = e;
             d[o * 2 + 1] = ((ay + (B.p[1] - ay) * u - lo) / f) * 255;
           }
         }
+      }
     }
   }
-  for (let i = 0; i < m.length; i++) d[i * 2] = (m[i] / 1.6) * 255;
+  for (let i = 0; i < m.length; i++) d[i * 2] = (Math.sqrt(m[i]) / 1.6) * 255;
   const t = new THREE.DataTexture(d, N, N, THREE.RGFormat);
   t.magFilter = t.minFilter = THREE.LinearFilter;
   t.unpackAlignment = 2;

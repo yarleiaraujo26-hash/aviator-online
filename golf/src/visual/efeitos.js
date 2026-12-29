@@ -208,7 +208,13 @@ export class Fitas {
     g.setIndex(this.idx);
     this.m = new THREE.Mesh(
       g,
-      new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide }),
+      new THREE.MeshBasicMaterial({
+        vertexColors: true,
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        forceSinglePass: true,
+      }),
     );
     this.m.frustumCulled = false;
     this.m.renderOrder = 2;

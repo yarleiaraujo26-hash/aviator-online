@@ -37,7 +37,7 @@ export class Transicao {
     c.style.display = '';
   }
   quadro(dt) {
-    if (!this.on) return;
+    if (!this.on || this.s.segura) return;
     // o quadro que carrega a pista demora: a abertura só anda em passos curtos
     this.t += Math.min(dt, 0.05);
     const k = Math.min(1, this.t / this.dur),

@@ -17,7 +17,17 @@ export const THEMES = [
 export const HOLES = [...bosque, ...canion, ...gelo, ...selva, ...vento];
 export const holesOf = ti => HOLES.map((h, i) => i).filter(i => HOLES[i].theme === THEMES[ti].id);
 
+// Pista montada com antecedência, num momento de folga, para a troca de buraco não travar. Vale uma vez: jogar altera a pista.
+let pronta;
+export function adianta(i) {
+  if (HOLES[i] && pronta?.index !== i) pronta = buildHole(i);
+}
 export function buildHole(i) {
+  if (pronta?.index === i) {
+    const c = pronta;
+    pronta = null;
+    return c;
+  }
   const c = new Course();
   HOLES[i].build(c);
   c.finish();

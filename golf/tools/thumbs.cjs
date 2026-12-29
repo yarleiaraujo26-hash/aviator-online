@@ -1,6 +1,25 @@
-// Fotografa cada buraco dentro do jogo e grava as miniaturas em assets/. Uso: node tools/thumbs.cjs && npm run build
+// Fotografa cada buraco dentro do jogo e grava as miniaturas em assets/ (webp de 400x250). Uso: node tools/thumbs.cjs && npm run build
 const { chromium } = require('playwright'),
+  fs = require('fs'),
   path = require('path');
+// o próprio navegador reduz e grava em webp
+const webp = async (p, png, w = 400, h = 250) =>
+  Buffer.from(
+    await p.evaluate(
+      async ([b, w, h]) => {
+        const i = await createImageBitmap(await (await fetch('data:image/png;base64,' + b)).blob(), {
+            resizeWidth: w,
+            resizeHeight: h,
+            resizeQuality: 'high',
+          }),
+          c = Object.assign(document.createElement('canvas'), { width: w, height: h });
+        c.getContext('2d').drawImage(i, 0, 0);
+        return c.toDataURL('image/webp', 0.68).split(',')[1];
+      },
+      [png.toString('base64'), w, h],
+    ),
+    'base64',
+  );
 (async () => {
   const total = (await import('../src/holes.js')).HOLES.length;
   const b = await chromium.launch({
@@ -9,7 +28,7 @@ const { chromium } = require('playwright'),
   const one = async list => {
     const p = await b.newPage({ viewport: { width: 480, height: 300 }, deviceScaleFactor: 1 });
     await p.goto('file://' + path.resolve(__dirname, '../../public/golf.html'));
-    await p.waitForTimeout(800);
+    await p.waitForFunction(() => window.__g?.match);
     await p.evaluate(() => {
       __g.stop();
       document.getElementById('ui').style.display = 'none';
@@ -35,7 +54,7 @@ const { chromium } = require('playwright'),
         m.T = 1.3;
         __g.stage.frame(0.01, 1.3);
       }, i);
-      await p.screenshot({ path: `${__dirname}/../assets/${i}.jpg`, type: 'jpeg', quality: 72, scale: 'css' });
+      fs.writeFileSync(`${__dirname}/../assets/${i}.webp`, await webp(p, await p.screenshot({ scale: 'css' })));
     }
     await p.close();
   };

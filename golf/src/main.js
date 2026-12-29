@@ -1,6 +1,6 @@
 import { Stage, LOOK, BALLS, TRAILS, ballTexture } from './render.js';
 import { Match, COLORS, COIN } from './match.js';
-import { HOLES, THEMES, holesOf } from './holes.js';
+import { HOLES, THEMES, holesOf, adianta } from './holes.js';
 import { escolher, adapta, persona } from './rivais.js';
 import { Course, BALL_R } from './course.js';
 import { Controle } from './controle.js';
@@ -15,6 +15,7 @@ import { MODE, feeOf, home } from './telas/inicio.js';
 import { hud, bars, placar, versus, nomeDe } from './telas/partida.js';
 import { loot } from './telas/premios.js';
 import * as Fatos from './progresso/fatos.js';
+import { Ritmo, nivelInicial, placaDe } from './visual/ritmo.js';
 import { avisa, confere } from './telas/avisos.js';
 import './telas/colecao.js';
 import './telas/temporada.js';
@@ -59,7 +60,7 @@ const SAY = ['Boa tacada!', 'Quase!', 'Ops…', 'Que mira!', 'Foi sorte!', 'Bom 
   ];
 M.load();
 const stage = new Stage(cv, P.set.q);
-stage.setQuality(P.set.q);
+graficos();
 let match = null,
   demo = false,
   net = null,
@@ -83,8 +84,29 @@ Object.assign(G, {
   on: (...a) => on(...a),
   bubble: (...a) => bubble(...a),
   SAY,
+  graficos,
 });
 
+// Nível gráfico: o que o jogador fixou, ou o que o jogo escolhe pela máquina e vai ajustando
+function graficos() {
+  const s = P.set;
+  if (s.auto === null) {
+    // save de antes do automático com nível diferente do padrão: foi escolha do jogador
+    s.auto = s.q === 1 ? 1 : 0;
+    if (s.auto)
+      s.q = nivelInicial(placaDe(stage.r.getContext()), { nucleos: navigator.hardwareConcurrency, memoria: navigator.deviceMemory });
+  }
+  if (![0, 1, 2].includes(s.q)) s.q = 1;
+  if (Date.now() - (s.tetoEm || 0) > 6048e5) s.teto = 2; // uma vez por semana volta a experimentar
+  stage.automatico(s.auto ? new Ritmo(s.q, s.teto) : null, (q, teto) => {
+    s.q = q;
+    s.teto = teto;
+    s.tetoEm = Date.now();
+    M.save();
+  });
+  stage.setQuality(s.q);
+}
+const folga = f => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 700 }) : setTimeout(f, 60));
 function big(t, s = '', ms = 1300, grau) {
   drop('big');
   const e = layer('big', `<div class="big"><div>${t}${s ? `<small>${s}</small>` : ''}</div></div>`);
@@ -114,6 +136,7 @@ function begin(mode, ti) {
   scr = 'vs';
   drop('screen');
   versus(players, COLORS, ti, mode);
+  folga(() => adianta(holes[0]));
   setTimeout(
     () => {
       drop('modal');
@@ -406,6 +429,7 @@ act.again = () => {
 
 function closeHole(last) {
   const m = match;
+  if (!last) folga(() => adianta(m.holes[m.i + 1]));
   if (!m.me.gaveUp && m.me.place === 1) A.play('coin');
   drop('hint');
   setTimeout(
@@ -656,17 +680,22 @@ function tick(dt) {
   cena.podio.depois();
   if (!demo) ctl.depois();
 }
-let raf = true;
+let raf = true,
+  cpu = 0; // segundos que o último quadro custou ao processador
 function loop(t) {
   const dt = Math.min(0.1, (t - prevT) / 1000 || 0);
   prevT = t;
   if (raf) {
-    stage.ritmo(dt);
-    tick(dt);
+    const a = performance.now();
+    stage.ritmo(dt, cpu, demo);
+    // enquanto a pista nova não aparece, o relógio espera (na sala online ele é de todos)
+    tick(stage.segura && !net ? 1e-4 : dt);
+    cpu = (performance.now() - a) / 1000;
   }
   requestAnimationFrame(loop);
 }
 Promise.all([document.fonts?.load('20px Lilita'), document.fonts?.load('800 20px Nunito')]).finally(() => (home(), abreLink()));
+stage.aoPintar = () => document.getElementById('abre')?.remove();
 requestAnimationFrame(loop);
 window.__g = {
   stage,

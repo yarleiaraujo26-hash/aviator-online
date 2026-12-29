@@ -14,10 +14,10 @@ const NAO_SIM = [
   [0, 'Não'],
   [1, 'Sim'],
 ];
-export const opcoes = (k, nome, o, sub = '') =>
+export const opcoes = (k, nome, o, sub = '', atual = +P.set[k]) =>
   `<div class="set"><span>${nome}${sub ? `<small>${sub}</small>` : ''}</span><div class="seg" role="group" aria-label="${nome}">${o
     .map(([v, t]) => {
-      const a = String(+P.set[k]) === String(v);
+      const a = String(atual) === String(v);
       return `<button class="${a ? 'a' : ''}" data-a="opt" data-v="${k}:${v}" aria-pressed="${a}">${t}</button>`;
     })
     .join('')}</div></div>`;
@@ -77,11 +77,18 @@ const ABAS = {
       .join('')}</tbody></table>${r === 'controle' ? opcoes('vibra', 'Vibração', NAO_SIM) : ''}</div></div>`;
   },
   imagem: () =>
-    `${opcoes('q', 'Gráficos', [
-      [0, 'Leve'],
-      [1, 'Médio'],
-      [2, 'Alto'],
-    ])}${opcoes('rep', 'Replay das melhores jogadas', [
+    `${opcoes(
+      'q',
+      'Gráficos',
+      [
+        [0, 'Leve'],
+        [1, 'Médio'],
+        [2, 'Alto'],
+        ['auto', 'Automático'],
+      ],
+      '',
+      P.set.auto ? 'auto' : P.set.q,
+    )}${opcoes('rep', 'Replay das melhores jogadas', [
       [1, 'Sozinho'],
       [0, 'Só no botão'],
     ])}${opcoes('tremor', 'Tremor da câmera', NAO_SIM, 'Treme quando a bola cai fora ou sai de um canhão.')}<div class="set"><span>Tela cheia</span>${B('full', document.fullscreenElement ? 'Sair da tela cheia' : 'Usar tela cheia', 'wh sm')}</div>`,
@@ -143,9 +150,12 @@ act.settings = v => {
 };
 act.opt = v => {
   const [k, x] = v.split(':');
-  P.set[k] = +x;
+  if (k === 'q') {
+    // de volta ao automático: esquece o que mediu antes e olha a máquina de novo
+    Object.assign(P.set, x === 'auto' ? { q: 1, auto: null, teto: 2 } : { q: +x, auto: 0 });
+    G.graficos();
+  } else P.set[k] = +x;
   save();
-  if (k === 'q') G.stage.setQuality(+x);
   aplica();
   act.settings();
 };

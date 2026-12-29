@@ -192,7 +192,7 @@ export function montar(ctx) {
     torcida(d) {
       const giro = vira(d.x, d.z, cup),
         y = altura(d.x, d.z),
-        n = q ? 5 : 3;
+        n = q ? 5 : 2;
       for (let i = 0; i < 3; i++) {
         const h = 0.5 + i * 0.5;
         poe(caixa(4.6, h, 0.8, 0, h / 2, -i * 0.8, i % 2 ? 0x5f79c8 : 0x7f9be0), d.x, y, d.z, giro);
@@ -407,7 +407,7 @@ export function montar(ctx) {
 
   // ---------- floresta ----------
   // cones sem fundo: ninguém vê, e são a maior parte dos triângulos do cenário
-  const saia = (raio, h, y, cor) => pinta(new T.ConeGeometry(raio, h, 7, 1, true).translate(0, y, 0), cor),
+  const saia = (raio, h, y, cor) => pinta(new T.ConeGeometry(raio, h, q ? 7 : 6, 1, true).translate(0, y, 0), cor),
     pinheiro = junta([
       tronco(0.16, 0.8, 0x5d3a34),
       saia(1.15, 1.6, 1.4, D),
@@ -634,11 +634,12 @@ function teleferico(ctx, poe, matriz, marcos) {
     const u = (postes[i][0] - z) / (postes[i][0] - postes[i + 1][0]);
     return topo - 0.05 - 1.6 * u * (1 - u);
   };
-  const fio = caixa(0.05, 0.05, 1, 0, 0, 0, 0x343c60);
+  const kf = ctx.q ? 5 : 2, // pedaços de cabo entre duas torres
+    fio = caixa(0.05, 0.05, 1, 0, 0, 0, 0x343c60);
   for (const s of [-0.9, 0.9])
-    for (let i = 0; i < n * 5; i++) {
-      const a = ini - (comp * i) / (n * 5),
-        b = ini - (comp * (i + 1)) / (n * 5),
+    for (let i = 0; i < n * kf; i++) {
+      const a = ini - (comp * i) / (n * kf),
+        b = ini - (comp * (i + 1)) / (n * kf),
         d = cabo(b) - cabo(a);
       poe(fio, X + s, cabo(a) + d / 2, (a + b) / 2, 0, [1, 1, Math.hypot(a - b, d)], Math.atan2(d, a - b));
     }
@@ -673,7 +674,8 @@ function teleferico(ctx, poe, matriz, marcos) {
 function bando(ctx, lista, matriz) {
   const T = ctx.THREE,
     { junta, pinta, caixa } = ctx.geo,
-    corpo = (R, sx, sy, sz, y, z, cor) => pinta(new T.SphereGeometry(R, 7, 5).scale(sx, sy, sz).translate(0, y, z), cor),
+    corpo = (R, sx, sy, sz, y, z, cor) =>
+      pinta(new T.SphereGeometry(R, ctx.q ? 6 : 5, ctx.q ? 5 : 4).scale(sx, sy, sz).translate(0, y, z), cor),
     g = junta([
       corpo(0.3, 0.95, 1.3, 0.85, 0.42, 0, 0x2c3560),
       corpo(0.26, 0.85, 1.25, 0.7, 0.4, 0.1, NEVE),
@@ -690,7 +692,7 @@ function bando(ctx, lista, matriz) {
           0x2c3560,
         ),
       ]),
-      pinta(new T.TorusGeometry(0.17, 0.055, 5, 10).rotateX(Math.PI / 2).translate(0, 0.74, 0.02), 0xe8433f),
+      ctx.q ? pinta(new T.TorusGeometry(0.17, 0.055, 4, 8).rotateX(Math.PI / 2).translate(0, 0.74, 0.02), 0xe8433f) : [],
     ]),
     o = new T.InstancedMesh(g, ctx.mat.pintado({ liso: true }), lista.length);
   o.frustumCulled = false;
