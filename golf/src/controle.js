@@ -474,7 +474,8 @@ export class Controle {
       nula = s.pw === 0;
     const w = this.stage.cam,
       px = innerHeight / 2 / (w.position.distanceTo(this.mira.g.position) * Math.tan((w.fov * Math.PI) / 360));
-    bar.style.left = b.x + this.mira.raio * px + 14 + 'px';
+    // tela estreita: a barra e o número ao lado dela não passam da borda
+    bar.style.left = Math.min(b.x + this.mira.raio * px + 14, innerWidth - 84) + 'px';
     bar.style.top = lim(b.y, 190, innerHeight - 190) + 'px';
     bar.style.visibility = nula ? 'hidden' : '';
     bar.classList.toggle('max', s.pw === 1);
