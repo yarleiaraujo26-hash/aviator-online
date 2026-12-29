@@ -432,7 +432,8 @@ export class Anima {
     const o = e.o,
       t = (a.ht += dt),
       fim = a.hum === 'nega' ? 0.55 : a.hum === 'sai' ? 0.75 : 0.62;
-    if (t >= fim || calmo()) {
+    // enquanto o jogador mira, ninguém se mexe
+    if (t >= fim || calmo() || this.o.ocupado()) {
       a.hum = null;
       return 1;
     }
@@ -447,7 +448,6 @@ export class Anima {
       // quem embocou salta para fora do copo e some
       const c = this.m.course.cup,
         u = t / fim;
-      if (this.o.ocupado()) return 1;
       o.visible = true;
       e.o.material.opacity = 0.82;
       o.position.set(c[0], c[1] - 0.1 + 3.6 * u * (1 - u) + u * 0.35, c[2]);
