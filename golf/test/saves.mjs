@@ -52,6 +52,14 @@ const antigo = () => ({
   tut: true,
 });
 const testes = {
+  'acessibilidade: ajustes antigos ficam, o ambiente herda os efeitos e o resto começa no padrão'() {
+    const s = abre(antigo()).set;
+    assert.deepEqual([s.s, s.m, s.q, s.inv, s.a], [0.5, 0, 1, true, 0.5]);
+    assert.deepEqual([s.mudo, s.forca, s.texto, s.formas, s.forte, s.calmo, s.tremor, s.vibra, s.rep], [0, 0, 0, 0, 0, 0, 1, 1, 1]);
+    assert.deepEqual(s.teclas, {});
+    const t = abre({ ...antigo(), set: { s: 0.5, a: 0.1, texto: 2, teclas: { esq: ['KeyJ', ''] } } }).set;
+    assert.deepEqual([t.a, t.texto, t.teclas], [0.1, 2, { esq: ['KeyJ', ''] }]);
+  },
   'save antigo mantém tudo e ganha os campos novos'() {
     const P = abre(antigo());
     assert.equal(P.name, 'Bia');

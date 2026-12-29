@@ -267,3 +267,7 @@ body {
   animation-iteration-count: 1 !important;
   transition: none !important;
 }
+
+.rep .s .gl {
+  vertical-align: middle;
+}

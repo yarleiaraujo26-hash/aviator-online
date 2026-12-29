@@ -40,7 +40,7 @@ Buracos por partida, duração do relógio, limite de tacadas, pontos da Corrida
 - `src/physics.js` é a física: 240 passos por segundo, esfera contra triângulos, atrito por superfície, borda do copo, corpos móveis que empurram ou carregam a bola, vento, molas e tubos.
 - `src/holes.js` tem os 25 buracos. Para criar outro, veja a referência do construtor em `PISTAS.md`.
 - `src/bot.js` é o adversário: ele simula dezenas de tacadas na mesma física e escolhe uma, com erro conforme a habilidade.
-- `src/match.js` tem as regras; `src/meta.js`, moedas, tacos e baús; `src/render.js`, o 3D; `src/telas/`, as telas e o HUD (guia em `src/telas/LEIA.md`); `src/main.js`, ajustes e o laço principal.
+- `src/match.js` tem as regras; `src/meta.js`, moedas, tacos e baús; `src/render.js`, o 3D; `src/telas/`, as telas e o HUD (guia em `src/telas/LEIA.md`); `src/acesso/`, teclado, controle, toque e acessibilidade; `src/main.js`, o laço principal.
 - `src/controle.js` cuida de mouse, teclado e espectador; `src/mira.js`, da previsão e do desenho da mira; `src/camera.js`, da câmera.
 - `src/regras.js` tem relógio, pontuação e eliminação. O jogo local usa direto; o servidor usa `../golf-regras.js`, gerado por `node build.mjs` junto com a quantidade e o par dos buracos (`npm test` falha se estiver velho).
 - Salas online: `../golf-salas.js` é o servidor (sala, sorteio, relógio, tacadas e placar), `src/net.js` a conexão, `src/partida-rede.js` a partida e `src/telas/amigos.js` as telas. Cada um simula a própria bola; um dos jogadores, o "motor", simula também os adversários do computador e passa a vez se cair ou esconder a aba.
