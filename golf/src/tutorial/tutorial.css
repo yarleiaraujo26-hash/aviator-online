@@ -33,6 +33,14 @@
   margin-bottom: 4px;
   white-space: nowrap;
 }
+.nopad {
+  display: none;
+}
+[data-entrada='controle'] .nopad {
+  display: inline-block;
+  margin-right: 6px;
+  vertical-align: middle;
+}
 .licao.dica {
   background: #fff3c4;
   max-width: 400px;

@@ -193,7 +193,8 @@ export class Pad {
       this.segura = false;
       if (ctl.carga && !ctl.carga.fixo) ctl.dispara();
     }
-    if (novo('volta')) ctl.cancela();
+    // sem tacada para cancelar, aperta o botão do cartão do tutorial, que não recebe o foco no meio do jogo
+    if (novo('volta') && !ctl.cancela()) document.querySelector('#guia:not([hidden]) .b, #licao .licao:not(.some) .b')?.click();
     if (novo('rumo')) ctl.viraParaCaminho();
     if (novo('topo')) ctl.topo();
     if (novo('menu')) {
