@@ -168,6 +168,28 @@ function lotes(W, sombra) {
   });
 }
 
+// O three refaz as contas do shader sempre que o mesmo material passa de uma malha comum para uma instanciada, a cada quadro.
+// Aqui cada tipo de malha ganha a sua cópia do material, e o mapa de sombra também.
+const FUNDO = {};
+function separa(W) {
+  const usos = new Map();
+  W.traverse(o => {
+    if (!o.isMesh) return;
+    const t = (o.isInstancedMesh ? (o.instanceColor ? 'c' : 'i') : o.isSkinnedMesh ? 's' : '') + (o.material.side === 2 ? 2 : '');
+    if (o.castShadow && t && t !== '2') o.customDepthMaterial = FUNDO[t] ||= new THREE.MeshDepthMaterial();
+    const m = o.material;
+    if (!m.userData?.par) return;
+    if (!usos.has(m)) usos.set(m, { [t]: m });
+    const u = usos.get(m);
+    if (!u[t]) {
+      const c = (u[t] = m.clone());
+      c.onBeforeCompile = m.onBeforeCompile;
+      c.customProgramCacheKey = m.customProgramCacheKey;
+    }
+    o.material = u[t];
+  });
+}
+
 // Instâncias paradas: a cada passo grande da câmera, as visíveis vão para o começo da lista.
 class Poda {
   constructor(o) {
@@ -349,6 +371,7 @@ export class Enxuga {
     // chapado e transparente dos dois lados: o three desenharia duas vezes, com o mesmo resultado
     W.traverse(o => o.material?.isMeshBasicMaterial && (o.material.forceSinglePass = true));
     lotes(W, q > 0);
+    separa(W);
     this.sombra = q > 0;
     this.podas = [];
     W.traverse(o => {

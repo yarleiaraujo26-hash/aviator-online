@@ -131,6 +131,7 @@ async function filho({ lista, niveis, fotos, html, detalhe }) {
       __g.P.set.auto = 0;
       __g.stage.setQuality(q);
       __g.stage.ritmo = () => {};
+      __g.stage.r.debug.checkShaderErrors = true;
     }, q);
     for (const i of lista) {
       const o = await j.p.evaluate(mede, { i, fotos: !!fotos, detalhe });

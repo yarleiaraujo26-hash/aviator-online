@@ -21,7 +21,7 @@ export function padrao(e, { reflexo: r, ...o } = {}) {
   return f ? fecha(e, reflexo(e, m, f * 0.3, f * 0.8), 'reflexo') : fecha(e, m, 'comum');
 }
 // Materiais com o mesmo nome de lote desenham igual, fora a cor: visual/enxuga.js junta as malhas deles.
-const lote = (m, nome) => ((m.userData.lote = nome + m.flatShading), m);
+const lote = (m, nome) => ((m.userData.lote = nome + m.flatShading), (m.userData.par = true), m);
 
 const POS = [
     ['#include <common>', 'varying vec3 vW;'],
@@ -333,5 +333,6 @@ transformed.xz+=vec2(sin(uT*1.7+bf+bh*.6),cos(uT*1.3+bf))*bh*bh*uBal*.02;}`,
       some,
     );
   // com balanço cada objeto precisa da própria origem
+  m.userData.par = true; // nunca muda depois de criado: pode ganhar cópias
   return b ? m : lote(m, some ? 'P' : 'L');
 }

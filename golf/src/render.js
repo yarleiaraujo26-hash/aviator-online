@@ -9,6 +9,7 @@ import * as MAT from './visual/materiais.js';
 import { Efeitos, Fitas, Contato, Marcas } from './visual/efeitos.js';
 import { Pos } from './visual/pos.js';
 import { Enxuga } from './visual/enxuga.js';
+import { aquece } from './visual/aquece.js';
 import { CENARIOS, LOOK } from './cenarios/index.js';
 import { criaCtx, geo as GEO } from './cenarios/kit.js';
 import { Camera } from './camera.js';
@@ -114,6 +115,8 @@ export class Stage {
   // q: nível inicial. A suavização de bordas do canvas só pode ser escolhida aqui (no Leve fica desligada).
   constructor(canvas, q = 1) {
     this.r = new THREE.WebGLRenderer({ canvas, antialias: q > 0, powerPreference: 'high-performance' });
+    // conferir erro de shader obriga a esperar a placa a cada programa novo; tools/custo.cjs liga a conferência
+    this.r.debug.checkShaderErrors = false;
     this.r.shadowMap.enabled = true;
     this.r.shadowMap.type = THREE.PCFShadowMap;
     this.r.toneMapping = THREE.NeutralToneMapping;
@@ -183,6 +186,7 @@ export class Stage {
   }
   // Chamado a cada quadro real com a duração dele: se a máquina não dá conta, baixa a resolução aos poucos.
   ritmo(dt) {
+    this._vivo = true;
     if (dt > 0.25 || document.hidden) return;
     this._rm = (this._rm ?? 1 / 60) * 0.98 + dt * 0.02;
     this._rt = (this._rt || 0) + dt;
@@ -242,9 +246,13 @@ export class Stage {
   load(course) {
     const old = this.world;
     this.scene.remove(old);
-    old.traverse(o => o.geometry?.dispose());
+    old.traverse(o => {
+      o.geometry?.dispose();
+      if (o.isInstancedMesh) o.dispose();
+    });
     // os materiais antigos só são soltos depois do primeiro quadro novo: assim o three reaproveita os shaders já compilados
-    this._velho = old;
+    (this._velhos ||= []).push(old);
+    this._novo = true;
     const W = (this.world = new THREE.Group());
     this.scene.add(W);
     this.course = course;
@@ -979,7 +987,11 @@ export class Stage {
   clearBalls() {
     for (const e of this.balls.values()) {
       this.scene.remove(e.o);
-      if (e.tag) this.scene.remove(e.tag);
+      e.o.material.dispose();
+      if (!e.tag) continue;
+      this.scene.remove(e.tag);
+      e.tag.material.map.dispose();
+      e.tag.material.dispose();
     }
     this.balls.clear();
     this.mine = null;
@@ -1167,18 +1179,33 @@ export class Stage {
     this.efeitos.passo(dt);
     this.fitas.desenha(this.balls.values(), this.cam.position, BALL_R);
     this.contato.termina();
+    if (!this._pronta()) return;
     if (this.pos) this.pos.desenha(this.r, this.scene, this.cam);
     else this.r.render(this.scene, this.cam);
-    if (this._velho) {
-      this._velho.traverse(o => {
+    for (const w of this._velhos || [])
+      w.traverse(o => {
         for (const m of [].concat(o.material || [])) {
           if (m === this._hz) continue;
           if (m.map && !m.map.fica) m.map.dispose();
           m.dispose();
         }
       });
-      this._velho = null;
+    this._velhos = null;
+  }
+  // Buraco novo: pede à placa todos os shaders de uma vez, inclusive os do que ainda está escondido (efeitos, mira, moedas), e
+  // segura a imagem anterior por um instante enquanto ela compila, em vez de travar o jogo. Só segura no laço de verdade (ritmo).
+  _pronta() {
+    const vivo = this._vivo;
+    this._vivo = false;
+    if (this._novo) {
+      this._novo = false;
+      aquece(this);
+      this._limite = performance.now() + 1500;
     }
+    if (!this._limite) return true;
+    if (vivo && performance.now() < this._limite && this.r.info.programs.some(p => !p.isReady())) return false;
+    this._limite = 0;
+    return true;
   }
   // Área de sombra: acompanha a câmera, cresce com o zoom e anda em passos de um texel para a borda não tremer.
   _sombra() {
