@@ -102,7 +102,7 @@ act.shop = () => {
   <div class="prat">${Object.entries(M.CHESTS)
     .map(
       ([k, c]) =>
-        `<div>${bau(k)}<h3>${c.n}</h3><small>${fmt(c.coins[0])} a ${fmt(c.coins[1])} moedas</small><small>${c.cards} cartas de tacos</small><small class="cz4">${chances(c)}</small><span class="dois">${B('buyC', gem(GEMAS[k]), 'gm', k, P.gems < GEMAS[k])}${B('buyM', coin(M.CHESTS[k].preco), 'wh', k, P.coins < M.CHESTS[k].preco)}</span></div>`,
+        `<div>${bau(k)}<h3>${c.n}</h3><small>${fmt(c.coins[0])} a ${fmt(c.coins[1])} moedas</small><small>${c.cards} cartas de tacos, cada uma:</small><small class="cz4">${chances(c)}</small><span class="dois">${B('buyC', gem(GEMAS[k]), 'gm', k, P.gems < GEMAS[k])}${B('buyM', coin(M.CHESTS[k].preco), 'wh', k, P.coins < M.CHESTS[k].preco)}</span></div>`,
     )
     .join(
       '',

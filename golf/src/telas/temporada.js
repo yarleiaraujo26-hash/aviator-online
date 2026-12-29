@@ -63,7 +63,7 @@ registrar({
     const a = T.atual();
     return a.prontos.length
       ? `<em class="pega">${plural(a.prontos.length, 'prêmio pronto', 'prêmios prontos')}</em>`
-      : `${a.tema.nome}, degrau ${Math.min(a.n, T.FIM)} de ${T.FIM}`;
+      : `Degrau ${Math.min(a.n, T.FIM)} de ${T.FIM}`;
   },
   progresso: () => T.atual().resto / T.POR_DEGRAU,
   abrir: abre,

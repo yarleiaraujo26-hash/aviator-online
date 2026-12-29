@@ -71,3 +71,15 @@ act.liga = aba =>
 | `rd` vermelho | sair, abandonar |
 
 Botão desabilitado sempre vem com o motivo por escrito ao lado ("Faltam 250 moedas").
+
+## Progressão
+
+Contas em `src/progresso/` (sem tela) e `src/meta.js`; o catálogo de visuais é `src/visual/catalogo.js`.
+
+- Conceder prêmio: `const l = da({ coins, gems, xp, bau: 'prata', visual: ['flag', 'listrada'], cartas: { raiz: 2 } })`, depois `G.ctx = { loot: l, t: 'Título', type: 'prata', volta: 'liga' }; loot()`. `volta` é a tela para onde Guardar leva. Visual repetido vira moedas.
+- Fato novo: `soma('nome')` ou `maior('nome', valor)`; a conquista é uma linha em `progresso/conquistas.js`. Desafio do dia: `track('id')`.
+- Estrelas da temporada: `ganha(n)` de `progresso/temporada.js`.
+- Marca do buraco: `marca(h)`, `estrelas(h)` e `soma3()` de `progresso/marcas.js`, com `h` vindo de `HOLES`. A chave é mundo + nome: renomear um buraco apaga a marca dele.
+- Aviso no canto, longe da bola: `avisa({ icone, titulo, sub })` de `telas/avisos.js`.
+- Desenho de qualquer visual: `arte('ball' | 'trail' | 'flag' | 'festa', id)` de `telas/arte.js`.
+- Mexeu em prêmio, preço ou nível? Rode `node test/economia.mjs` e veja o ritmo de cada perfil.
