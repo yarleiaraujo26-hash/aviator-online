@@ -51,7 +51,7 @@ const ABAS = {
         [1, 'Ajustar e confirmar'],
       ],
       P.set.forca ? 'A força fica parada até você bater, sem pressa.' : 'A força sobe e desce enquanto a tecla está apertada.',
-    )}`,
+    )}${opcoes('dicas', 'Dicas na pista', NAO_SIM, 'Lições curtas nos primeiros buracos e ajuda para quem está preso.')}`,
   controles: () => {
     const r = ref || (meio() === 'teclado' ? 'mouse' : meio());
     return `<div class="cols"><div><h3>Teclado</h3><table class="ctl tcl"><tbody>${ACOES.map(([id, nome]) => {
@@ -120,7 +120,9 @@ act.settings = v => {
       ['acesso', 'Acessibilidade'],
     ]),
     corpo: `<div class="ajs">${ABAS[aba]()}${extras(aba)}</div>`,
-    pe: aba === 'controles' ? B('teclasPadrao', 'Restaurar teclas padrão', 'wh', '', !trocadas()) : '',
+    pe:
+      (aba === 'controles' ? B('teclasPadrao', 'Restaurar teclas padrão', 'wh', '', !trocadas()) : '') +
+      B('ajuda', 'Ajuda e tutorial', 'wh', 'settings'),
   });
   const n = $('#nome', m);
   if (n)

@@ -141,6 +141,7 @@ const fresh = () => ({
     cam: 1,
     longe: 0,
     rep: 1,
+    dicas: 1,
     forca: 0,
     texto: 0,
     formas: 0,
@@ -150,7 +151,8 @@ const fresh = () => ({
     vibra: 1,
     teclas: {},
   },
-  tut: false,
+  tut: false, // já deu a primeira tacada guiada (tutorial/tutorial.js)
+  lic: [], // lições já aprendidas (tutorial/licoes.js)
   dif: { c: 0.22, r: 0.15 },
 });
 export let P = fresh();
@@ -180,7 +182,7 @@ function arruma(s) {
   const nv = level(r.xp);
   if (s.pago === undefined && nv.l === 9) r.xp += nv.need - nv.x;
   r.pago = num(s.pago, level(r.xp).l);
-  for (const k of ['guarda', 'passos']) if (!Array.isArray(r[k])) r[k] = [];
+  for (const k of ['guarda', 'passos', 'lic']) if (!Array.isArray(r[k])) r[k] = [];
   r.name = String(r.name || f.name).slice(0, 14);
   const cl = obj(r.clubs);
   r.clubs = { ...f.clubs };
@@ -199,6 +201,11 @@ function arruma(s) {
   if (!r.daily?.it?.every?.(i => DAILY.some(d => d.id === i.id))) r.daily = null;
   // save de antes das conquistas: aproveita o que já era contado
   if (!s.fatos) r.fatos = { ace: r.st.ace, sink: r.st.sink };
+  // quem já jogava antes do tutorial não vê a tacada guiada nem as lições de comando
+  if (!s.lic && (s.tut || r.st.sink || r.st.m)) {
+    r.tut = true;
+    if (r.st.sink > 5) r.lic = ['forca', 'fino', 'cancelar', 'camera', 'topo', 'tabela', 'placar'];
+  }
   // quem já jogou não precisa dos primeiros passos
   if (!s.passos && r.st.m >= 3) r.passos = ['fim'];
   return r;

@@ -86,7 +86,7 @@ Contas em `src/progresso/` (sem tela) e `src/meta.js`; o catálogo de visuais é
 
 ## Acesso
 
-- Texto que cita tecla ou botão nunca é fixo: use `comando(acao)` ou `dica(i)` de `../acesso/textos.js` (muda com mouse, toque, teclado ou controle) ou `tecla(acao)` de `../acesso/teclas.js` (tecla atual, já que dá para trocar). `aoTrocar(f)` de `../acesso/entrada.js` avisa quando o meio muda.
+- Texto que cita tecla ou botão nunca é fixo: use `comando(acao)` de `../acesso/textos.js` ou `frase(id)` de `../tutorial/meio.js` (muda com mouse, toque, teclado ou controle) ou `tecla(acao)` de `../acesso/teclas.js` (tecla atual, já que dá para trocar). `aoTrocar(f)` de `../acesso/entrada.js` avisa quando o meio muda.
 - Tecla nova de jogo: acrescente em `ACOES` e compare com `acaoDe(e.code)`, nunca com o código da tecla.
 - `fala(texto)` de `../acesso/leitor.js` fala com o leitor de tela. `toast` já fala sozinho.
 - Animação nova consulta `calmo()`, que junta o sistema e a opção do jogo; no CSS, `.calmo`. Cena nova que toma a tela entra em `Cena.pula()`, e assim teclado, controle e toque pulam.

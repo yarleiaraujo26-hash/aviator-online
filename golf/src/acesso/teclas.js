@@ -93,7 +93,7 @@ const NOMES = {
 };
 // o navegador sabe o que está impresso na tecla deste teclado; sem isso vale o ABNT2
 let mapa = null;
-navigator.keyboard
+globalThis.navigator?.keyboard
   ?.getLayoutMap?.()
   .then(m => (mapa = m))
   .catch(() => {});

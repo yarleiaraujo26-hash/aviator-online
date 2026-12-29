@@ -80,24 +80,6 @@ export const NOMES = {
 };
 export const comando = (acao, m = meio()) => T[acao]?.[m]?.() || '';
 
-// Três dicas dos primeiros buracos
-export const dica = (i, m = meio()) =>
-  [
-    `${comando('mirar', m)}. ${comando('tacada', m)}.`,
-    {
-      mouse: `${comando('camera', m)} para girar a câmera. Também dá para jogar no teclado ou com controle.`,
-      toque: 'Arraste fora da bola para girar a câmera. Dois dedos aproximam.',
-      teclado: `Mais precisão: ${tecla('fino')}. Câmera: ${tecla('sobe')} ${tecla('desce')} ${tecla('perto')} ${tecla('longe')}.`,
-      controle: `${glifo('R')} gira a câmera. ${glifo('finoE')} deixa a mira mais fina.`,
-    }[m],
-    {
-      mouse: `Solte perto da bola para cancelar. Segure ${tecla('fino')} para o ajuste fino e aperte ${tecla('topo')} para ver a pista de cima.`,
-      toque: 'Volte o dedo até a bola para cancelar. O botão do mapa mostra a pista de cima.',
-      teclado: `<kbd>Esc</kbd> cancela. ${tecla('topo')} mostra a pista de cima e ${tecla('situacao')} diz a distância do buraco.`,
-      controle: `${glifo('volta')} cancela. ${glifo('topo')} mostra a pista de cima.`,
-    }[m],
-  ][i];
-
 export const comoPula = () => ({ toque: 'Toque para pular', controle: `${glifo('ok')} pula` })[meio()] || 'Clique ou tecla para pular';
 
 // Faixa curta embaixo enquanto a tacada é preparada

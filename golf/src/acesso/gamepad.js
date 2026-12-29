@@ -56,6 +56,8 @@ export class Pad {
       toast('Controle conectado');
       // botão que já vinha apertado não conta como comando
       this.antes = gp.buttons.map(b => b.pressed);
+      // o navegador só mostra o controle depois do primeiro botão: quem apertou já está com ele na mão
+      if (this.antes.includes(true)) usa('controle');
     } else {
       const usava = meio() === 'controle';
       this.antes = [];

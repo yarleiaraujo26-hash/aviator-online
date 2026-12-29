@@ -3,6 +3,7 @@
 @import './acesso/acesso.css';
 @import './progresso.css';
 @import './telas/amigos.css';
+@import './tutorial/tutorial.css';
 @font-face {
   font-family: Lilita;
   src: url(../node_modules/@fontsource/lilita-one/files/lilita-one-latin-400-normal.woff2);

@@ -21,13 +21,13 @@ import './telas/temporada.js';
 import './telas/passos.js';
 import './telas/conquistas.js';
 import './telas/perfil.js';
+import './telas/ajuda.js';
 import { abreLink } from './telas/amigos.js';
 import './telas/ajustes.js';
 import * as Acesso from './acesso/index.js';
-import { dica } from './acesso/textos.js';
-import { tecla } from './acesso/teclas.js';
-import { meio } from './acesso/entrada.js';
-import { glifo } from './acesso/botoes.js';
+import { aoTrocar, meio } from './acesso/entrada.js';
+import * as Tutorial from './tutorial/tutorial.js';
+import { usaMeio } from './tutorial/meio.js';
 
 const cv = document.getElementById('c');
 const pick = a => a[Math.floor(Math.random() * a.length)],
@@ -109,7 +109,7 @@ function begin(mode, ti) {
   M.save();
   const n = mode === 'duelo' ? 1 : 5,
     players = [meP(), ...escolher(n, { dif: P.dif, mode, ti })];
-  const holes = shuffle(holesOf(ti)).slice(0, mode === 'elim' ? n : 3);
+  const holes = Tutorial.buracos(shuffle(holesOf(ti)), ti).slice(0, mode === 'elim' ? n : 3);
   ctx = { mode, ti, fee, free: !fee };
   scr = 'vs';
   drop('screen');
@@ -150,6 +150,7 @@ function startDemo() {
 }
 function on(ev, d) {
   const me = match.me;
+  if (!demo) Tutorial.evento(match, ev, d);
   if (!demo && Fatos.evento(match, ev, d) === 's')
     avisa({ icone: I.flag, titulo: 'Nova marca', sub: `${esc(match.info.name)} em ${plural(me.strokes, 'tacada', 'tacadas')}` });
   if (!demo && (ev === 'done' || ev === 'close' || ev === 'coin')) confere();
@@ -196,9 +197,6 @@ function on(ev, d) {
     drop('big');
     big(match.solo ? 'Sua vez' : 'Valendo!', '', 700);
     A.play('go');
-    const n = P.st.sink + P.st.m;
-    if (match.mode !== 'sorte' && (n < 3 || (match.mode === 'treino' && n < 6)))
-      hint(dica(Math.min(2, match.i + (match.solo ? P.st.sink % 3 : 0))));
   }
   if (ev === 'tick') A.play('tick', d);
   if (ev === 'apito' && !me.done) big('Tempo!', me.ball.rest ? '' : 'Esta bola ainda vale', 1500);
@@ -214,8 +212,10 @@ function on(ev, d) {
       if (d.gaveUp) {
         if (match.phase === 'play') big('Limite de tacadas', '', 1500);
       } else celebrate(me);
-      if (!net && !match.solo && match.phase === 'play' && match.players.some(p => !p.done))
-        hint(meio() === 'controle' ? `${glifo('ok')} vai direto para o placar` : `${tecla('forca')} vai direto para o placar`);
+      if (!net && !match.solo && match.phase === 'play' && match.players.some(p => !p.done)) {
+        const t = Tutorial.avisoPlacar();
+        if (t) hint(t);
+      }
     }
     if (d.p === me && match.solo && !d.gaveUp) {
       const m = match;
@@ -377,7 +377,11 @@ act.pause = () =>
     'resume',
     {
       id: 'pausa',
-      pe: B('resume', 'Continuar', 'pri') + B('settings', 'Ajustes', 'wh') + B('quit', match.solo ? 'Sair do treino' : 'Abandonar', 'rd'),
+      pe:
+        B('resume', 'Continuar', 'pri') +
+        B('settings', 'Ajustes', 'wh') +
+        B('ajuda', 'Ajuda', 'wh') +
+        B('quit', match.solo ? 'Sair do treino' : 'Abandonar', 'rd'),
     },
   );
 act.resume = () => drop('modal');
@@ -586,6 +590,9 @@ const cena = new Cena(stage, cv, {
 });
 G.temRever = () => cena.temRever;
 Acesso.inicia(stage, ctl, cv, cena);
+Tutorial.inicia(ctl, () => cena.voo.on || cena.replay.on || !!cena.anima.festa || !!cena.quer);
+usaMeio(meio());
+aoTrocar(usaMeio);
 
 // ===== laço principal =====
 let prevT = performance.now();
@@ -617,6 +624,7 @@ function tick(dt) {
   } else {
     if (stage.cam.view) stage.cam.clearViewOffset();
     ctl.tick(dt);
+    Tutorial.quadro(dt);
     const tm = $('.tm');
     if (tm && !m.solo) {
       const t = clock(m.left);
