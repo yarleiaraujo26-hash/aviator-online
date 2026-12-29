@@ -41,6 +41,9 @@ function lookAngle(c, p) {
       bi = i;
     }
   });
+  // com porta trancada, o primeiro lugar a olhar é o botão que falta neste andar
+  const z = c.zones.find(z => z.type === 'button' && z.bit & c.swMask & ~p.sw && Math.abs(z.y - p[1]) < 0.7);
+  if (z) out.push(Math.atan2(z.x - p[0], p[2] - z.z));
   for (const k of [1, 2, 4, 7, 11]) {
     const q = g[Math.min(g.length - 1, bi + k)];
     const a = Math.atan2(q[0] - p[0], -(q[2] - p[2]));
