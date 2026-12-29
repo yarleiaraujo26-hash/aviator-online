@@ -128,7 +128,27 @@ const fresh = () => ({
   daily: null,
   hourly: 0,
   lucky: 0,
-  set: { s: 0.8, m: 0.4, q: 1, inv: false, mira: 1, cam: 1, longe: 0 },
+  // forca 1: ajustar e confirmar no teclado; texto 0 a 2; formas: símbolos além da cor; forte: contraste da bola e da mira;
+  // calmo: reduzir movimento mesmo que o sistema não peça; teclas: só as que o jogador trocou (acesso/teclas.js)
+  set: {
+    s: 0.8,
+    m: 0.4,
+    a: 0.8,
+    mudo: 0,
+    q: 1,
+    inv: false,
+    mira: 1,
+    cam: 1,
+    longe: 0,
+    forca: 0,
+    texto: 0,
+    formas: 0,
+    forte: 0,
+    calmo: 0,
+    tremor: 1,
+    vibra: 1,
+    teclas: {},
+  },
   tut: false,
   dif: { c: 0.22, r: 0.15 },
 });
@@ -140,6 +160,9 @@ function arruma(s) {
     num = (v, d) => (Number.isFinite(v) && v >= 0 ? Math.floor(v) : d),
     r = { ...f, ...s };
   for (const k of ['st', 'set', 'dif']) r[k] = { ...f[k], ...obj(s[k]) };
+  // antes os efeitos mandavam no volume do ambiente
+  if (obj(s.set).a === undefined) r.set.a = r.set.s;
+  r.set.teclas = obj(r.set.teclas);
   for (const k of ['modos', 'fatos', 'marcas', 'conq', 'temp']) r[k] = obj(r[k]);
   for (const k of ['coins', 'gems', 'xp', 'hourly']) r[k] = num(r[k], f[k]);
   for (const k in f.st) r.st[k] = num(r.st[k], 0);

@@ -22,6 +22,12 @@ import './telas/passos.js';
 import './telas/conquistas.js';
 import './telas/perfil.js';
 import { abreLink } from './telas/amigos.js';
+import './telas/ajustes.js';
+import * as Acesso from './acesso/index.js';
+import { dica } from './acesso/textos.js';
+import { tecla } from './acesso/teclas.js';
+import { meio } from './acesso/entrada.js';
+import { glifo } from './acesso/botoes.js';
 
 const cv = document.getElementById('c');
 const pick = a => a[Math.floor(Math.random() * a.length)],
@@ -54,7 +60,6 @@ const SAY = ['Boa tacada!', 'Quase!', 'Ops…', 'Que mira!', 'Foi sorte!', 'Bom 
 M.load();
 const stage = new Stage(cv, P.set.q);
 stage.setQuality(P.set.q);
-A.setVol(P.set.s, P.set.m);
 let match = null,
   demo = false,
   net = null,
@@ -141,11 +146,6 @@ function startDemo() {
     true,
   );
 }
-const TIPS = [
-  'Segure o clique na bola, puxe para trás e solte. Arraste fora da bola, ou com o botão direito, para girar a câmera.',
-  'Também dá para jogar no teclado: gire com <kbd>←</kbd> <kbd>→</kbd> e segure <kbd>Espaço</kbd> para carregar a força.',
-  'Solte perto da bola para cancelar. Segure <kbd>Shift</kbd> para o ajuste fino e aperte <kbd>C</kbd> para ver a pista de cima.',
-];
 function on(ev, d) {
   const me = match.me;
   if (!demo && Fatos.evento(match, ev, d) === 's')
@@ -171,6 +171,7 @@ function on(ev, d) {
       ctl.hud();
       if (match.solo) match.intro = Math.min(match.intro, 1.2);
     }
+    Acesso.evento(ev, d);
     return;
   }
   if (ev === 'say') return bubble(d.p, d.t);
@@ -179,6 +180,7 @@ function on(ev, d) {
     if (ev === 'close') setTimeout(() => demo && match?.start((match.i + 1) % match.holes.length), 1500);
     return;
   }
+  Acesso.evento(ev, d);
   if (ev === 'count') {
     big(d, `${esc(match.info.name)}, par ${match.info.par}`, 800);
     A.play('beep', d);
@@ -189,7 +191,7 @@ function on(ev, d) {
     A.play('go');
     const n = P.st.sink + P.st.m;
     if (match.mode !== 'sorte' && (n < 3 || (match.mode === 'treino' && n < 6)))
-      hint(TIPS[Math.min(2, match.i + (match.solo ? P.st.sink % 3 : 0))]);
+      hint(dica(Math.min(2, match.i + (match.solo ? P.st.sink % 3 : 0))));
   }
   if (ev === 'tick') A.play('tick', d);
   if (ev === 'apito' && !me.done) big('Tempo!', me.ball.rest ? '' : 'Esta bola ainda vale', 1500);
@@ -206,7 +208,7 @@ function on(ev, d) {
         if (match.phase === 'play') big('Limite de tacadas', '', 1500);
       } else celebrate(me);
       if (!net && !match.solo && match.phase === 'play' && match.players.some(p => !p.done))
-        hint('<kbd>Espaço</kbd> vai direto para o placar');
+        hint(meio() === 'controle' ? `${glifo('ok')} vai direto para o placar` : `${tecla('forca')} vai direto para o placar`);
     }
     if (d.p === me && match.solo && !d.gaveUp) setTimeout(soloEnd, match.mode === 'sorte' ? 300 : 1300, match);
   }
@@ -498,67 +500,6 @@ act.luckyGo = () => {
   run({ mode: 'sorte', holes: [0], custom: c, players: [meP()] });
 };
 
-// ----- ajustes -----
-act.settings = () => {
-  const s = P.set,
-    sg = (k, o) =>
-      `<div class="seg">${o.map(([v, t]) => `<button class="${String(s[k]) === String(v) ? 'a' : ''}" data-a="opt" data-v="${k}:${v}">${t}</button>`).join('')}</div>`;
-  const m = modal(
-    'Ajustes',
-    `<div class="cols"><div><label class="set"><span>Seu nome</span><input id="nome" type="text" maxlength="14" value="${esc(P.name)}"></label><label class="set"><span>Efeitos sonoros</span><input id="vs" type="range" min="0" max="1" step=".05" value="${s.s}"></label><label class="set"><span>Música</span><input id="vm" type="range" min="0" max="1" step=".05" value="${s.m}"></label><div class="set"><span>Gráficos</span>${sg(
-      'q',
-      [
-        [0, 'Leve'],
-        [1, 'Médio'],
-        [2, 'Alto'],
-      ],
-    )}</div><h3>Mira e câmera</h3><label class="set"><span>Sensibilidade da mira</span><input id="vmi" type="range" min=".4" max="2" step=".1" value="${s.mira}"></label><label class="set"><span>Velocidade da câmera</span><input id="vca" type="range" min=".4" max="2" step=".1" value="${s.cam}"></label><div class="set"><span>Puxar</span>${sg(
-      'longe',
-      [
-        [0, 'Na bola'],
-        [1, 'De qualquer lugar'],
-      ],
-    )}</div></div><div><h3>Controles</h3><table class="ctl"><tbody>${[
-      ['Puxar a bola e soltar', 'Mirar e bater'],
-      ['Segurar Shift ao mirar', 'Ajuste fino'],
-      ['Botão direito, arrastar fora da bola', 'Girar a câmera'],
-      ['C', 'Ver a pista inteira de cima'],
-      ['Roda do mouse', 'Aproximar e afastar'],
-      ['Setas ou A e D (Shift = fino)', 'Mirar pelo teclado'],
-      ['Segurar Espaço', 'Carregar a força'],
-      ['Esc', 'Cancelar tacada ou pausar'],
-      ['1 a 4', 'Frases rápidas'],
-    ]
-      .map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`)
-      .join('')}</tbody></table></div></div>`,
-    '',
-    scr === 'game' ? 'pause' : 'close',
-    { id: 'ajustes' },
-  );
-  $('#nome', m).oninput = e => {
-    P.name = e.target.value.trim() || 'Jogador';
-    M.save();
-  };
-  for (const [i, k] of [
-    ['vs', 's'],
-    ['vm', 'm'],
-    ['vmi', 'mira'],
-    ['vca', 'cam'],
-  ])
-    $('#' + i, m).oninput = e => {
-      s[k] = +e.target.value;
-      A.setVol(s.s, s.m);
-      M.save();
-    };
-};
-act.opt = v => {
-  const [k, x] = v.split(':');
-  P.set[k] = +x;
-  M.save();
-  if (k === 'q') stage.setQuality(+x);
-  act.settings();
-};
-
 // ===== controles =====
 const ctl = new Controle(stage, cv, {
   act,
@@ -581,9 +522,12 @@ const ctl = new Controle(stage, cv, {
   },
 });
 
+Acesso.inicia(stage, ctl, cv);
+
 // ===== laço principal =====
 let prevT = performance.now();
 function tick(dt) {
+  Acesso.comeca(dt);
   Som.quadro(dt, { match, demo, tela: scr, stage, pausado: paused() });
   if (!match) {
     stage.frame(dt, 0);
@@ -632,6 +576,7 @@ function tick(dt) {
   }
   const cp = m.course.cup,
     near = m.players.some(p => !p.ball.holed && Math.hypot(p.ball.p[0] - cp[0], p.ball.p[2] - cp[2]) < 1.5);
+  Acesso.quadro(dt);
   stage.frame(dt, m.T, near);
   if (!demo) ctl.depois();
 }

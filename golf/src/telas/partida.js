@@ -28,6 +28,7 @@ import {
   tempo,
 } from './base.js';
 import { MODE, feeOf } from './inicio.js';
+import { nomeTecla, tecla } from '../acesso/teclas.js';
 
 const pr = n => n + 'º',
   temaDe = m => (m.info.theme ? m.info.theme : m.course.theme);
@@ -59,15 +60,15 @@ export function hud(SAY) {
     'hud',
     `<div class="hud"><div class="pl" role="list" aria-label="Placar ao vivo"></div>
   <div class="inf"><div><small>${sorte ? 'Uma chance' : solo ? 'Treino' : `Buraco ${m.i + 1} de ${m.holes.length}`}</small><b>${esc(m.info.name)}</b></div>${solo ? '' : `<div class="tm" aria-label="Tempo restante"><b></b></div><u></u>`}</div>
-  <div class="rt">${m.mode === 'treino' ? `<button class="ic" data-a="again" aria-label="Recomeçar" title="Recomeçar (R)">${I.redo}</button>` : ''}<button class="ic" data-a="full" aria-label="Tela cheia" title="Tela cheia (F)">${I.full}</button><button class="ic" data-a="pause" aria-label="Pausar" title="Pausar (Esc)">${I.pause}</button></div>
+  <div class="rt">${m.mode === 'treino' ? `<button class="ic" data-a="again" aria-label="Recomeçar" title="Recomeçar (${nomeTecla('refaz')})">${I.redo}</button>` : ''}<button class="ic" data-a="full" aria-label="Tela cheia" title="Tela cheia (${nomeTecla('cheia')})">${I.full}</button><button class="ic" data-a="pause" aria-label="Pausar" title="Pausar (Esc)">${I.pause}</button></div>
   ${sorte ? '<div class="tac" hidden><b></b><span></span></div>' : `<div class="tac"><b>0</b><div><span>tacadas</span><em>Par ${m.info.par}</em><small></small></div></div>`}${
     solo
       ? ''
       : `<div class="say"><div class="frs" hidden>${SAY.slice(0, 4)
-          .map((s, i) => `<button data-a="say" data-v="${i}"><kbd>${i + 1}</kbd>${s}</button>`)
+          .map((s, i) => `<button data-a="say" data-v="${i}">${tecla('frase' + (i + 1))}${s}</button>`)
           .join(
             '',
-          )}</div><button class="ic" data-a="falar" aria-expanded="false" aria-label="Frases rápidas" title="Frases (1 a 4)">${I.chat}</button></div>`
+          )}</div><button class="ic" data-a="falar" aria-expanded="false" aria-label="Frases rápidas" title="Frases rápidas">${I.chat}</button></div>`
   }</div>`,
   );
   if (!solo) {

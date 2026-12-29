@@ -5,6 +5,8 @@ import { HOLES, THEMES, holesOf } from '../holes.js';
 import { RUSH_PTS, LIMIT } from '../match.js';
 
 import { I, chestSvg, marcaSvg } from '../icons.js';
+import { botaoMudo } from '../acesso/prefs.js';
+import { nomeTecla } from '../acesso/teclas.js';
 import {
   G,
   $,
@@ -56,7 +58,7 @@ export const dura = min => (min < 60 ? min + ' min' : min / 60 + ' h');
 
 const topbar = () => {
   const l = M.level();
-  return `<div class="top"><button class="who" ${temTela('perfil') ? 'data-a="tela" data-v="perfil"' : 'data-a="settings"'} aria-label="Perfil, nível ${l.l}"><span class="lv">${l.l}</span><span><b>${esc(P.name)}</b>${barra(l.x, l.need)}</span></button><span class="sp"></span><span class="pill" title="Moedas">${I.coin}${fmt(P.coins)}</span><button class="pill" data-a="shop" aria-label="${P.gems} gemas, abrir loja">${I.gem}${fmt(P.gems)}</button><button class="ic" data-a="full" aria-label="Tela cheia" title="Tela cheia (F)">${I.full}</button><button class="ic" data-a="settings" aria-label="Ajustes" title="Ajustes">${I.gear}</button></div>`;
+  return `<div class="top"><button class="who" ${temTela('perfil') ? 'data-a="tela" data-v="perfil"' : 'data-a="settings"'} aria-label="Perfil, nível ${l.l}"><span class="lv">${l.l}</span><span><b>${esc(P.name)}</b>${barra(l.x, l.need)}</span></button><span class="sp"></span><span class="pill" title="Moedas">${I.coin}${fmt(P.coins)}</span><button class="pill" data-a="shop" aria-label="${P.gems} gemas, abrir loja">${I.gem}${fmt(P.gems)}</button>${botaoMudo(nomeTecla('mudo'))}<button class="ic" data-a="full" aria-label="Tela cheia" title="Tela cheia">${I.full}</button><button class="ic" data-a="settings" aria-label="Ajustes" title="Ajustes">${I.gear}</button></div>`;
 };
 const slot = (c, i) => {
   if (!c) return `<div class="slot"><span>${chestSvg('', ['#ffffff', '#ffffff'])}</span></div>`;

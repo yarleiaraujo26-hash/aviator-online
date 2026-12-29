@@ -4,6 +4,8 @@ import * as A from '../audio.js';
 import { LOOK, ballTexture } from '../render.js';
 import { HOLES } from '../holes.js';
 import { I } from '../icons.js';
+import { calmo } from '../acesso/calmo.js';
+import { fala } from '../acesso/leitor.js';
 
 const T = __THUMBS__;
 // Ponte com main.js, que preenche G com match, net, room, ctx, scr, demo, run, meP, startDemo...
@@ -17,7 +19,7 @@ export const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)}
   gem = n => `<span class="amt">${I.gem}${fmt(n)}</span>`,
   tempo = t => t.toFixed(1).replace('.', ',') + 's',
   plural = (n, um, mais) => `${n} ${n === 1 ? um : mais}`;
-export const calmo = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+export { calmo };
 
 // ----- ações: qualquer botão com data-a="nome" data-v="valor" chama act.nome(valor, botão) -----
 export const act = {};
@@ -47,7 +49,8 @@ export const drop = (...ids) => {
   if (tinha) setTimeout(devolveFoco);
 };
 export function toast(t, ms = 2200) {
-  const e = layer('toast', `<div class="toast" role="status">${t}</div>`);
+  const e = layer('toast', `<div class="toast">${t}</div>`);
+  fala(t);
   clearTimeout(toast.t);
   toast.t = setTimeout(() => e.remove(), ms);
 }

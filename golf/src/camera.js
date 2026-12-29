@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { SURF, BALL_R } from './course.js';
 import { pose } from './physics.js';
+import { calmo } from './acesso/calmo.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
   PI = Math.PI,
@@ -9,7 +10,7 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
   suave = (taxa, dt) => 1 - Math.exp(-taxa * dt),
   degrau = u => u * u * (3 - 2 * u);
 export const voltaAng = d => ((((d + PI) % (2 * PI)) + 2 * PI) % (2 * PI)) - PI;
-export const calmo = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+export { calmo };
 export const PITCH = [0.2, 1.35],
   DIST = [3.2, 18];
 
@@ -276,7 +277,7 @@ export class Camera {
     cam.position.set(px, py, pz);
     if (c.shake > 0) {
       c.shake = Math.max(0, c.shake - dt * 2);
-      if (!this.calmo) {
+      if (!this.calmo && !this.firme) {
         cam.position.x += (Math.random() - 0.5) * c.shake * 0.15;
         cam.position.y += (Math.random() - 0.5) * c.shake * 0.15;
       }

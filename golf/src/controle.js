@@ -3,6 +3,10 @@ import { P } from './meta.js';
 import { I } from './icons.js';
 import { Previsao } from './mira.js';
 import { rumo } from './camera.js';
+import { acaoDe, codigos, nomeTecla, tecla } from './acesso/teclas.js';
+import { naMira } from './acesso/textos.js';
+import { aoTrocar } from './acesso/entrada.js';
+import { botaoMudo } from './acesso/prefs.js';
 
 const MORTA = 16, // px até sair da zona de cancelar
   lim = (v, a, b) => Math.max(a, Math.min(b, v)),
@@ -24,6 +28,8 @@ export class Controle {
     jogo.act.espec = v => this.troca(+v);
     jogo.act.pular = () => jogo.match?.pular();
     this._eventos();
+    // trocou de mouse para teclado ou controle no meio da mira: a faixa de ajuda acompanha
+    aoTrocar(() => jogo.drop('pw'));
   }
   limpa() {
     this.solta();
@@ -45,9 +51,10 @@ export class Controle {
     b.id = 'btopo';
     b.className = 'ic';
     b.dataset.a = 'topo';
-    b.title = 'Ver a pista de cima (C)';
+    b.title = `Ver a pista de cima (${nomeTecla('topo')})`;
     b.innerHTML = MAPA;
     rt.prepend(b);
+    b.insertAdjacentHTML('afterend', botaoMudo(nomeTecla('mudo')));
     this._botaoTopo();
   }
   _botaoTopo() {
@@ -55,7 +62,7 @@ export class Controle {
     if (!b) return;
     b.classList.toggle('on', this.cam.topo);
     b.setAttribute('aria-pressed', this.cam.topo);
-    b.setAttribute('aria-label', this.cam.topo ? 'Voltar à câmera da bola (C)' : 'Ver a pista de cima (C)');
+    b.setAttribute('aria-label', this.cam.topo ? 'Voltar à câmera da bola' : 'Ver a pista de cima');
   }
   topo() {
     this.cam.vistaTopo();
@@ -68,6 +75,65 @@ export class Controle {
   pode() {
     const g = this.jogo;
     return g.scr === 'game' && !g.demo && !!g.match?.canShoot() && !this.modal;
+  }
+  // ângulo para onde a tacada sairia agora
+  get angulo() {
+    return this.aim?.a ?? this.carga?.a ?? this.cam.cs.yaw;
+  }
+  tem(acao) {
+    return codigos(acao).some(c => this.key[c]);
+  }
+
+  // ---------- comandos do teclado e do controle ----------
+  // Começa a tacada na direção da câmera. Sem força, ela sobe e desce sozinha; com força (0 a 1), fica onde for posta.
+  carrega(pw) {
+    if (!this.pode() || this.aim || this.carga) return false;
+    document.activeElement?.blur?.();
+    this.carga = { t: 0, pw: pw ?? 0, fixo: pw !== undefined };
+    this.cam.para();
+    return true;
+  }
+  poeForca(pw) {
+    if (this.carga?.fixo) this.carga.pw = lim(pw, 0, 1);
+  }
+  dispara() {
+    const s = this.carga;
+    if (!s) return;
+    const a = s.a ?? this.cam.cs.yaw;
+    this.carga = null;
+    this.jogo.drop('pw');
+    this._bate(a, s.pw);
+  }
+  // vira a mira e a câmera juntas
+  viraMira(d) {
+    const s = this.carga;
+    this.cam.cs.yaw += d;
+    if (s?.a !== undefined) s.a += d;
+    this.cam.para();
+    this.cam.manual = true;
+    this.tecla = 2.5;
+  }
+  // gira só a câmera: a tacada que está sendo preparada continua apontada para o mesmo lugar
+  viraCamera(dx, dy) {
+    if (this.carga && dx) this.carga.a ??= this.cam.cs.yaw;
+    this.cam.gira(-dx, dy);
+    if (!this.carga && dx) this.tecla = 2.5;
+  }
+  viraParaCaminho() {
+    const m = this.jogo.match,
+      b = (m?.me.done ? this.spec : m?.me)?.ball;
+    if (!b || this.aim) return;
+    if (this.carga) this.carga.a = undefined;
+    this.cam.cs.autoYaw = rumo(m.course, b.p);
+    this.tecla = 2.5;
+  }
+  // pula a apresentação ou vai ao placar; false se a hora é de bater
+  principal() {
+    const m = this.jogo.match;
+    if (m.phase === 'intro') m.skipIntro();
+    else if (m.me?.done) m.pular();
+    else return false;
+    return true;
   }
   get ocupado() {
     return !!(this.aim || this.carga);
@@ -86,7 +152,7 @@ export class Controle {
     const s = this.aim,
       w = this.cam.vista,
       F = MORTA + cheia(),
-      k = P.set.mira * (this.key.ShiftLeft || this.key.ShiftRight ? 0.25 : 1),
+      k = P.set.mira * (this.tem('fino') ? 0.25 : 1),
       sp = Math.max(0.45, Math.sin(w.pitch)),
       rel = s.a - w.yaw;
     let x = -Math.sin(rel),
@@ -156,7 +222,8 @@ export class Controle {
       noJogo = () => g.scr === 'game' && !g.demo && !!g.match;
     const naBola = e => {
       const b = this.stage.project(g.match.me.ball.p);
-      return Math.hypot(e.clientX - b.x, e.clientY - b.y) < Math.max(56, innerHeight * 0.085);
+      // a ponta do dedo é menos exata que o ponteiro
+      return Math.hypot(e.clientX - b.x, e.clientY - b.y) < Math.max(e.pointerType === 'touch' ? 76 : 56, innerHeight * 0.085);
     };
     const aperta = (e, botao) => {
       if (botao === 0 && !this.aim && this.pode() && (P.set.longe || naBola(e))) {
@@ -259,31 +326,24 @@ export class Controle {
       }
       if (m || e.ctrlKey || e.metaKey || e.altKey) return;
       this.key[e.code] = true;
-      if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
-      if (e.code === 'Space' && !e.repeat) {
-        if (g.match.phase === 'intro') g.match.skipIntro();
-        else if (g.match.me?.done) g.match.pular();
-        else if (this.pode() && !this.aim) {
-          document.activeElement?.blur?.();
-          this.carga = { t: 0, pw: 0 };
-          this.cam.para();
-        }
-      }
+      const a = acaoDe(e.code);
+      if (a || /^(Space|Arrow)/.test(e.code)) e.preventDefault();
       if (e.repeat) return;
-      if (this.assistindo && /^Arrow(Left|Right)$/.test(e.code)) this.troca(e.code === 'ArrowLeft' ? -1 : 1);
-      if (/^Digit[1-4]$/.test(e.code) && !g.match.solo) g.act.say(+e.code[5] - 1);
-      if (e.code === 'KeyR' && g.match.mode === 'treino') g.act.again();
-      if (e.code === 'KeyF') g.act.full();
-      if (e.code === 'KeyC') this.topo();
+      if (a === 'forca' && !this.principal()) {
+        if (this.carga?.fixo) this.dispara();
+        else this.carrega(P.set.forca ? 0.5 : undefined);
+      }
+      if (this.assistindo && /^(esq|dir)$/.test(a) && codigos(a)[0] === e.code) this.troca(a === 'esq' ? -1 : 1);
+      if (/^frase/.test(a) && !g.match.solo) g.act.say(+a[5] - 1);
+      if (a === 'refaz' && g.match.mode === 'treino') g.act.again();
+      if (a === 'cheia') g.act.full();
+      if (a === 'topo') this.topo();
+      if (a === 'rumo') this.viraParaCaminho();
+      if (a === 'situacao') g.act.situacao?.();
     });
     addEventListener('keyup', e => {
       this.key[e.code] = false;
-      if (e.code === 'Space' && this.carga) {
-        const s = this.carga;
-        this.carga = null;
-        g.drop('pw');
-        this._bate(this.cam.cs.yaw, s.pw);
-      }
+      if (this.carga && !this.carga.fixo && acaoDe(e.code) === 'forca') this.dispara();
     });
     addEventListener('blur', () => {
       this.key = {};
@@ -325,7 +385,7 @@ export class Controle {
         seta = d => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>`;
       const e = this.jogo.layer(
         'esp',
-        `<div class="assiste">${b(-1, 'Jogador anterior', seta('M15 5l-7 7 7 7'))}<span><small>Assistindo</small><b></b></span>${b(1, 'Próximo jogador', seta('M9 5l7 7-7 7'))}${m.net ? '' : '<button class="pula" data-a="pular">Placar <kbd>Espaço</kbd></button>'}</div>`,
+        `<div class="assiste">${b(-1, 'Jogador anterior', seta('M15 5l-7 7 7 7'))}<span><small>Assistindo</small><b></b></span>${b(1, 'Próximo jogador', seta('M9 5l7 7-7 7'))}${m.net ? '' : `<button class="pula" data-a="pular">Placar ${tecla('forca')}</button>`}</div>`,
       );
       e.querySelector('b').textContent = this.spec.name;
       e.querySelector('.assiste').style.setProperty('--cor', this.spec.color);
@@ -345,20 +405,22 @@ export class Controle {
     if (me.done) this._espectador(m);
 
     // teclado
-    const fino = K.ShiftLeft || K.ShiftRight ? 0.25 : 1,
-      vira = (K.ArrowRight || K.KeyD ? 1 : 0) - (K.ArrowLeft || K.KeyA ? 1 : 0),
-      sobe = (K.ArrowUp || K.KeyW ? 1 : 0) - (K.ArrowDown || K.KeyS ? 1 : 0);
-    if (vira && !(this.assistindo && !K.KeyA && !K.KeyD)) {
+    const fino = this.tem('fino') ? 0.25 : 1,
+      // assistindo, a primeira tecla de cada lado troca de jogador e só a segunda gira a câmera
+      gira = l => codigos(l).some((k, i) => K[k] && !(i === 0 && this.assistindo)),
+      vira = (gira('dir') ? 1 : 0) - (gira('esq') ? 1 : 0),
+      sobe = (this.tem('sobe') ? 1 : 0) - (this.tem('desce') ? 1 : 0),
+      zoom = (this.tem('perto') ? 1 : 0) - (this.tem('longe') ? 1 : 0);
+    if (vira) {
       // gira em segundos, com arranque suave para dar para mirar com toques curtos
       this.rampa = Math.min(1, (this.rampa || 0.25) + dt * 3);
-      c.yaw += vira * dt * 1.7 * this.rampa * fino * P.set.cam;
-      cam.para();
-      cam.manual = true;
-      this.tecla = 2.5;
+      this.viraMira(vira * dt * 1.7 * this.rampa * fino * P.set.cam);
     } else this.rampa = 0;
-    if (sobe) c.pitch = lim(c.pitch + sobe * dt, 0.2, 1.35);
+    if (sobe && this.carga?.fixo) this.poeForca(this.carga.pw + sobe * dt * 0.55 * fino);
+    else if (sobe) c.pitch = lim(c.pitch + sobe * dt, 0.2, 1.35);
+    if (zoom) cam.aproxima(1 - zoom * dt * 1.1);
     this.tecla = Math.max(0, this.tecla - dt);
-    if (this.carga) {
+    if (this.carga && !this.carga.fixo) {
       this.carga.t += dt * (fino < 1 ? 0.35 : 1);
       const u = (this.carga.t / 1.25) % 2;
       this.carga.pw = u < 1 ? u : 2 - u;
@@ -390,7 +452,7 @@ export class Controle {
   _desenhaMira(m, me, c) {
     const g = this.jogo,
       pode = this.pode(),
-      s = this.aim || (this.carga && { a: c.yaw, pw: this.carga.pw, L: 0, saiu: true });
+      s = this.aim || (this.carga && { a: this.angulo, pw: this.carga.pw, L: 0, saiu: !this.carga.fixo });
     if (!s || !pode) {
       if (document.getElementById('pw')) g.drop('pw');
       this.mira.pronta(me.ball.p, pode, this.tecla > 0 ? c.yaw : null);
@@ -407,7 +469,7 @@ export class Controle {
         document.getElementById('pw') ||
         g.layer(
           'pw',
-          `<div class="pw"><i></i><b></b></div><div class="mtx"><span class="sol">Solte para cancelar</span><span class="aj">${this.aim ? '<kbd>Shift</kbd> ajuste fino <kbd>Esc</kbd> ou botão direito cancela' : '<kbd>A</kbd> <kbd>D</kbd> giram <kbd>Esc</kbd> cancela'}</span></div>`,
+          `<div class="pw"><i></i><b></b></div><div class="mtx"><span class="sol">Solte para cancelar</span><span class="aj">${naMira(!!this.aim, this.carga?.fixo)}</span></div>`,
         ),
       [bar, tx] = e.children,
       nula = s.pw === 0;
