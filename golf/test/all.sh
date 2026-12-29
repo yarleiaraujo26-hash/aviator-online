@@ -4,6 +4,7 @@ cd "$(dirname "$0")"; G=${1:-6}; f=0
 node contrato.mjs || exit 1
 node fisica.mjs || exit 1
 node partidas.mjs --curto || exit 1
+node desempate.mjs || exit 1
 node pecas.mjs || exit 1
 node replay.mjs || exit 1
 node saves.mjs || exit 1

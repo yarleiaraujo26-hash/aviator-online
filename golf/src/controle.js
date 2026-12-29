@@ -195,6 +195,23 @@ export class Controle {
       this.jogo.bate(a, pw);
     }
   }
+  // Arrastar para a direita vira a vista para a direita, como as setas e o controle; para baixo, a câmera sobe.
+  // Na vista de cima, a pista acompanha o ponteiro em volta do centro da tela.
+  _arrasta(d, dx, dy, e) {
+    const h = (P.set.invx ? -1 : 1) * P.set.cam;
+    if (this.cam.topo) {
+      const x = e.clientX - innerWidth / 2,
+        y = e.clientY - innerHeight / 2,
+        r = Math.max(60, Math.hypot(x, y));
+      return this.cam.gira(((x * dy - y * dx) / (r * r)) * h, 0);
+    }
+    const giro = dx * 0.006 * h,
+      t = performance.now(),
+      dt = Math.max(4, t - (d.t || t - 16)) / 1000;
+    d.v = dt > 0.1 ? 0 : (d.v || 0) * 0.6 + (giro / dt) * 0.4;
+    d.t = t;
+    this.cam.gira(-giro, dy * 0.004 * P.set.cam * (P.set.invy ? -1 : 1));
+  }
   // px de tela livres na direção do movimento (fora da janela também vale: o ponteiro está capturado)
   _espaco(e, dx, dy) {
     const S = window.screen,
@@ -247,6 +264,8 @@ export class Controle {
         this._bate(s.a, s.pw);
       } else if (d && d.botao === botao && d.id === e.pointerId) {
         this.giro = null;
+        // solto em movimento, o giro termina macio em vez de parar seco
+        if (d.m >= 6 && !this.aim && !this.cam.topo && !this.cam.calmo && performance.now() - d.t < 60) this.cam.vy = lim(d.v, -3, 3);
         if (!this.aim) cv.style.cursor = 'default';
         if (d.m < 6) {
           if (botao === 2) this.cancela();
@@ -278,7 +297,7 @@ export class Controle {
           s = this.aim;
         if (d && d.id === e.pointerId) {
           d.m += Math.hypot(dx, dy);
-          if (d.m >= 6 || d.botao !== 2 || !s) this.cam.gira(dx * 0.006 * P.set.cam, dy * 0.004 * P.set.cam);
+          if (d.m >= 6 || d.botao !== 2 || !s) this._arrasta(d, dx, dy, e);
         } else if (s && s.id === e.pointerId) {
           const L = travado ? Infinity : this._espaco(e, dx, dy);
           if (L < 24 && s.L < cheia()) this._trava();

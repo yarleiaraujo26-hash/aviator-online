@@ -142,6 +142,8 @@ const fresh = () => ({
     inv: false,
     mira: 1,
     cam: 1,
+    invx: 0,
+    invy: 0,
     longe: 0,
     rep: 1,
     dicas: 1,

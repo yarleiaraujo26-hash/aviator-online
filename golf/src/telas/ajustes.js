@@ -43,7 +43,7 @@ const ABAS = {
         [0, 'Na bola'],
         [1, 'De qualquer lugar'],
       ],
-    )}${barraDe('mira', 'Sensibilidade da mira', 0.4, 2, 0.1)}${barraDe('cam', 'Velocidade da câmera', 0.4, 2, 0.1)}${opcoes(
+    )}${barraDe('mira', 'Sensibilidade da mira', 0.4, 2, 0.1)}${barraDe('cam', 'Velocidade da câmera', 0.4, 2, 0.1)}${opcoes('invx', 'Câmera: inverter lados', NAO_SIM)}${opcoes('invy', 'Câmera: inverter cima e baixo', NAO_SIM, 'Vale ao arrastar com o dedo ou o mouse.')}${opcoes(
       'forca',
       'Força no teclado',
       [
