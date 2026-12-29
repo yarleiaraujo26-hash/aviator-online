@@ -752,6 +752,7 @@ export class Stage {
         }
     }
     for (const w of c.winds) {
+      if (w.peca) continue; // desenhado pelo cenário do mundo
       const n = 26,
         m = new THREE.InstancedMesh(
           new THREE.BoxGeometry(0.7, 0.02, 0.02),
@@ -856,11 +857,15 @@ export class Stage {
       if (c.pecas.some(d => d.type === 'muro' && Math.hypot(d.x - q[0], d.z - q[2]) < Math.abs(d.off) + 0.3)) continue;
       const h = q[1] - 0.5 - base;
       if (h < 0.3) continue;
-      const o = new THREE.Mesh(new THREE.CylinderGeometry(sea ? 0.75 : 0.2, sea ? 0.35 : 0.26, h, 8), pm);
-      o.position.set(q[0], base + h / 2, q[2]);
+      pes.push({ x: q[0], z: q[2], r: 0.7, h });
+    }
+    // uma chamada de desenho para todas: pistas altas têm dezenas de colunas
+    if (pes.length) {
+      const o = new THREE.InstancedMesh(new THREE.CylinderGeometry(sea ? 0.75 : 0.2, sea ? 0.35 : 0.26, 1, 8), pm, pes.length);
+      pes.forEach((p, i) => o.setMatrixAt(i, tmpM.makeScale(1, p.h, 1).setPosition(p.x, base + p.h / 2, p.z)));
       o.castShadow = true;
+      o.computeBoundingSphere();
       W.add(o);
-      pes.push({ x: q[0], z: q[2], r: 0.7 });
     }
     // para a câmera: altura do terreno (null sobre o mar)
     this.chao = sea ? null : (x, z) => altura(x, z);
