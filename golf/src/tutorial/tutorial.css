@@ -1,0 +1,149 @@
+/* Primeira tacada, lições e dica de buraco (tutorial.js) */
+#guia,
+#licao {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.licao {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: 330px;
+  padding: 8px 16px 8px 8px;
+  border-radius: 15px;
+  background: #fff;
+  box-shadow: 0 4px 0 #a9b8c8;
+  font-size: 16px;
+  line-height: 1.3;
+  animation: surge 0.2s;
+}
+.licao > svg {
+  width: 56px;
+  height: 56px;
+}
+.licao.some,
+.licao.sem-lugar {
+  visibility: hidden;
+}
+.licao .b {
+  margin-bottom: 4px;
+  white-space: nowrap;
+}
+.licao.dica {
+  background: #fff3c4;
+  max-width: 400px;
+}
+#guia .licao {
+  max-width: 540px;
+  padding: 10px 12px 9px 18px;
+  font: 400 21px/1.15 Lilita;
+}
+#guia .soltar {
+  padding-block: 14px;
+  padding-right: 18px;
+  background: var(--sun);
+}
+#guia .soltar .b {
+  display: none;
+}
+.mao {
+  position: absolute;
+  left: -20px;
+  top: -6px;
+  width: 64px;
+  height: 72px;
+  transform-origin: 20px 6px;
+  filter: drop-shadow(0 4px 5px #15264a70);
+  will-change: transform;
+}
+.anel {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 50%;
+  border: 4px solid #fff;
+  outline: 3px solid var(--navy);
+  outline-offset: -1px;
+  animation: anel 0.9s ease-in-out infinite alternate;
+}
+.anel.dica {
+  border-color: var(--sun);
+}
+@keyframes anel {
+  to {
+    opacity: 0.45;
+  }
+}
+/* marca da dica na barra de força */
+.pw u {
+  position: absolute;
+  left: -7px;
+  right: -7px;
+  height: 4px;
+  margin-bottom: -2px;
+  border-radius: 2px;
+  background: #fff;
+  box-shadow: 0 0 0 2px var(--navy);
+}
+.sem-aj .mtx:not(.nula) {
+  display: none;
+}
+@media (min-width: 1700px) and (min-height: 900px) {
+  .licao {
+    font-size: 20px;
+    max-width: 400px;
+  }
+  .licao.dica {
+    max-width: 500px;
+  }
+  .licao > svg {
+    width: 70px;
+    height: 70px;
+  }
+  #guia .licao {
+    font-size: 27px;
+    max-width: 700px;
+  }
+}
+
+/* ===== ajuda ===== */
+.pecas {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.pecas > div {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 9px 12px 9px 9px;
+  border-radius: 14px;
+  background: var(--soft);
+  font-size: 15px;
+  line-height: 1.25;
+}
+.pecas svg {
+  width: 62px;
+  height: 62px;
+}
+.pecas h3 {
+  font-size: 18px;
+  margin-bottom: 2px;
+}
+.pecas.dois {
+  grid-template-columns: 1fr 1fr;
+}
+@media (max-width: 1180px) {
+  .pecas {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 860px) {
+  .pecas,
+  .pecas.dois {
+    grid-template-columns: 1fr;
+  }
+}
