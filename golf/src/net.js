@@ -43,7 +43,7 @@ export class Net {
     await new Promise((ok, no) => {
       const e = document.createElement('script'),
         falha = () => (clearTimeout(t), e.remove(), no(offline())),
-        t = setTimeout(falha, 5000);
+        t = setTimeout(falha, 12000);
       e.src = '/socket.io/socket.io.js';
       e.onload = () => (clearTimeout(t), window.io ? ok() : falha());
       e.onerror = falha;
@@ -56,10 +56,10 @@ export class Net {
   async connect() {
     if (this.viva) return;
     await Net.script();
-    const s = window.io('/golf', { reconnection: false, timeout: 5000, forceNew: true });
+    const s = window.io('/golf', { reconnection: false, timeout: 10000, forceNew: true });
     for (const k of EVS) s.on(k, d => this.s === s && this.on(k, d));
     await new Promise((ok, no) => {
-      const t = setTimeout(() => no(offline()), 6000);
+      const t = setTimeout(() => no(offline()), 11000);
       s.once('connect', () => (clearTimeout(t), ok()));
       s.once('connect_error', () => (clearTimeout(t), no(offline())));
     }).catch(e => {

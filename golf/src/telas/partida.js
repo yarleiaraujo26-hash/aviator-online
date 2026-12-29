@@ -126,6 +126,7 @@ export function bars() {
       r.firstChild.textContent = i + 1;
       r.classList.toggle('fim', p.done && !p.gaveUp);
       r.classList.toggle('fora', !!p.gaveUp);
+      r.classList.toggle('caiu', !!p.caiu);
       r.classList.toggle('risco', m.elim && i === l.length - 1 && m.phase === 'play');
       poe($('b', r), p.gaveUp ? 'fora' : p.done ? (m.rush ? tempo(p.doneT) : p.strokes) + I.check : m.rush ? '' : String(p.strokes));
       // se quase todos subiram, foi alguém que caiu: destacar todos só distrai
@@ -179,11 +180,14 @@ export function placar(last) {
     era = p => (E ? 0 : R ? p.pts - p.gain : p.total - p.score),
     agora = p => (E ? p.score : R ? p.pts : p.total),
     antes = m.i && !E ? [...m.players].sort((a, b) => (R ? era(b) - era(a) : era(a) - era(b))) : m.players,
-    quem = m.me.gaveUp
-      ? 'Você não terminou este buraco.'
-      : R
-        ? `Você chegou em ${pr(m.me.place)}: mais ${m.me.gain} pontos.`
-        : `Você fez ${plural(m.me.score, 'tacada', 'tacadas')}: ${nomeDe(m.me.score - m.info.par)}.`;
+    quem =
+      m.me.fora && m.me.fora <= m.i
+        ? 'Você está assistindo.'
+        : m.me.gaveUp
+          ? 'Você não terminou este buraco.'
+          : R
+            ? `Você chegou em ${pr(m.me.place)}: mais ${m.me.gain} pontos.`
+            : `Você fez ${plural(m.me.score, 'tacada', 'tacadas')}: ${nomeDe(m.me.score - m.info.par)}.`;
   const fim = !E
     ? ''
     : saiu === m.me
@@ -202,7 +206,7 @@ export function placar(last) {
       )
       .join('')}</div></div>`,
     pe: G.net
-      ? '<p class="mut">Continuando em instantes…</p>'
+      ? `<p class="esperaR" role="status"></p>${B('segue', last ? 'Ver resultado' : 'Próximo buraco', 'pri')}`
       : `<button class="b pri cont" data-a="${last ? 'final' : 'next'}" data-v="" data-foco><span>${last ? 'Ver resultado' : 'Próximo buraco'}</span></button>`,
   });
   const el = p => $(`.lin [data-p="${CSS.escape(String(p.id))}"]`, j),
@@ -351,7 +355,10 @@ function telaFinal({ m, rk, pos, n, win, co, xp, ch, antes, dep, sobe, extras })
         : ''
     }</div><div class="prem"><h3>${win ? 'Você ganhou' : 'Você leva'}</h3>${premios.join('')}</div></div>`,
     pe: net
-      ? B('lobby', 'Voltar à sala', 'pri') + B('quit', 'Início', 'wh')
+      ? '<p class="esperaR" role="status"></p>' +
+        B('revanche', 'Revanche', 'pri') +
+        B('lobby', 'Voltar à sala', 'wh') +
+        B('quit', 'Início', 'wh')
       : (caro ? B('worlds', 'Escolher outro mundo', 'pri', ctx.mode) : B('play', 'Jogar de novo', 'pri', `${ctx.mode}:${ctx.ti}`)) +
         B('quit', 'Início', 'wh'),
   });
