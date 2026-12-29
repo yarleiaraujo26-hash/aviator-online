@@ -35,7 +35,7 @@ const DE_ZONA = { sand: 'areia', ice: 'gelo', thin: 'gelofino', belt: 'esteira',
   };
 const d2 = (a, b) => Math.hypot(a[0] - b[0], (a[1] - b[1]) * 2, a[2] - b[2]);
 
-// Pontos da pista onde há peças: [{ id, p: [x,y,z], r }]
+// Pontos da pista onde há peças: [{ id, p: [x,y,z], r }]; r 0 é piso, sem um lugar só para marcar
 export function locais(c) {
   const l = [],
     poe = (id, x, y, z, r) => id && l.push({ id, p: [x, y, z], r });
@@ -58,7 +58,7 @@ export function locais(c) {
     const v = c.mesh[k]?.pos || [];
     for (let i = 0; i < v.length; i += 3) {
       const p = [v[i], v[i + 1], v[i + 2]];
-      if (!l.some(q => q.id === id && d2(q.p, p) < 2)) poe(id, ...p, 1);
+      if (!l.some(q => q.id === id && d2(q.p, p) < 2)) poe(id, ...p, 0);
     }
   }
   for (const q of c.teles) if (!q.peca) poe('tubo', ...q.from, 0.6);
@@ -80,7 +80,7 @@ export function locais(c) {
         g[1] < w.y1 &&
         !l.some(q => q.id === 'vento' && d2(q.p, g) < 2)
       )
-        poe('vento', ...g, 1);
+        poe('vento', ...g, 0);
   return l;
 }
 // Metros de rota até o copo e o trecho da linha-guia mais perto de p
@@ -103,7 +103,7 @@ export function adiante(c, l, p, serve, max = 9) {
     md = max;
   for (const q of l) {
     const d = d2(q.p, p) - q.r;
-    if (d >= md || !serve(q.id) || (naRota(c, q.p).rem > eu + 0.8 && d > 1)) continue;
+    if (d >= md || !serve(q) || (naRota(c, q.p).rem > eu + 0.8 && d > 1)) continue;
     m = q;
     md = d;
   }

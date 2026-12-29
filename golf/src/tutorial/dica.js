@@ -39,17 +39,22 @@ export function* procura(c, me, T) {
   const b = newBall(de);
   b.surf = s;
   shoot(b, m.a, m.w, k);
-  let p = null;
+  const peca = q =>
+    c.bodies.some(o => (o.move || o.peca) && Math.hypot(o.pos[0] - q[0], o.pos[2] - q[2]) < Math.max(...(o.half || [o.r])) + 0.8);
+  let p = null,
+    chao = [...b.p];
   for (let t = T + 2, i = 0; i < 1400 && !b.holed && !b.oob; i++) {
     t += DT;
     w.setTime(t);
     w.step(b);
-    const d = Math.hypot(b.p[0] - de[0], b.p[2] - de[2]);
-    if (d > 0.9 && b.ev === 'wall' && b.hit > 0.8) return { a: m.a, w: m.w, p: [...b.p], tabela: true, hora: m.hora };
-    if (!p && (d > 4.5 || b.rest)) p = [...b.p];
-    if (b.rest || d > 12) break;
+    if (b.ground) chao = [...b.p];
+    const d = Math.hypot(b.p[0] - de[0], b.p[2] - de[2]),
+      bate = d > 0.9 && b.ev === 'wall' && b.hit > 0.8;
+    if (bate && !peca(b.p)) return { a: m.a, w: m.w, p: [...b.p], tabela: true, hora: m.hora };
+    if (!p && (bate || d > 4.5 || b.tele)) p = chao;
+    if (bate || b.rest || b.tele || d > 12) break;
   }
-  return { a: m.a, w: m.w, p: p || [...b.p], tabela: false, hora: m.hora };
+  return { a: m.a, w: m.w, p: p || chao, tabela: false, hora: m.hora };
 }
 export const textoDica = d =>
   (d.tabela ? `Dica: bata na mureta marcada, com força ${nomeForca(d.w)}.` : `Dica: mire no ponto marcado, com força ${nomeForca(d.w)}.`) +

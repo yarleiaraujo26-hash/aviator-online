@@ -135,6 +135,7 @@ export function quadro(dt) {
   if (m.mode === 'sorte') return;
   const calma = livre && !ctl.ocupado && !ctl.giro;
   s.t = calma ? s.t + dt : 0;
+  if (cartao && !P.set.dicas) fecha();
   if (cartao) {
     cartao.e.classList.toggle('some', !calma);
     if (cartao.dica) marca(cartao.alvo);
@@ -243,7 +244,7 @@ function escolhe(m) {
     p = me.ball.p;
   if (dicaDoBuraco(m)) return;
   s.locais ||= locais(c);
-  const q = adiante(c, s.locais, p, id => !sabe(id));
+  const q = adiante(c, s.locais, p, q => !sabe(q.id) && naTela(q.p));
   if (q) return mostra(q.id, q);
   if (s.licoes > 1) return;
   const r = naRota(c, p),
@@ -306,10 +307,10 @@ function fecha() {
 function marca(q) {
   const e = cartao.anel,
     st = ctl.stage;
-  if (!q) return;
+  if (!q?.r) return;
   const o = st.project(q.p),
     r = Math.min(170, raioPx(q.p, q.r)),
-    ok = o.ok && o.x > 0 && o.x < innerWidth && o.y > 0 && o.y < innerHeight;
+    ok = naTela(q.p);
   e.hidden = !ok;
   e.classList.toggle('dica', !!cartao.dica);
   if (!ok) return;
@@ -326,6 +327,10 @@ function marcaForca(w) {
 }
 
 // ---------- lugar do texto: perto da bola, sem cobrir bola, puxada, caminho, buraco nem placar ----------
+const naTela = p => {
+  const o = ctl.stage.project(p);
+  return o.ok && o.x > 0 && o.x < innerWidth && o.y > 0 && o.y < innerHeight;
+};
 const raioPx = (p, r) => {
   const c = ctl.stage.cam,
     v = ctl.stage.vetor.set(p[0], p[1], p[2]);
@@ -355,32 +360,39 @@ function acomoda(e, m, dt) {
         bolas.push([o.x, o.y, Math.min(260, raioPx(q, 1.5))]);
     }
   }
-  if (cartao?.alvo) {
+  if (cartao?.alvo?.r) {
     const o = st.project(cartao.alvo.p);
     if (o.ok) bolas.push([o.x, o.y, Math.min(170, raioPx(cartao.alvo.p, cartao.alvo.r)) + 8]);
   }
   const cx = [
     ...ui.querySelectorAll('.hud .pl > div,.hud .inf,.hud .rt,.hud .tac,.hud .say,#seta > div,#toast > div,#big small,#hint > div'),
   ].map(o => o.getBoundingClientRect());
+  let folga = 1;
   const cabe = (x, y) =>
     x >= 12 &&
     y >= 12 &&
     x + w <= innerWidth - 12 &&
     y + h <= innerHeight - 12 &&
     !cx.some(r => r.width && x < r.right + 8 && x + w > r.left - 8 && y < r.bottom + 8 && y + h > r.top - 8) &&
-    !bolas.some(([bx, by, r]) => Math.hypot(Math.max(x - bx, 0, bx - x - w), Math.max(y - by, 0, by - y - h)) < r);
+    !bolas.some(([bx, by, r]) => Math.hypot(Math.max(x - bx, 0, bx - x - w), Math.max(y - by, 0, by - y - h)) < r * folga);
+  if (s.pos) folga = s.folga;
   if (!s.pos || !cabe(...s.pos)) {
     let nota = 1e9;
     s.pos = null;
-    for (let y = innerHeight - 24 - h; y > 12; y -= 26)
-      for (let k = 0; k * 34 < innerWidth / 2; k++)
-        for (const x of [innerWidth / 2 - w / 2 + k * 34, innerWidth / 2 - w / 2 - k * 34]) {
-          const n = Math.hypot(x + w / 2 - b.x, y + h / 2 - b.y - puxa - h / 2) + (y < b.y ? 90 : 0);
-          if (n < nota && cabe(x, y)) {
-            nota = n;
-            s.pos = [x, y];
+    // tela apertada: chega mais perto, mas nunca em cima
+    for (folga of [1, 0.8, 0.6]) {
+      if (s.pos) break;
+      s.folga = folga;
+      for (let y = innerHeight - 14 - h; y > 12; y -= 26)
+        for (let k = 0; k * 34 < innerWidth / 2; k++)
+          for (const x of [innerWidth / 2 - w / 2 + k * 34, innerWidth / 2 - w / 2 - k * 34]) {
+            const n = Math.hypot(x + w / 2 - b.x, y + h / 2 - b.y - puxa - h / 2) + (y < b.y ? 90 : 0);
+            if (n < nota && cabe(x, y)) {
+              nota = n;
+              s.pos = [x, y];
+            }
           }
-        }
+    }
   }
   e.classList.toggle('sem-lugar', !s.pos);
   if (s.pos) {

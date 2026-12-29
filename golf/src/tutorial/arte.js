@@ -17,6 +17,9 @@ export const MAO = `<svg class="mao" viewBox="-14 -4 44 50" aria-hidden="true"><
 
 export const ARTE = {
   // ----- controles -----
+  bater: svg(
+    `${chao()}<path d="M27 36V17M20 23l7-9 7 9" fill="none" stroke="#ffd23f" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M27 38v12" stroke="#ffd23f" stroke-width="5"/>${bola(27, 34)}<g transform="translate(28 45) scale(.42)"><path d="M-4 3.5a4 4 0 0 1 8 0V17l13.500 3.200q6 1.600 5.200 7.600L21 38H0L-10.500 27q1-6 6.500-3.200z" fill="#fff" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/></g>`,
+  ),
   forca: svg(
     `${chao()}${bola(20, 18)}<path d="M20 27v20" stroke="#ffd23f" stroke-width="5" stroke-linecap="round"/><circle cx="20" cy="48" r="5" fill="#ff8a1f" stroke="${INK}" stroke-width="2.400"/><rect x="40" y="9" width="14" height="46" rx="5" fill="${INK}"/><path d="M43 40h8v9q0 3-3 3h-2q-3 0-3-3z" fill="#3fd07c"/><path d="M43 26h8v12h-8z" fill="#ffc928"/><path d="M43 18h8v6h-8z" fill="#ff4a3d"/>`,
   ),

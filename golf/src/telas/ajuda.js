@@ -20,7 +20,7 @@ const ficha = (arte, nome, texto) => `<div>${arte}<div><h3>${nome}</h3>${texto}<
 let volta = 'close';
 const ABAS = {
   controles: () =>
-    `<div class="pecas dois">${ficha(I.ball, 'Bater', (frase('mirar') || frase('mirar', 'mouse')) + '.')}${[
+    `<div class="pecas dois">${ficha(ARTE.bater, 'Bater', (frase('mirar') || frase('mirar', 'mouse')) + '.')}${[
       'forca',
       'fino',
       'cancelar',
