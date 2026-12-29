@@ -92,3 +92,5 @@ Contas em `src/progresso/` (sem tela) e `src/meta.js`; o catálogo de visuais é
 - Animação nova consulta `calmo()`, que junta o sistema e a opção do jogo; no CSS, `.calmo`. Cena nova que toma a tela entra em `Cena.pula()`, e assim teclado, controle e toque pulam.
 - Ajuste novo: valor padrão em `meta.js` e uma linha com `opcoes()` ou `barraDe()` na aba certa de `ajustes.js`.
 - Fonte em px cresce com a opção de texto. Confira em 1024x600 no tamanho Maior.
+
+Celular: os ajustes de tela pequena ficam todos em `src/celular.css` (em pé até 600 px de largura, deitado até 480 px de altura). Confira tela nova em 390x844 e 844x390.
