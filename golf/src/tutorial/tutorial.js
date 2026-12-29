@@ -68,7 +68,8 @@ act.tutorial = () => {
   sessao = { tacadas: 0, vezes: {}, placar: 0 };
   rodape();
   limpa();
-  if (G.scr === 'game' && G.match?.phase === 'play' && !G.match.me.done) {
+  // só o treino já embocado troca de buraco: trocar no meio de uma partida jogaria fora a entrada paga
+  if (G.scr === 'game' && !(G.match.solo && G.match.me.done)) {
     if (s) s = novo(G.match);
     drop('modal');
   } else act.train(FACEIS[0]);
