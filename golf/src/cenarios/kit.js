@@ -4,6 +4,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { pintado, agua } from '../visual/materiais.js';
 import { manchas } from '../visual/efeitos.js';
 import { uniAr, NEVOA } from '../visual/luz.js';
+import { soSombra } from '../visual/enxuga.js';
 import { ruido, canvasTex } from '../visual/texturas.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
@@ -123,43 +124,49 @@ export function criaCtx(e, t) {
     if (!lista.length) return [];
     const m = material || mat.pintado(),
       perto = sombra && q ? lista.filter(p => dist(p.x, p.z) < raioSombra) : [],
-      longe = perto.length ? lista.filter(p => !perto.includes(p)) : lista,
-      feitos = [];
-    for (const [l, s] of [
-      [perto, true],
-      [longe, false],
-    ]) {
-      if (!l.length) continue;
-      const o = new THREE.InstancedMesh(g, m, l.length);
-      l.forEach((p, i) => {
-        const k = p.escala ?? 1;
-        M.compose(
-          V(p.x, p.y ?? altura(p.x, p.z), p.z),
-          Q.setFromEuler(E.set(p.rx || 0, p.giro || 0, p.rz || 0, 'YXZ')),
-          Array.isArray(k) ? V(...k) : V(k, k, k),
-        );
-        o.setMatrixAt(i, M);
-        if (p.cor !== undefined) o.setColorAt(i, C.set(p.cor));
-      });
-      o.castShadow = s;
-      o.receiveShadow = true;
-      o.computeBoundingSphere();
-      grupo.add(o);
-      feitos.push(o);
-    }
+      // quem projeta sombra vem primeiro: o mapa de sombra desenha só o começo da mesma malha
+      l = perto.length ? [...perto, ...lista.filter(p => !perto.includes(p))] : lista,
+      o = new THREE.InstancedMesh(g, m, l.length);
+    l.forEach((p, i) => {
+      const k = p.escala ?? 1;
+      M.compose(
+        V(p.x, p.y ?? altura(p.x, p.z), p.z),
+        Q.setFromEuler(E.set(p.rx || 0, p.giro || 0, p.rz || 0, 'YXZ')),
+        Array.isArray(k) ? V(...k) : V(k, k, k),
+      );
+      o.setMatrixAt(i, M);
+      if (p.cor !== undefined) o.setColorAt(i, C.set(p.cor));
+    });
+    o.castShadow = perto.length > 0;
+    o.receiveShadow = true;
+    o.computeBoundingSphere();
+    o.userData.fixa = true; // não se mexe: visual/enxuga.js pode juntar ou podar
+    if (o.castShadow) soSombra(o, perto.length);
+    grupo.add(o);
     // sem mapa de sombra (nível Leve), uma mancha macia prende o objeto ao chão
     if (mancha && !mar) {
-      const pt = q ? lista.filter(p => dist(p.x, p.z) < 9) : lista.filter(p => dist(p.x, p.z) < 22),
-        o = manchas(Math.max(1, pt.length));
-      pt.forEach((p, i) => {
+      for (const p of lista) {
+        if (dist(p.x, p.z) >= (q ? 9 : 22)) continue;
         const k = (Array.isArray(p.escala) ? p.escala[0] : (p.escala ?? 1)) * mancha;
-        o.setMatrixAt(i, M.compose(V(p.x, altura(p.x, p.z) + 0.03, p.z), Q.identity(), V(k, 1, k)));
-        o.setColorAt(i, C.setRGB(q ? 0.4 : 0.6, 0, 0));
-      });
-      o.count = pt.length;
-      if (pt.length) grupo.add(o);
+        sombrinhas.push(M.compose(V(p.x, altura(p.x, p.z) + 0.03, p.z), Q.identity(), V(k, 1, k)).clone());
+      }
     }
-    return feitos;
+    return [o];
+  };
+  // todas as manchas do buraco numa malha só
+  const sombrinhas = [];
+  ctx.fim = () => {
+    if (!sombrinhas.length) return;
+    const o = manchas(sombrinhas.length);
+    C.setRGB(q ? 0.4 : 0.6, 0, 0);
+    sombrinhas.forEach((m, i) => {
+      o.setMatrixAt(i, m);
+      o.setColorAt(i, C);
+    });
+    o.count = sombrinhas.length;
+    o.computeBoundingSphere();
+    o.userData.fixa = true;
+    grupo.add(o);
   };
   // Sorteia n posições em volta da pista, sem encostar nela. min: distância mínima; alcance: até onde vai; perto: 0 a 1, concentra junto à pista
   ctx.sorteia = (n, { min = 2, alcance = 42, escala = [1, 1], afunda = 0.12, y, varia = 0.25, inclina = 0 } = {}) => {

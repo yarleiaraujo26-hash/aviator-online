@@ -38,8 +38,57 @@ function tinta(g, hex) {
   g.deleteAttribute('uv');
   return g;
 }
+// Caixa de quinas chanfradas com sombreado suave: parece arredondada e tem 44 triângulos, contra 300 da RoundedBox.
+function chanfro(w, h, d, r) {
+  const pos = [],
+    nor = [],
+    H = [w / 2, h / 2, d / 2],
+    // canto do lado s, visto da face do eixo e
+    v = (s, e) => {
+      for (let i = 0; i < 3; i++) {
+        pos.push(s[i] * (H[i] - (i === e ? 0 : r)));
+        nor.push(i === e ? s[i] : 0);
+      }
+    },
+    // o sentido de cada triângulo sai do lado para onde ele deve olhar
+    tri = (a, b, c) => {
+      const p = [a, b, c].map(([s, e]) => s.map((k, i) => k * (H[i] - (i === e ? 0 : r)))),
+        o = [0, 1, 2].map(i => a[0][i] + b[0][i] + c[0][i]),
+        u = [0, 1, 2].map(i => p[1][i] - p[0][i]),
+        t = [0, 1, 2].map(i => p[2][i] - p[0][i]),
+        k = o[0] * (u[1] * t[2] - u[2] * t[1]) + o[1] * (u[2] * t[0] - u[0] * t[2]) + o[2] * (u[0] * t[1] - u[1] * t[0]);
+      for (const q of k > 0 ? [a, b, c] : [a, c, b]) v(...q);
+    };
+  for (let e = 0; e < 3; e++) {
+    const f = (e + 1) % 3,
+      g = (e + 2) % 3,
+      s = (x, y, z) => {
+        const q = [0, 0, 0];
+        q[e] = x;
+        q[f] = y;
+        q[g] = z;
+        return q;
+      };
+    for (const x of [-1, 1]) {
+      tri([s(x, -1, -1), e], [s(x, 1, -1), e], [s(x, 1, 1), e]);
+      tri([s(x, -1, -1), e], [s(x, 1, 1), e], [s(x, -1, 1), e]);
+      // quina entre a face e e a face f, ao longo de g
+      for (const y of [-1, 1]) {
+        tri([s(x, y, -1), e], [s(x, y, 1), e], [s(x, y, 1), f]);
+        tri([s(x, y, -1), e], [s(x, y, 1), f], [s(x, y, -1), f]);
+        if (!e) for (const z of [-1, 1]) tri([s(x, y, z), 0], [s(x, y, z), 1], [s(x, y, z), 2]);
+      }
+    }
+  }
+  const G = new THREE.BufferGeometry();
+  G.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  G.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  return G;
+}
+// No Leve a quina é viva: 12 triângulos.
+let LEVE = false;
 const cx = (w, h, d, x, y, z, hex, r = 0.03) =>
-  tinta(new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w * 0.4, h * 0.4, d * 0.4)).translate(x, y, z), hex);
+  tinta((LEVE ? new THREE.BoxGeometry(w, h, d) : chanfro(w, h, d, Math.min(r, w * 0.4, h * 0.4, d * 0.4))).translate(x, y, z), hex);
 const cil = (r0, r1, h, x, y, z, hex, n = 20) => tinta(new THREE.CylinderGeometry(r0, r1, h, n).translate(x, y, z), hex);
 const deitado = (r, w, x, y, z, hex, n = 20) => tinta(new THREE.CylinderGeometry(r, r, w, n).rotateZ(Math.PI / 2).translate(x, y, z), hex);
 const anel = (r, t, x, y, z, hex) => tinta(new THREE.TorusGeometry(r, t, 10, 36).rotateX(Math.PI / 2).translate(x, y, z), hex);
@@ -58,6 +107,7 @@ const guardadas = {};
 const tex = (k, w, h, f) => (guardadas[k] ||= Object.assign(textura(w, h, f), { fica: true }));
 
 export function desenhaPecas(stage, W, course) {
+  LEVE = !stage.quality;
   const L = stage.look,
     pintado = padrao(stage, { vertexColors: true, roughness: 0.62, side: THREE.DoubleSide }),
     ball = () => course.viewer?.ball,
@@ -142,11 +192,7 @@ const DESENHO = {
     }
     c.malha(bar, M);
     const m = luz(0x2fd07a);
-    for (const s of [-1, 1]) {
-      const o = new THREE.Mesh(new THREE.SphereGeometry(0.09, 14, 10), m);
-      o.position.set(s * x, 1.07, 0);
-      G.add(o);
-    }
+    G.add(new THREE.Mesh(mergeGeometries([-1, 1].map(s => new THREE.SphereGeometry(0.09, 12, 8).translate(s * x, 1.07, 0))), m));
     c.anima((dt, T) => {
       // amarelo quando falta menos de 0,6 s para fechar
       const a = d.k(T) > 0.5,
@@ -335,7 +381,7 @@ const DESENHO = {
     const G = c.grupo(d),
       R = d.w / 2 + 0.26,
       alt = 1.32,
-      m = padrao(c.stage, { vertexColors: true, roughness: 0.7, side: THREE.DoubleSide, transparent: true }),
+      m = padrao(c.stage, { vertexColors: true, roughness: 0.7, side: THREE.DoubleSide, transparent: true, forceSinglePass: true }),
       n = Math.max(2, Math.round(d.L / 0.7)),
       g = [];
     // abóbada em gomos de duas cores
@@ -788,8 +834,8 @@ function entre(o, a, b) {
 function moedas(c) {
   const L = c.course.coinList,
     g = mergeGeometries([
-      tinta(new THREE.CylinderGeometry(0.2, 0.2, 0.055, 26).rotateX(Math.PI / 2), 0xffc21f),
-      tinta(new THREE.TorusGeometry(0.19, 0.03, 8, 26), 0xffe17a),
+      tinta(new THREE.CylinderGeometry(0.2, 0.2, 0.055, LEVE ? 14 : 22).rotateX(Math.PI / 2), 0xffc21f),
+      tinta(new THREE.TorusGeometry(0.19, 0.03, LEVE ? 4 : 5, LEVE ? 14 : 22), 0xffe17a),
       cx(0.07, 0.17, 0.075, 0, 0, 0, 0xfff0b0, 0.02),
     ]),
     m = new THREE.InstancedMesh(

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { mergeVertices, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { BALL_R, CUP_R, SURF } from './course.js';
 import { pose } from './physics.js';
@@ -8,6 +8,7 @@ import { canvasTex, semente as rng, mapaBordas, ruido } from './visual/texturas.
 import * as MAT from './visual/materiais.js';
 import { Efeitos, Fitas, Contato, Marcas } from './visual/efeitos.js';
 import { Pos } from './visual/pos.js';
+import { Enxuga } from './visual/enxuga.js';
 import { CENARIOS, LOOK } from './cenarios/index.js';
 import { criaCtx, geo as GEO } from './cenarios/kit.js';
 import { Camera } from './camera.js';
@@ -132,7 +133,7 @@ export class Stage {
     this.scene.add(this.sun, this.sun.target, this.hemi);
     const cor = () => ({ value: new THREE.Color() });
     this.ceu = { a: cor(), m: cor(), b: cor(), chao: cor(), nuvem: cor(), quanto: { value: 0.5 } };
-    this.sky = new THREE.Mesh(new THREE.SphereGeometry(300, 24, 16), MAT.ceu(this));
+    this.sky = new THREE.Mesh(new THREE.SphereGeometry(300, 16, 10), MAT.ceu(this));
     this.sky.renderOrder = 5; // desenhado por último entre os opacos: só pinta onde sobrou céu
     this.look = LOOK.bosque;
     this.bordas = {};
@@ -306,7 +307,10 @@ export class Stage {
     this._decor(W, course, L);
     const t = this._land(W, course, L, R);
     this._fiapos(W, course, L, R);
-    CENARIOS[tema].montar(criaCtx(this, { W, course, look: L, R, mar: this.mar, ...t }));
+    const ctx = criaCtx(this, { W, course, look: L, R, mar: this.mar, ...t });
+    CENARIOS[tema].montar(ctx);
+    ctx.fim();
+    this.enxuga = new Enxuga(W, this.quality);
     this.marcas.limpa();
     this.clearFx();
   }
@@ -328,13 +332,19 @@ export class Stage {
       g.fillRect(0, 0, w, h);
     }));
     fundo.fica = true;
+    // parede e fundo do copo na mesma malha; o fundo usa só a ponta escura da textura
+    const base = new THREE.CircleGeometry(CUP_R, 40).rotateX(Math.PI / 2).translate(0, -0.24, 0);
+    base.attributes.uv.array.fill(0);
     poe(
-      new THREE.CylinderGeometry(CUP_R, CUP_R, 0.5, 40, 1, true),
+      mergeGeometries([new THREE.CylinderGeometry(CUP_R, CUP_R, 0.5, 40, 1, true), base]),
       new THREE.MeshBasicMaterial({ map: fundo, side: THREE.BackSide }),
       -0.25,
     );
-    poe(new THREE.CircleGeometry(CUP_R, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x080d0a }), -0.49);
-    poe(new THREE.TorusGeometry(CUP_R + 0.012, 0.016, 8, 48).rotateX(Math.PI / 2), this._std(0xffffff, { roughness: 0.3 }), 0.004);
+    poe(
+      new THREE.TorusGeometry(CUP_R + 0.012, 0.016, ...(this.quality ? [6, 40] : [4, 28])).rotateX(Math.PI / 2),
+      this._std(0xffffff, { roughness: 0.3 }),
+      0.004,
+    );
     const f = (this.flag = new THREE.Group());
     f.position.set(...c);
     const cor = this.look.bandeira,
@@ -390,7 +400,12 @@ export class Stage {
     cl.castShadow = true;
     cl.userData.p = fg.attributes.position.array.slice();
     f.add(cl);
-    poe(new THREE.SphereGeometry(0.062, 16, 12), this._std(0xffc83d, { roughness: 0.25, reflexo: 0.6 }), 2.28, f).castShadow = true;
+    poe(
+      new THREE.SphereGeometry(0.062, ...(this.quality ? [16, 12] : [8, 6])),
+      this._std(0xffc83d, { roughness: 0.25, reflexo: 0.6 }),
+      2.28,
+      f,
+    ).castShadow = true;
     W.add(f);
     this.flagY = 0;
   }
@@ -629,7 +644,13 @@ export class Stage {
       } else {
         g =
           b.kind === 'box'
-            ? new RoundedBoxGeometry(b.half[0] * 2, b.half[1] * 2, b.half[2] * 2, 2, Math.min(0.06, ...b.half.map(h => h * 0.6)))
+            ? new RoundedBoxGeometry(
+                b.half[0] * 2,
+                b.half[1] * 2,
+                b.half[2] * 2,
+                this.quality > 1 ? 2 : 1,
+                Math.min(0.06, ...b.half.map(h => h * 0.6)),
+              )
             : new THREE.CylinderGeometry(b.r, b.r * (b.look === 'stone' ? 1.05 : 1), b.hh * 2, b.look === 'stone' ? 9 : 28);
         o = new THREE.Mesh(g, (cache[b.look] ||= (mats[b.look] || mats.wood)()));
       }
@@ -794,13 +815,38 @@ export class Stage {
       cz = (b.z0 + b.z1) / 2,
       sea = this.mar,
       y0 = c.killY + 0.12;
+    // pontos em blocos de 8 com centro e raio: o bloco que não pode ganhar é pulado inteiro
+    const nb = Math.ceil(fp.length / 8),
+      bl = new Float64Array(nb * 3),
+      px = Float64Array.from(fp, p => p[0]),
+      pz = Float64Array.from(fp, p => p[1]);
+    for (let i = 0; i < nb; i++) {
+      const l = fp.slice(i * 8, i * 8 + 8),
+        X = l.reduce((a, p) => a + p[0], 0) / l.length,
+        Z = l.reduce((a, p) => a + p[1], 0) / l.length;
+      bl.set([X, Z, Math.max(...l.map(p => Math.hypot(p[0] - X, p[1] - Z))) + 1e-6], i * 3);
+    }
+    let perto = 0; // o último bloco vencedor costuma vencer de novo
     const dist = (x, z) => {
-      let m = 1e9;
-      for (const p of fp) {
-        const d = (p[0] - x) ** 2 + (p[1] - z) ** 2;
-        if (d < m) m = d;
+      let m = 1e18,
+        r = 1e9;
+      for (let k = -1; k < nb; k++) {
+        const i = k < 0 ? perto : k;
+        if (k === perto) continue;
+        const dx = bl[i * 3] - x,
+          dz = bl[i * 3 + 1] - z,
+          lim = r + bl[i * 3 + 2];
+        if (dx * dx + dz * dz > lim * lim) continue;
+        for (let j = i * 8, e = Math.min(j + 8, px.length); j < e; j++) {
+          const d = (px[j] - x) ** 2 + (pz[j] - z) ** 2;
+          if (d < m) {
+            m = d;
+            r = Math.sqrt(d);
+            perto = i;
+          }
+        }
       }
-      return Math.sqrt(m);
+      return r;
     };
     const inside = (x, z) => {
       for (const [i, [px, pz]] of fp.entries()) if (Math.abs(px - x) < 0.8 && Math.abs(pz - z) < 0.8) return true;
@@ -816,7 +862,7 @@ export class Stage {
       s.position.set(cx, -7, cz);
       W.add(s);
     } else if (L.chao !== 'nenhum') {
-      const N = [48, 84, 110][this.quality],
+      const N = [46, 84, 110][this.quality],
         g = new THREE.PlaneGeometry(230, 230, N, N).rotateX(-Math.PI / 2),
         p = g.attributes.position,
         col = new Float32Array(p.count * 3),
@@ -899,7 +945,12 @@ export class Stage {
         metal ? 0.35 : 0.035,
         metal ? 0.9 : 0.55,
       );
-    const o = new THREE.Mesh((this._bg ||= new THREE.SphereGeometry(BALL_R, 32, 24)), m);
+    const o = new THREE.Mesh(
+      ghost || !this.quality
+        ? (this._bg2 ||= new THREE.SphereGeometry(BALL_R, 20, 14))
+        : (this._bg ||= new THREE.SphereGeometry(BALL_R, 32, 24)),
+      m,
+    );
     o.castShadow = true;
     this.scene.add(o);
     const e = { o, tag: null, fita: [], color, v: 0 };
@@ -1108,6 +1159,7 @@ export class Stage {
       }
     this.camera.posiciona(dt, T);
     this._sombra();
+    this.enxuga?.passo(this.cam, this.solDir || UP);
     // brilho e clarão da bola em alta velocidade
     for (const e of this.balls.values())
       if (e.o.visible && e.trail && e.v > 6.5)

@@ -5,7 +5,7 @@ const thumbs = {};
 if (fs.existsSync('assets'))
   for (const f of fs.readdirSync('assets'))
     if (/^\d+\.jpg$/.test(f)) thumbs[parseInt(f)] = 'data:image/jpeg;base64,' + fs.readFileSync('assets/' + f).toString('base64');
-const o = { bundle: true, minify: true, write: false, target: 'es2022', loader: { '.woff2': 'dataurl' }, legalComments: 'none' };
+const o = { bundle: true, minify: !process.env.LEGIVEL, write: false, target: 'es2022', loader: { '.woff2': 'dataurl' }, legalComments: 'none' };
 // o sintetizador vai também como texto, para o jogo abrir um Worker sem precisar de outro arquivo
 const som = (await build({ ...o, entryPoints: ['src/som/oficina.js'], format: 'iife' })).outputFiles[0].text;
 const js = (

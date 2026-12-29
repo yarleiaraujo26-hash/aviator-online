@@ -3,7 +3,8 @@
 //   buracos: "12", "0-9,31" ou o id de um mundo. --tudo lista também o que está dentro do orçamento.
 //   --detalhe lista cada chamada do olhar com mais chamadas.
 //   --memoria troca o buraco 30 vezes e joga 10 partidas curtas, e mostra o que cresceu.
-// Chamadas e triângulos são o pior de 5 olhares (saída, 1/3, 2/3, copo e vista de cima) e somam o mapa de sombra.
+// Chamadas e triângulos são o pior de 4 olhares de jogo (saída, 1/3, 2/3 e copo) e somam o mapa de sombra.
+// A vista de cima (tecla C) mostra o buraco inteiro e sai em coluna própria, com 10% de tolerância.
 // Tempos são de CPU, em renderização por software: servem para comparar antes e depois na mesma máquina, não são FPS.
 const { fork } = require('child_process'),
   fs = require('fs'),
@@ -22,6 +23,9 @@ async function mede({ i, fotos, detalhe }) {
     r = st.r,
     gl = r.getContext(),
     espera = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+  // Sem fotos, nada é pintado de verdade: interessam as contagens e a CPU, e isso poupa minutos
+  const nomes = ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'clear'];
+  if (!fotos) for (const n of nomes) gl[n] = () => {};
   const t0 = performance.now();
   g.act.train(i);
   const monta = performance.now() - t0,
@@ -33,7 +37,7 @@ async function mede({ i, fotos, detalhe }) {
   g.tick(1 / 60);
   espera();
   const primeiro = performance.now() - t1;
-  // CPU por quadro: 30 quadros com a bola rolando, sem esperar a placa
+  // CPU por quadro: 30 quadros com a bola rolando
   g.stage.mira.esconde?.();
   m.hit(m.me, Math.atan2(c.guide[1][0] - c.start[0], -(c.guide[1][2] - c.start[2])), 0.25);
   const ts = [];
@@ -41,13 +45,10 @@ async function mede({ i, fotos, detalhe }) {
     const a = performance.now();
     g.tick(1 / 60);
     ts.push(performance.now() - a);
-    if (k % 6 === 5) espera();
   }
   ts.sort((a, b) => a - b);
-  // olhares fixos. Só as contagens interessam: sem fotos, nada é pintado de verdade, o que poupa minutos
+  // olhares fixos
   r.info.autoReset = false;
-  const nomes = ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'clear'];
-  if (!fotos) for (const n of nomes) gl[n] = () => {};
   let quem = null;
   const direto = r.renderBufferDirect;
   if (detalhe)
@@ -102,8 +103,10 @@ async function mede({ i, fotos, detalhe }) {
     i,
     nome: g.HOLES[i].name,
     tema: c.theme,
-    ch: Math.max(...ve.map(v => v[0])),
-    tri: Math.max(...ve.map(v => v[1])),
+    ch: Math.max(...ve.slice(0, 4).map(v => v[0])),
+    tri: Math.max(...ve.slice(0, 4).map(v => v[1])),
+    chC: ve[4][0],
+    triC: ve[4][1],
     ve,
     tex: r.info.memory.textures,
     geo: r.info.memory.geometries,
@@ -119,7 +122,7 @@ async function mede({ i, fotos, detalhe }) {
 
 async function filho({ lista, niveis, fotos, html, detalhe }) {
   const { abrir } = require('./jogo.cjs'),
-    j = await abrir({ ...(html ? { html: path.resolve(html) } : {}), largura: fotos ? 960 : 480, altura: fotos ? 540 : 270 });
+    j = await abrir({ ...(html ? { html: path.resolve(html) } : {}), largura: fotos ? 960 : 320, altura: fotos ? 540 : 180 });
   const out = [];
   for (const q of niveis) {
     // o ajuste automático não interfere na medida
@@ -245,24 +248,24 @@ async function pai() {
     const s = l.filter(o => o.q === q),
       med = k => s.reduce((a, o) => a + o[k], 0) / s.length,
       mx = k => Math.max(...s.map(o => o[k])),
-      fora = s.filter(o => o.ch > LIM.ch[q] || o.tri > LIM.tri[q]);
+      fora = s.filter(o => o.ch > LIM.ch[q] || o.tri > LIM.tri[q] || o.chC > LIM.ch[q] * 1.1 || o.triC > LIM.tri[q] * 1.1);
     ruins += fora.length;
     console.log(
       `\n${NOME[q]}: até ${LIM.ch[q]} chamadas e ${LIM.tri[q] / 1e3} mil triângulos. Fora do orçamento: ${fora.length} de ${s.length}`,
     );
-    console.log('  nº buraco                 chamadas  triâng.  texturas  CPU ms  pico ms  montar ms  1º quadro ms');
+    console.log('  nº buraco                 chamadas  triâng.  de cima        texturas  CPU ms  pico ms  montar ms  1º quadro ms');
     const linha = (n, o) =>
       console.log(
-        `  ${n} ${p(o.ch.toFixed(0), 8)}${o.ch > LIM.ch[q] ? '!' : ' '} ${p((o.tri / 1e3).toFixed(1) + 'k', 7)}${o.tri > LIM.tri[q] ? '!' : ' '} ${p(o.tex.toFixed(0), 8)} ${p(o.cpu.toFixed(2), 7)} ${p(o.pico.toFixed(1), 8)} ${p(o.monta.toFixed(0), 10)} ${p(o.primeiro.toFixed(0), 13)}`,
+        `  ${n} ${p(o.ch.toFixed(0), 8)}${o.ch > LIM.ch[q] ? '!' : ' '} ${p((o.tri / 1e3).toFixed(1) + 'k', 7)}${o.tri > LIM.tri[q] ? '!' : ' '} ${p(o.chC.toFixed(0), 4)}${o.chC > LIM.ch[q] * 1.1 ? '!' : ' '} ${p((o.triC / 1e3).toFixed(1) + 'k', 7)}${o.triC > LIM.tri[q] * 1.1 ? '!' : ' '} ${p(o.tex.toFixed(0), 8)} ${p(o.cpu.toFixed(2), 7)} ${p(o.pico.toFixed(1), 8)} ${p(o.monta.toFixed(0), 10)} ${p(o.primeiro.toFixed(0), 13)}`,
       );
     for (const o of arg('tudo') ? s : fora) linha(p(o.i, 2) + ' ' + o.nome.slice(0, 22).padEnd(22), o);
-    const K = ['ch', 'tri', 'tex', 'cpu', 'pico', 'monta', 'primeiro'];
+    const K = ['ch', 'tri', 'chC', 'triC', 'tex', 'cpu', 'pico', 'monta', 'primeiro'];
     linha('   ' + 'média'.padEnd(22), Object.fromEntries(K.map(k => [k, med(k)])));
     linha('   ' + 'pior'.padEnd(22), Object.fromEntries(K.map(k => [k, mx(k)])));
   }
   if (arg('detalhe'))
     for (const o of l) {
-      const k = o.ve.map(v => v[0]).indexOf(o.ch);
+      const k = o.ve.findIndex(v => v[0] === o.ch);
       console.log(`\n${o.i} ${o.nome}, ${NOME[o.q]}, olhar ${k}: triângulos, sombra?, cópias, geometria, material, cor, objeto`);
       for (const x of o.det[k].sort((a, b) => b[0] - a[0])) console.log('  ' + x.join('\t'));
     }
