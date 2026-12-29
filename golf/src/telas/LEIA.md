@@ -1,6 +1,6 @@
 # Telas do Tacada Real
 
-`base.js` tem as peças comuns. As telas ficam em `inicio.js`, `partida.js`, `amigos.js` (salas online), `colecao.js` e `premios.js`. Os ajustes ficam em `ajustes.js`; teclado, controle, toque e leitor de tela, em `../acesso/`.
+`base.js` tem as peças comuns. As telas ficam em `inicio.js`, `partida.js`, `amigos.js` (salas online), `colecao.js`, `premios.js` (loja, desafios, sorte e baús), `temporada.js`, `passos.js`, `conquistas.js`, `perfil.js` e `ajuda.js`. Os ajustes ficam em `ajustes.js`; teclado, controle, toque e leitor de tela, em `../acesso/`.
 
 ## Criar uma tela nova
 
@@ -36,9 +36,9 @@ act.liga = aba =>
   });
 ```
 
-- Id `perfil`: registrada, a placa com nome e nível no canto passa a abrir essa tela em vez dos ajustes.
+- Início enxuto: a barra de baixo tem 5 itens. Conquistas abrem pelo perfil (a placa do canto avisa quantas medalhas há para receber) e a Tacada da sorte, pelos desafios. Antes de pôr um sexto item, veja se ele cabe dentro de um que já existe.
 - De outro lugar: `abrirTela('liga', 'antes')`, ou um botão com `data-a="tela" data-v="liga:antes"`.
-- Prêmio extra no resultado final: `extrasFinal.push(({ pos, n, venceu, modo, mundo, online }) => [{ icone: I.star, texto: '+3 estrelas', sub: 'passe da temporada' }])`. A função roda uma vez por partida, antes de salvar, então pode creditar o prêmio nela.
+- Prêmio extra no resultado final: `extrasFinal.push(({ pos, n, venceu, modo, mundo, online }) => [{ icone: I.star, texto: '+3 estrelas', sub: 'para a trilha da temporada' }])`. A função roda uma vez por partida, antes de salvar, então pode creditar o prêmio nela.
 
 ## Peças de base.js
 

@@ -36,31 +36,36 @@ Buracos por partida, duração do relógio, limite de tacadas, pontos da Corrida
 
 ## 3. Como o Tacada Real funciona
 
-- `src/course.js` constrói as pistas: faixas com curvas, rampas, loopings e plataformas viram malha visual e de colisão ao mesmo tempo.
-- `src/physics.js` é a física: 240 passos por segundo, esfera contra triângulos, atrito por superfície, borda do copo, corpos móveis que empurram ou carregam a bola, vento, molas e tubos.
-- `src/holes.js` tem os 25 buracos. Para criar outro, veja a referência do construtor em `PISTAS.md`.
-- `src/bot.js` é o adversário: ele simula dezenas de tacadas na mesma física e escolhe uma, com erro conforme a habilidade.
-- `src/match.js` tem as regras; `src/meta.js`, moedas, tacos e baús; `src/render.js`, o 3D; `src/telas/`, as telas e o HUD (guia em `src/telas/LEIA.md`); `src/acesso/`, teclado, controle, toque e acessibilidade; `src/main.js`, o laço principal.
-- `src/controle.js` cuida de mouse, teclado e espectador; `src/mira.js`, da previsão e do desenho da mira; `src/camera.js`, da câmera.
-- `src/regras.js` tem relógio, pontuação e eliminação. O jogo local usa direto; o servidor usa `../golf-regras.js`, gerado por `node build.mjs` junto com a quantidade e o par dos buracos (`npm test` falha se estiver velho).
-- Salas online: `../golf-salas.js` é o servidor (sala, sorteio, relógio, tacadas e placar), `src/net.js` a conexão, `src/partida-rede.js` a partida e `src/telas/amigos.js` as telas. Cada um simula a própria bola; um dos jogadores, o "motor", simula também os adversários do computador e passa a vez se cair ou esconder a aba.
-- Testes das salas: `test/salas.mjs` (servidor), `test/salas-partida.mjs` (partidas com atraso de rede e quedas) e `node test/salas-tela.cjs [modo]` (2 páginas de navegador, fora do `npm test`).
+Tudo fica em `src/`. A física e as regras rodam também em Node, sem navegador: é o que permite os testes.
 
-Para ajustar a sensação da bola: `G`, `VMAX` e a tabela `FR` em `physics.js`.
+| Parte | Arquivos |
+|---|---|
+| Pistas | `course.js` (construtor), `mundos/*.js` (50 buracos, 10 por mundo), `holes.js` (junta tudo), `pecas.js` (desenho das peças). Referência em `PISTAS.md` |
+| Física | `physics.js`: 240 passos por segundo, esfera contra triângulos, determinística. Sensação da bola: `G`, `VMAX` e a tabela `FR` |
+| Regras | `regras.js` (relógio, pontuação, classificação), `match.js` (partida local). O servidor usa `../golf-regras.js`, gerado por `node build.mjs` com o par de cada buraco |
+| Adversários | `bot.js` (testa tacadas na física real), `rivais.js` (8 personalidades e dificuldade que se ajusta ao jogador) |
+| Comandos | `controle.js` (mouse, teclado, espectador), `mira.js`, `camera.js`, `acesso/` (teclas trocáveis, controle, toque, leitor de tela, contraste) |
+| Imagem | `render.js`, `cenarios/` (guia próprio), `visual/` (materiais, luz, efeitos, catálogo de visuais, nível gráfico automático) |
+| Cena | `cena.js` decide a ordem de sobrevoo (`voo.js`), comemoração (`anima.js`), replay (`jogada.js`, `replay.js`), pódio (`podio.js`) e transições. Tudo se pula com clique ou tecla |
+| Som | `som/`: efeitos, ambiente e música sintetizados na hora. `audio.js` é a porta de entrada |
+| Telas | `telas/` (guia próprio), `tutorial/` (primeira tacada, lições, dica e ajuda) |
+| Progresso | `meta.js` (save, moedas, tacos, baús, desafios), `progresso/` (temporada, conquistas, marcas, primeiros passos) |
+| Online | `net.js`, `partida-rede.js`, `telas/amigos.js` e o servidor `../golf-salas.js` |
 
-## 4. Comandos
+`main.js` só liga essas partes e roda o laço principal.
 
-```
-npm install && npm run build   # dentro de golf/: gera ../public/golf.html
-npm test                       # o robô prova que os 25 buracos são possíveis
-npm start                      # na raiz: abre o servidor em http://localhost:3000 (salas online)
-```
+**Salas online.** O servidor cuida da sala, do sorteio, do relógio, da contagem de tacadas e do placar. Cada um simula a própria bola; um dos jogadores, o "motor", simula também os adversários do computador e passa a vez se cair ou esconder a aba. O servidor recusa tacada fora de hora, tempo impossível, mensagem em excesso e entrada malformada. Ele não refaz a física: quem adultera o próprio jogo ainda consegue mentir que embocou. Serve para jogar entre amigos, não para ranking.
 
-`public/golf.html` é um arquivo único: abre com dois cliques e funciona sem internet, exceto as salas online.
+## 4. Equilíbrio
+
+- `node test/partidas.mjs` joga partidas inteiras entre robôs e mostra tacadas por buraco, tempo, desistência e taxa de vitória.
+- Par: média de tacadas do robô de força média menos 0,2, arredondada. Na dúvida, o par fica no valor mais generoso.
+- Elevador alto precisa de pelo menos 2 s parado em cada ponta; com menos que isso a bola desce de novo antes de dar para mirar.
+- `node test/economia.mjs` simula semanas de jogo de seis perfis e mostra o ritmo de níveis, moedas e baús.
 
 ## 5. O que ainda falta em relação ao original
 
-- O original anuncia mais de 120 pistas; aqui são 25.
-- Passe de temporada, ligas, ranking semanal e pistas de datas comemorativas.
-- Contas e progresso na nuvem: hoje o progresso fica no navegador de cada computador.
-- Procurar adversários reais automaticamente: hoje o online é por código de sala.
+- O original anuncia mais de 120 pistas; aqui são 50.
+- Ligas, ranking semanal e pistas de datas comemorativas.
+- Contas e progresso na nuvem: o progresso fica no navegador de cada aparelho.
+- Procurar adversários reais automaticamente: o online é por código ou link de sala.
