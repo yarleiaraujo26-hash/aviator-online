@@ -210,7 +210,9 @@ function guia(m, dt, livre) {
   caixa.classList.toggle('soltar', !!mira);
   caixa.style.visibility = mira && mira.pw < 0.12 ? 'hidden' : '';
   acomoda(caixa, m, dt);
-  mao.style.display = mira || ctl.giro || meio() === 'teclado' || meio() === 'controle' ? 'none' : '';
+  // no treino de outra pista a pessoa escolheu o que quer: só o texto, sem mão nem mira de exemplo
+  const discreta = m.mode === 'sorte' || (m.solo && !FACEIS.includes(m.holes[m.i]));
+  mao.style.display = discreta || mira || ctl.giro || meio() === 'teclado' || meio() === 'controle' ? 'none' : '';
   if (mao.style.display) return void (s.vista = 0);
   // a força do gesto é a que leva a bola mais longe no caminho certo
   const a = ctl.cam.cs.autoYaw ?? ctl.cam.cs.yaw;
