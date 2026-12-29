@@ -59,6 +59,7 @@ const SAY = ['Boa tacada!', 'Quase!', 'Ops…', 'Que mira!', 'Foi sorte!', 'Bom 
     'Nico',
   ];
 M.load();
+M.outraAba(() => scr === 'home' && !$('#modal') && home());
 const stage = new Stage(cv, P.set.q);
 graficos();
 let match = null,

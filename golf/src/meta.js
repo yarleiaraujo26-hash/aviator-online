@@ -224,6 +224,20 @@ export function load() {
   daNiveis();
   return P;
 }
+// Duas abas abertas: o que uma salvou passa a valer na outra, senão a última a salvar apagaria moedas e prêmios da primeira.
+export function outraAba(f) {
+  addEventListener('storage', e => {
+    if (e.key !== KEY || !e.newValue) return;
+    try {
+      const s = JSON.parse(e.newValue);
+      if (!s || typeof s !== 'object') return;
+      P = arruma(s);
+    } catch {
+      return;
+    }
+    f();
+  });
+}
 export function save() {
   try {
     localStorage.setItem(KEY, JSON.stringify(P));
