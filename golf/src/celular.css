@@ -569,15 +569,30 @@
   .fin {
     grid-template-columns: 1.15fr 1fr;
     min-height: 0;
-    margin-top: -9px;
+    margin-top: -18px;
     margin-bottom: -9px;
   }
   .palc {
     position: sticky;
     top: 0;
     align-self: start;
-    height: 232px;
+    height: min(264px, 100dvh - 136px);
+    padding-top: 6px;
     min-height: 0;
+  }
+  .pod i {
+    font-size: 24px;
+    padding-top: 9px;
+  }
+  .pod .p1 i {
+    height: 62px;
+  }
+  .pod .p2 i {
+    height: 46px;
+  }
+  .pod .p3 i {
+    height: 36px;
+    padding-top: 8px;
   }
   .pod .sph {
     width: 34px;
